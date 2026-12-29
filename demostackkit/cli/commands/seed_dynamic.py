@@ -9,6 +9,7 @@ from typing import Annotated, Any
 
 import typer
 import yaml
+
 from demostackkit.cli.console import console
 
 
