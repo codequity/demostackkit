@@ -84,12 +84,36 @@ class FieldGeneratorRegistry:
             fieldname = info.fieldname.lower()
             if fieldname in {"customer_name", "supplier_name", "employee_name", "contact_name"}:
                 first_names = [
-                    "Aarav", "Aditi", "Ananya", "Arjun", "Diya", "Ishaan", "Kavya",
-                    "Meera", "Neha", "Rohan", "Sanjay", "Tanvi", "Vihaan", "Zoya",
+                    "Aarav",
+                    "Aditi",
+                    "Ananya",
+                    "Arjun",
+                    "Diya",
+                    "Ishaan",
+                    "Kavya",
+                    "Meera",
+                    "Neha",
+                    "Rohan",
+                    "Sanjay",
+                    "Tanvi",
+                    "Vihaan",
+                    "Zoya",
                 ]
                 last_names = [
-                    "Sharma", "Rao", "Patel", "Nair", "Iyer", "Reddy", "Kulkarni",
-                    "Mehta", "Kapoor", "Desai", "Menon", "Joshi", "Banerjee", "Khan",
+                    "Sharma",
+                    "Rao",
+                    "Patel",
+                    "Nair",
+                    "Iyer",
+                    "Reddy",
+                    "Kulkarni",
+                    "Mehta",
+                    "Kapoor",
+                    "Desai",
+                    "Menon",
+                    "Joshi",
+                    "Banerjee",
+                    "Khan",
                 ]
                 return GenerationResult(f"{rng.choice(first_names)} {rng.choice(last_names)}")
             if fieldname in {"alias", "customer_alias", "supplier_alias"}:
@@ -104,7 +128,9 @@ class FieldGeneratorRegistry:
             if fieldname in {"company_name", "organization_name"}:
                 names = ["Aarohan Foods", "BluePeak Traders", "Cedar Retail", "Namma Supplies"]
                 return GenerationResult(rng.choice(names))
-            return GenerationResult(f"Demo {info.label or info.fieldname} {rng.randint(1000, 9999)}")
+            return GenerationResult(
+                f"Demo {info.label or info.fieldname} {rng.randint(1000, 9999)}"
+            )
         if ft in {"Table", "Table MultiSelect"}:
             return GenerationResult(
                 supported=False, reason="Child rows require parent-document generation"
