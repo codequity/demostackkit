@@ -139,7 +139,15 @@ class DynamicDocumentExecutor:
             ):
                 continue
             if info.fieldtype in {"Table", "Table MultiSelect"}:
-                values[info.fieldname] = self._child_rows(info, context, depth + 1)
+                # Optional child tables often represent conditional business
+                # structures (party accounts, bank mappings, credit limits).
+                # Random partial rows can violate controller invariants even
+                # when every individual field looks valid. Generate rows only
+                # for statically required tables; strategies/overrides can
+                # explicitly populate optional tables when appropriate.
+                values[info.fieldname] = (
+                    self._child_rows(info, context, depth + 1) if info.required else []
+                )
             elif info.fieldtype == "Dynamic Link":
                 values[info.fieldname] = self._dynamic_link(meta, info, values, context, depth + 1)
             elif info.fieldtype == "Link":
@@ -240,7 +248,11 @@ class DynamicDocumentExecutor:
                 ):
                     continue
                 if child_field.fieldtype in {"Table", "Table MultiSelect"}:
-                    row[child_field.fieldname] = self._child_rows(child_field, context, depth + 1)
+                    row[child_field.fieldname] = (
+                        self._child_rows(child_field, context, depth + 1)
+                        if child_field.required
+                        else []
+                    )
                 elif child_field.fieldtype == "Link":
                     row[child_field.fieldname] = self._link(child_field, context, depth + 1)
                 elif child_field.fieldtype == "Dynamic Link":
