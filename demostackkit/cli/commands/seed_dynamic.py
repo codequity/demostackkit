@@ -1,4 +1,5 @@
 """Generate a requested number of records for configured Frappe DocTypes."""
+
 from __future__ import annotations
 
 import json
@@ -59,13 +60,34 @@ def seed_dynamic(
     console.print(f"[bold cyan]Dynamic DocType seeding[/bold cyan] site={site}")
     for doctype, count in counts.items():
         console.print(f"  {doctype}: {count}")
-    command = [
-        "docker", "exec", "-i", container,
-        f"{bench_path}/env/bin/python", "-c", _build_script(options),
-    ]
+
+    # The host CLI runs from this checkout/installation. Stage its package into
+    # the backend container so the container's Python can import the same code;
+    # no separate pip install or custom image build is required.
+    package_dir = Path(__file__).resolve().parents[2]
+    if not (package_dir / "__init__.py").is_file():
+        console.print(f"[red]Cannot locate DemostackKit package at {package_dir}[/red]")
+        raise typer.Exit(1)
+    stage_dir = "/tmp/demostackkit-cli"
     try:
+        prep = subprocess.run(
+            ["docker", "exec", container, "mkdir", "-p", stage_dir],
+            capture_output=True, text=True, check=False, timeout=30,
+        )
+        if prep.returncode:
+            raise RuntimeError(prep.stderr or "could not prepare backend staging directory")
+        copied = subprocess.run(
+            ["docker", "cp", str(package_dir), f"{container}:{stage_dir}/"],
+            capture_output=True, text=True, check=False, timeout=120,
+        )
+        if copied.returncode:
+            raise RuntimeError(copied.stderr or "could not copy DemostackKit package into backend")
+        command = [
+            "docker", "exec", "-i", "-e", f"PYTHONPATH={stage_dir}", container,
+            f"{bench_path}/env/bin/python", "-c", _build_script(options),
+        ]
         result = subprocess.run(command, capture_output=True, text=True, check=False, timeout=1800)
-    except (OSError, subprocess.TimeoutExpired) as exc:
+    except (OSError, subprocess.TimeoutExpired, RuntimeError) as exc:
         console.print(f"[red]Dynamic seeding could not run: {exc}[/red]")
         raise typer.Exit(1) from exc
     if result.stdout:
