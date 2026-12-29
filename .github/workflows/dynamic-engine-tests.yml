@@ -36,7 +36,10 @@ jobs:
             --cov-branch --cov-report=term-missing \
             --cov-fail-under=100
       - name: Run lint
-        run: ruff check demostackkit/seeder/dynamic tests/unit/test_dynamic_doctype_*.py
+        run: ruff check demostackkit/seeder/dynamic tests/unit/test_dynamic_doctype_*.py tests/integration/
+
+      - name: Check formatting
+        run: ruff format --check demostackkit/seeder/dynamic tests/unit/test_dynamic_doctype_*.py tests/integration/
 
 
   integration-frappe:
