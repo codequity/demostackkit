@@ -246,11 +246,17 @@ try:
                     os.unlink(temporary_path)
 
         persist_manifest()
+        # Share names of generated/reused masters across roots so later
+        # transactional documents resolve Links to this run's records first.
+        reference_cache = {{}}
         for doctype, count in requested.items():
             created_roots[doctype] = []
             for index in range(count):
                 try:
-                    context = GenerationContext(rng=random.Random(opts["seed"] + index))
+                    context = GenerationContext(
+                        rng=random.Random(opts["seed"] + index),
+                        reference_cache=reference_cache,
+                    )
                     configured_values = opts.get("doctype_overrides", {{}}).get(doctype, {{}})
                     record = executor.create(doctype, context, configured_values)
                     if record.created:
