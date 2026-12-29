@@ -6,13 +6,11 @@ from dataclasses import dataclass
 from typing import Any
 
 from demostackkit.seeder.dynamic.coverage import CoverageReport
+from demostackkit.seeder.dynamic.dependency import Dependency
 from demostackkit.seeder.dynamic.discovery import DiscoveryResult, DocTypeDiscovery
 from demostackkit.seeder.dynamic.executor import DynamicDocumentExecutor, ExecutionRecord
-from demostackkit.seeder.dynamic.dependency import Dependency
-from demostackkit.seeder.dynamic.strategies import StrategyRegistry
-from demostackkit.seeder.dynamic.dependency import Dependency
-from demostackkit.seeder.dynamic.strategies import StrategyRegistry
 from demostackkit.seeder.dynamic.field_generator import GenerationContext
+from demostackkit.seeder.dynamic.strategies import StrategyRegistry
 from demostackkit.seeder.dynamic.metadata import DocTypeInfo, MetadataProvider
 
 
