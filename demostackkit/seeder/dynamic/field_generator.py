@@ -80,7 +80,7 @@ class FieldGeneratorRegistry:
             )
         if ft in {"Data", "Small Text", "Text", "Long Text", "Markdown Editor", "Code"}:
             return GenerationResult(
-                f"{ctx.industry.replace('_', ' ').title()} {info.label or info.fieldname} — {ctx.scenario.replace('_', ' ')}"
+                f"Demo {info.label or info.fieldname}"
             )
         if ft in {"Table", "Table MultiSelect"}:
             return GenerationResult(
