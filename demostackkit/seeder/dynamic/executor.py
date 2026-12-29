@@ -133,7 +133,12 @@ class DynamicDocumentExecutor:
         values: dict[str, Any] = {}
         for info in meta.fields:
             if info.fieldname in overrides:
-                values[info.fieldname] = overrides[info.fieldname]
+                if info.fieldtype in {"Table", "Table MultiSelect"} and isinstance(overrides[info.fieldname], list):
+                    values[info.fieldname] = self._child_rows(
+                        info, context, depth + 1, seed_rows=overrides[info.fieldname]
+                    )
+                else:
+                    values[info.fieldname] = overrides[info.fieldname]
                 continue
             if (
                 info.hidden
@@ -229,7 +234,11 @@ class DynamicDocumentExecutor:
         return None
 
     def _child_rows(
-        self, info: FieldInfo, context: GenerationContext, depth: int
+        self,
+        info: FieldInfo,
+        context: GenerationContext,
+        depth: int,
+        seed_rows: list[dict[str, Any]] | None = None,
     ) -> list[dict[str, Any]]:
         if depth > self.policy.max_depth:
             raise RuntimeError(f"Maximum child-table depth exceeded at {info.options}")
@@ -239,10 +248,13 @@ class DynamicDocumentExecutor:
                 f"{info.options} referenced by {info.fieldname} is not a child DocType"
             )
         rows: list[dict[str, Any]] = []
-        for _ in range(self.policy.max_child_rows):
-            row: dict[str, Any] = {}
+        row_seeds = seed_rows if seed_rows is not None else [{} for _ in range(self.policy.max_child_rows)]
+        for seed_row in row_seeds:
+            row: dict[str, Any] = dict(seed_row)
             row_supported = True
             for child_field in child_meta.fields:
+                if child_field.fieldname in row:
+                    continue
                 if (
                     child_field.hidden
                     or child_field.read_only
