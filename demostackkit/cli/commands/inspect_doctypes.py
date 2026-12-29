@@ -185,7 +185,8 @@ def inspect_doctype(
                 doctype=doctype,
                 include_reverse=include_reverse,
             ),
-            container, bench_path,
+            container,
+            bench_path,
         )
     except (OSError, subprocess.TimeoutExpired, RuntimeError) as exc:
         console.print(f"[red]DocType inspection failed: {exc}[/red]")
