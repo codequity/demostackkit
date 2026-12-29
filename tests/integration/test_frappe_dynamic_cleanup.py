@@ -199,11 +199,19 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         + " for doc in [frappe.get_doc('Purchase Order', name)]]"
     )
     assert sales_rows and all(
-        docstatus == 0 and customer and company and items and all(code and qty > 0 and uom == "Nos" for code, qty, uom in items)
+        docstatus == 0
+        and customer
+        and company
+        and items
+        and all(code and qty > 0 and uom == "Nos" for code, qty, uom in items)
         for docstatus, customer, company, items in sales_rows
     )
     assert purchase_rows and all(
-        docstatus == 0 and supplier and company and items and all(code and qty > 0 for code, qty in items)
+        docstatus == 0
+        and supplier
+        and company
+        and items
+        and all(code and qty > 0 and uom == "Nos" for code, qty, uom in items)
         for docstatus, supplier, company, items in purchase_rows
     )
 
