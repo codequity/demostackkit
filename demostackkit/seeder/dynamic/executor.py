@@ -6,6 +6,7 @@ production uses FrappeDocumentGateway inside a connected Frappe process.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Any, Protocol
@@ -145,6 +146,7 @@ class DynamicDocumentExecutor:
                     )
                 else:
                     values[info.fieldname] = overrides[info.fieldname]
+                context.values[info.fieldname] = values[info.fieldname]
                 continue
             if (
                 info.hidden
@@ -176,6 +178,8 @@ class DynamicDocumentExecutor:
                     raise ValueError(
                         f"Required field {meta.name}.{info.fieldname}: {result.reason}"
                     )
+            if info.fieldname in values:
+                context.values[info.fieldname] = values[info.fieldname]
         if isinstance(self.strategies, StrategyRegistry):
             values = self.strategies.generate(meta.name, meta, values, context)
         else:
@@ -202,7 +206,12 @@ class DynamicDocumentExecutor:
         # fields empty unless a resolver explicitly supplies a compatible value.
         if not info.required:
             return None
-        candidates = self.gateway.get_values(info.options, "name")
+        filters, filters_supported = self._static_link_filters(info)
+        candidates = (
+            self.gateway.get_values(info.options, "name", filters)
+            if filters_supported
+            else []
+        )
         if info.options == "DocType":
             # The DocType table also contains child tables, Singles and virtual
             # DocTypes. Frappe validators reject those in places that require a
@@ -225,6 +234,40 @@ class DynamicDocumentExecutor:
             return record.name
         finally:
             self._resolving.remove(key)
+
+
+    @staticmethod
+    def _static_link_filters(info: FieldInfo) -> tuple[dict[str, Any], bool]:
+        """Translate only safe, static Frappe link_filters into server filters.
+
+        Client-side expressions (for example doc.company) are deliberately not
+        evaluated. In that case a domain strategy must provide a compatible
+        value; selecting an arbitrary row is unsafe.
+        """
+        if not info.link_filters:
+            return {}, True
+        try:
+            conditions = json.loads(info.link_filters)
+        except (TypeError, ValueError):
+            return {}, False
+        if not isinstance(conditions, list) or not conditions:
+            return {}, False
+        filters: dict[str, Any] = {}
+        for condition in conditions:
+            if (
+                not isinstance(condition, list)
+                or len(condition) != 4
+                or condition[0] != info.options
+                or condition[2] != "="
+                or not isinstance(condition[1], str)
+                or not condition[1]
+            ):
+                return {}, False
+            value = condition[3]
+            if isinstance(value, str) and ("doc." in value or value.startswith("eval:")):
+                return {}, False
+            filters[condition[1]] = value
+        return filters, True
 
     def _is_standalone_doctype(self, name: str) -> bool:
         try:
