@@ -164,7 +164,6 @@ class DynamicDocumentExecutor:
             record.submitted = True
         return record
 
-
     @staticmethod
     def _remember_reference(context: GenerationContext, doctype: str, name: str) -> None:
         """Cache persisted document names for later Link and Dynamic Link resolution."""
@@ -172,7 +171,6 @@ class DynamicDocumentExecutor:
             names = context.reference_cache.setdefault(doctype, [])
             if name not in names:
                 names.append(name)
-
 
     def _build_values(
         self, meta: DocTypeInfo, context: GenerationContext, overrides: dict[str, Any], depth: int

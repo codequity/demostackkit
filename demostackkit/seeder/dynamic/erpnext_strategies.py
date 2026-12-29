@@ -162,7 +162,6 @@ class ERPNextTransactionStrategy:
                 raise ValueError(f"{metadata.name} item row {index} quantity must be positive")
 
 
-
 class ERPNextManufacturingStrategy:
     """Create internally consistent draft manufacturing and quality documents."""
 
@@ -207,10 +206,13 @@ class ERPNextManufacturingStrategy:
             if float(values.get("sample_size", 0)) <= 0:
                 raise ValueError("Quality Inspection sample_size must be positive")
 
+
 def default_erpnext_strategies() -> StrategyRegistry:
     """Return built-in strategies for common masters and draft selling/buying documents."""
-    return StrategyRegistry([
-        ERPNextMasterStrategy(),
-        ERPNextTransactionStrategy(),
-        ERPNextManufacturingStrategy(),
-    ])
+    return StrategyRegistry(
+        [
+            ERPNextMasterStrategy(),
+            ERPNextTransactionStrategy(),
+            ERPNextManufacturingStrategy(),
+        ]
+    )

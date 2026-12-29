@@ -72,7 +72,6 @@ def ctx() -> GenerationContext:
     return GenerationContext(random.Random(10), industry="food_processing", scenario="production")
 
 
-
 def test_engine_reuses_generated_master_for_transaction_link():
     provider = Provider(
         {
@@ -89,16 +88,13 @@ def test_engine_reuses_generated_master_for_transaction_link():
     executor = DynamicDocumentExecutor(
         provider,
         gateway,
-        policy=ExecutionPolicy(
-            submit=False, require_strategy_for_erpnext_transactions=False
-        ),
+        policy=ExecutionPolicy(submit=False, require_strategy_for_erpnext_transactions=False),
     )
     result = DynamicDemoDataEngine(provider, executor).run(["Customer", "Sales Order"], ctx())
     customer = next(record for record in result.records if record.doctype == "Customer")
     sales_order = next(record for record in result.records if record.doctype == "Sales Order")
     assert gateway.documents[-1].values["customer"] == customer.name
     assert sales_order.created
-
 
 
 def test_customer_name_and_alias_are_realistic_and_unique_per_record():
@@ -202,8 +198,6 @@ def test_create_link_and_child_rows_and_submit():
     assert order.values["items"][0]["item_code"] == "ITEM-1"
 
 
-
-
 def test_link_defaults_and_reference_cache_deduplicate_names():
     provider = Provider(
         {
@@ -223,9 +217,6 @@ def test_link_defaults_and_reference_cache_deduplicate_names():
     executor._remember_reference(context, "Customer", "CUST-DEFAULT")
     executor._remember_reference(context, "Customer", "")
     assert context.reference_cache["Customer"] == ["CUST-DEFAULT"]
-
-
-
 
 
 def test_launch_config_accepts_app_scenario_and_defaults_to_fifty_records(tmp_path):
@@ -269,7 +260,6 @@ def test_generated_frappe_script_is_valid_python_for_app_scenarios():
     assert "_render_template" in script
 
 
-
 def test_app_level_food_manufacturing_scenario_selects_app_doctypes_and_fifty_records():
     from demostackkit.seeder.dynamic.scenarios import resolve_app_doctypes
 
@@ -310,10 +300,25 @@ def test_app_scenario_excludes_child_single_virtual_and_other_app_doctypes():
     from demostackkit.seeder.dynamic.scenarios import resolve_app_doctypes
 
     names = (
-        "Customer", "Supplier", "Item", "Warehouse", "Manufacturer", "Mode of Payment",
-        "Operation", "Workstation", "BOM", "Work Order", "Job Card", "Quality Inspection",
-        "Opportunity", "Quotation", "Sales Order", "Purchase Order", "Delivery Note",
-        "Purchase Receipt", "Project",
+        "Customer",
+        "Supplier",
+        "Item",
+        "Warehouse",
+        "Manufacturer",
+        "Mode of Payment",
+        "Operation",
+        "Workstation",
+        "BOM",
+        "Work Order",
+        "Job Card",
+        "Quality Inspection",
+        "Opportunity",
+        "Quotation",
+        "Sales Order",
+        "Purchase Order",
+        "Delivery Note",
+        "Purchase Receipt",
+        "Project",
     )
     data = {name: DocTypeInfo(name, app="erpnext") for name in names}
     data["Child"] = DocTypeInfo("Child", app="erpnext", istable=True)
@@ -340,7 +345,6 @@ def test_app_scenario_rejects_invalid_selection(apps, scenario, count, message):
         resolve_app_doctypes(Provider({}), apps, scenario, count)
 
 
-
 def test_reference_cache_prefers_current_run_link_candidates():
     provider = Provider(
         {
@@ -356,7 +360,6 @@ def test_reference_cache_prefers_current_run_link_candidates():
     context.reference_cache["Customer"] = ["CUST-CURRENT-RUN"]
     DynamicDocumentExecutor(provider, gateway).create("Order", context)
     assert gateway.documents[-1].values["customer"] == "CUST-CURRENT-RUN"
-
 
 
 def test_reference_cache_ignores_stale_link_names():
@@ -375,7 +378,6 @@ def test_reference_cache_ignores_stale_link_names():
     DynamicDocumentExecutor(provider, gateway).create("Order", context)
     assert gateway.documents[-1].values["customer"] == "CUST-VALID"
     assert context.reference_cache["Customer"] == ["CUST-DELETED", "CUST-VALID"]
-
 
 
 def test_created_master_is_added_to_shared_reference_cache():
@@ -420,7 +422,6 @@ def test_auto_created_link_dependency_is_cached_for_later_documents():
     record = DynamicDocumentExecutor(provider, gateway).create("Order", context)
     assert context.reference_cache["Customer"] == ["Customer-1"]
     assert record.name == "Order-2"
-
 
 
 def test_check_fields_default_to_safe_disabled_state():
@@ -1241,7 +1242,6 @@ def test_field_generator_uses_current_reference_date_and_valid_email():
     assert due_date.value > date.today()
 
 
-
 def test_field_generator_resolves_frappe_relative_date_defaults():
     from datetime import date, datetime, time, timedelta
 
@@ -1250,18 +1250,15 @@ def test_field_generator_resolves_frappe_relative_date_defaults():
     context = ctx()
     context.reference_date = date(2026, 12, 29)
     generator = FieldGeneratorRegistry()
-    assert (
-        generator.generate(FieldInfo("transaction_date", "Date", default="Today"), context).value
-        == date(2026, 12, 29)
-    )
-    assert (
-        generator.generate(FieldInfo("valid_till", "Date", default="Tomorrow"), context).value
-        == context.reference_date + timedelta(days=1)
-    )
-    assert (
-        generator.generate(FieldInfo("posting_date", "Date", default="Yesterday"), context).value
-        == context.reference_date - timedelta(days=1)
-    )
+    assert generator.generate(
+        FieldInfo("transaction_date", "Date", default="Today"), context
+    ).value == date(2026, 12, 29)
+    assert generator.generate(
+        FieldInfo("valid_till", "Date", default="Tomorrow"), context
+    ).value == context.reference_date + timedelta(days=1)
+    assert generator.generate(
+        FieldInfo("posting_date", "Date", default="Yesterday"), context
+    ).value == context.reference_date - timedelta(days=1)
     now = generator.generate(FieldInfo("modified", "Datetime", default="Now"), context).value
     assert isinstance(now, datetime)
     assert now.date() == context.reference_date
@@ -1947,7 +1944,6 @@ def test_builtin_sales_and_purchase_order_strategies_generate_and_validate():
     assert generated_purchase["schedule_date"] is not None
 
 
-
 def test_manufacturing_strategy_validates_bom_work_order_job_card_and_quality():
     from demostackkit.seeder.dynamic.erpnext_strategies import (
         ERPNextManufacturingStrategy,
@@ -1975,8 +1971,7 @@ def test_manufacturing_strategy_validates_bom_work_order_job_card_and_quality():
         "qty": 100,
     }
     assert (
-        registry.generate("Work Order", DocTypeInfo("Work Order"), work_order, ctx())
-        == work_order
+        registry.generate("Work Order", DocTypeInfo("Work Order"), work_order, ctx()) == work_order
     )
     job_card = {
         "work_order": "WO-0001",
@@ -2024,8 +2019,6 @@ def test_manufacturing_strategy_rejects_incomplete_documents(doctype, values, me
 
     with pytest.raises(ValueError, match=message):
         ERPNextManufacturingStrategy().validate(DocTypeInfo(doctype), values, ctx())
-
-
 
 
 def test_manufacturing_strategy_all_validation_branches_and_defaults():
@@ -2079,7 +2072,6 @@ def test_manufacturing_strategy_all_validation_branches_and_defaults():
     )
 
 
-
 def test_execution_policy_can_submit_only_required_prerequisite_doctypes():
     provider = Provider(
         {
@@ -2099,7 +2091,6 @@ def test_execution_policy_can_submit_only_required_prerequisite_doctypes():
     assert work_order.submitted is False
     assert gateway.documents[0].docstatus == 1
     assert gateway.documents[1].docstatus == 0
-
 
 
 def test_executor_honors_explicit_name_for_prompt_named_doctype():
@@ -2214,7 +2205,6 @@ def test_transaction_strategy_rejects_incomplete_business_documents(doctype, val
         ERPNextTransactionStrategy().validate(metadata, values, ctx())
 
 
-
 def test_purchase_receipt_strategy_accepts_received_quantity():
     from demostackkit.seeder.dynamic.erpnext_strategies import ERPNextTransactionStrategy
 
@@ -2230,8 +2220,6 @@ def test_purchase_receipt_strategy_accepts_received_quantity():
     )
 
 
-
-
 def test_app_scenario_reports_missing_required_doctypes():
     from demostackkit.seeder.dynamic.scenarios import resolve_app_doctypes
 
@@ -2244,7 +2232,6 @@ def test_app_scenario_reports_missing_required_doctypes():
     )
     with pytest.raises(ValueError, match="do not provide all DocTypes required"):
         resolve_app_doctypes(provider, ["erpnext"], "food_manufacturing", 1)
-
 
 
 def test_inspection_service_reports_full_graph_and_structural_warnings():
