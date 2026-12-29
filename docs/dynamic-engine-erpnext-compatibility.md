@@ -77,5 +77,8 @@ demostackkit inspect doctype Customer --site <site>
 demostackkit seed-dynamic --config examples/dynamic-doctypes.yaml --site <site> --dry-run
 ```
 
-The inspection commands are read-only. Dry-run output includes both the complete
-discovery view and the restricted executable prerequisite plan.
+The inspection commands are read-only. A single-DocType report includes field
+labels, types, defaults, conditional requirements, static Link filters, Dynamic
+Link controllers, child-table targets, dependency edges, reverse associations,
+and warnings. Dry-run output includes both the complete discovery view and the
+restricted executable prerequisite plan.
