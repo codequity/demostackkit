@@ -2137,9 +2137,24 @@ def test_cleanup_candidates_retry_failed_but_skip_deleted_and_unowned():
 
     manifest = new_manifest("demo.local", "db-demo", "demo-run-1")
     manifest["records"] = [
-        {"doctype": "Company", "name": "CO-1", "created_by_demostackkit": True, "status": "created"},
-        {"doctype": "Customer", "name": "C-1", "created_by_demostackkit": True, "status": "cleanup_failed"},
-        {"doctype": "Supplier", "name": "S-1", "created_by_demostackkit": False, "status": "created"},
+        {
+            "doctype": "Company",
+            "name": "CO-1",
+            "created_by_demostackkit": True,
+            "status": "created",
+        },
+        {
+            "doctype": "Customer",
+            "name": "C-1",
+            "created_by_demostackkit": True,
+            "status": "cleanup_failed",
+        },
+        {
+            "doctype": "Supplier",
+            "name": "S-1",
+            "created_by_demostackkit": False,
+            "status": "created",
+        },
         {"doctype": "Item", "name": "I-1", "created_by_demostackkit": True, "status": "deleted"},
     ]
     assert [(item["doctype"], item["name"]) for item in cleanup_candidates(manifest)] == [
