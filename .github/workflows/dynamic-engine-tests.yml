@@ -18,6 +18,10 @@ on:
     branches:
       - "feat/full-dynamic-doctype-engine"
 
+concurrency:
+  group: dynamic-engine-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   unit-and-coverage:
     runs-on: ubuntu-latest
