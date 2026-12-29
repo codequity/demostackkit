@@ -180,11 +180,9 @@ class DynamicDocumentExecutor:
             return candidates[0]
         key = f"{info.options}:{info.fieldname}"
         if key in self._resolving:
-            if info.required:
-                raise ValueError(
-                    f"Unresolvable cyclic required Link: {info.options}.{info.fieldname}"
-                )
-            return None
+            raise ValueError(
+                f"Unresolvable cyclic required Link: {info.options}.{info.fieldname}"
+            )
         self._resolving.add(key)
         try:
             target = self.provider.get_doctype(info.options)
