@@ -1486,3 +1486,24 @@ def test_frappe_gateway_commits_after_submit():
     doc = Doc()
     assert FrappeDocumentGateway(Frappe()).submit(doc) is doc
     assert calls == ["submit", "commit"]
+
+
+def test_builtin_erpnext_strategy_defaults_and_explicit_overrides():
+    from demostackkit.seeder.dynamic.erpnext_strategies import default_erpnext_strategies
+
+    registry = default_erpnext_strategies()
+    customer = DocTypeInfo("Customer", fields=(
+        FieldInfo("customer_type", "Select", options="Company\\nIndividual"),
+        FieldInfo("is_internal_customer", "Check"),
+        FieldInfo("disabled", "Check"),
+    ))
+    assert registry.generate("Customer", customer, {}, ctx()) == {
+        "customer_type": "Company", "is_internal_customer": 0, "disabled": 0
+    }
+    assert registry.generate("Customer", customer, {
+        "customer_type": "Individual", "is_internal_customer": 0
+    }, ctx()) == {"customer_type": "Individual", "is_internal_customer": 0}
+    item = DocTypeInfo("Item", fields=(FieldInfo("is_stock_item", "Check"),))
+    assert registry.generate("Item", item, {}, ctx()) == {"is_stock_item": 0}
+    other = DocTypeInfo("Sales Order")
+    assert registry.generate("Sales Order", other, {}, ctx()) == {}
