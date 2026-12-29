@@ -1565,8 +1565,97 @@ def test_builtin_erpnext_strategy_defaults_and_explicit_overrides():
     ) == {"customer_type": "Individual", "is_internal_customer": 0, "disabled": 0}
     item = DocTypeInfo("Item", fields=(FieldInfo("is_stock_item", "Check"),))
     assert registry.generate("Item", item, {}, ctx()) == {"is_stock_item": 0}
-    other = DocTypeInfo("Sales Order")
-    assert registry.generate("Sales Order", other, {}, ctx()) == {}
+    other = DocTypeInfo("Other")
+    assert registry.generate("Other", other, {}, ctx()) == {}
+
+
+
+def test_builtin_sales_and_purchase_order_strategies_generate_and_validate():
+    from datetime import timedelta
+
+    from demostackkit.seeder.dynamic.erpnext_strategies import default_erpnext_strategies
+
+    registry = default_erpnext_strategies()
+    context = ctx()
+    sales_order = DocTypeInfo(
+        "Sales Order",
+        fields=(
+            FieldInfo("customer", "Link", options="Customer", required=True),
+            FieldInfo("company", "Link", options="Company", required=True),
+            FieldInfo("delivery_date", "Date"),
+            FieldInfo("items", "Table", options="Sales Order Item", required=True),
+        ),
+    )
+    sales_values = {
+        "customer": "CUST-1",
+        "company": "COMP-1",
+        "items": [{"item_code": "ITEM-1", "qty": 2}],
+    }
+    generated_sales = registry.generate("Sales Order", sales_order, sales_values, context)
+    assert generated_sales["delivery_date"] == (
+        context.reference_date + timedelta(days=7)
+    ).isoformat()
+    assert generated_sales["items"] == sales_values["items"]
+
+    purchase_order = DocTypeInfo(
+        "Purchase Order",
+        fields=(
+            FieldInfo("supplier", "Link", options="Supplier", required=True),
+            FieldInfo("company", "Link", options="Company", required=True),
+            FieldInfo("schedule_date", "Date"),
+            FieldInfo("items", "Table", options="Purchase Order Item", required=True),
+        ),
+    )
+    generated_purchase = registry.generate(
+        "Purchase Order",
+        purchase_order,
+        {
+            "supplier": "SUP-1",
+            "company": "COMP-1",
+            "items": [{"item_code": "ITEM-1", "qty": 3}],
+        },
+        ctx(),
+    )
+    assert generated_purchase["schedule_date"] is not None
+
+
+def test_transaction_strategy_preserves_explicit_dates_and_existing_values():
+    from demostackkit.seeder.dynamic.erpnext_strategies import ERPNextTransactionStrategy
+
+    strategy = ERPNextTransactionStrategy()
+    context = ctx()
+    context.explicit_values = {"delivery_date": "2030-01-01"}
+    metadata = DocTypeInfo("Sales Order", fields=(FieldInfo("delivery_date", "Date"),))
+    assert strategy.supports("Sales Order", metadata)
+    assert not strategy.supports("Invoice", DocTypeInfo("Invoice"))
+    assert strategy.dependencies(metadata) == []
+    assert strategy.generate(metadata, {"delivery_date": "2030-01-01"}, context) == {}
+    assert strategy.generate(
+        DocTypeInfo("Purchase Order", fields=(FieldInfo("schedule_date", "Date"),)),
+        {"schedule_date": "2030-02-01"},
+        ctx(),
+    ) == {}
+
+
+@pytest.mark.parametrize(
+    ("doctype", "values", "message"),
+    [
+        ("Sales Order", {"company": "COMP-1", "items": [{"item_code": "ITEM-1", "qty": 1}]}, "customer"),
+        ("Purchase Order", {"company": "COMP-1", "items": [{"item_code": "ITEM-1", "qty": 1}]}, "supplier"),
+        ("Sales Order", {"customer": "CUST-1", "items": [{"item_code": "ITEM-1", "qty": 1}]}, "company"),
+        ("Purchase Order", {"supplier": "SUP-1", "company": "COMP-1", "items": []}, "at least one valid item"),
+        ("Sales Order", {"customer": "CUST-1", "company": "COMP-1", "items": ["bad"]}, "requires an Item Link"),
+        ("Sales Order", {"customer": "CUST-1", "company": "COMP-1", "items": [{"qty": 1}]}, "requires an Item Link"),
+        ("Sales Order", {"customer": "CUST-1", "company": "COMP-1", "items": [{"item_code": "ITEM-1", "qty": "bad"}]}, "invalid quantity"),
+        ("Purchase Order", {"supplier": "SUP-1", "company": "COMP-1", "items": [{"item_code": "ITEM-1", "qty": 0}]}, "quantity must be positive"),
+    ],
+)
+def test_transaction_strategy_rejects_incomplete_business_documents(doctype, values, message):
+    from demostackkit.seeder.dynamic.erpnext_strategies import ERPNextTransactionStrategy
+
+    metadata = DocTypeInfo(doctype)
+    with pytest.raises(ValueError, match=message):
+        ERPNextTransactionStrategy().validate(metadata, values, ctx())
 
 
 def test_inspection_service_reports_full_graph_and_structural_warnings():
