@@ -233,9 +233,9 @@ try:
         dependency_created = sum(1 for record in dependency_records if record.created)
         dependency_reused = sum(1 for record in dependency_records if not record.created)
         submitted_count = sum(1 for record in executor.records if record.submitted)
-        print(f"Dependencies: {len(dependency_records)} processed "
-              f"({dependency_created} created, {dependency_reused} reused)")
-        print(f"Documents submitted: {submitted_count}")
+        print(f"Dependencies: {{len(dependency_records)}} processed "
+              f"({{dependency_created}} created, {{dependency_reused}} reused)")
+        print(f"Documents submitted: {{submitted_count}}")
         print(f"Overall result: {{'FAILED' if failures else 'SUCCESS'}}")
         print("=" * 68)
 
