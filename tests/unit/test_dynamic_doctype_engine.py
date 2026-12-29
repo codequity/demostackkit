@@ -1650,9 +1650,7 @@ def test_transaction_strategy_preserves_explicit_dates_and_existing_values():
         DocTypeInfo("Purchase Order", fields=(FieldInfo("schedule_date", "Date"),)),
         {"schedule_date": "2030-02-01"},
         purchase_context,
-    ) == {
-        "schedule_date": (purchase_context.reference_date + timedelta(days=7)).isoformat()
-    }
+    ) == {"schedule_date": (purchase_context.reference_date + timedelta(days=7)).isoformat()}
 
 
 @pytest.mark.parametrize(
