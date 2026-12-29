@@ -87,7 +87,7 @@ The count applies to each configured root DocType. For example, `Customer: 30` r
 
 This is a generic metadata-driven engine, not a universal ERPNext business process simulator. ERPNext controllers impose domain rules that cannot be inferred from field metadata alone. For reliable business data, provide DocType strategies for accounting dimensions, taxes, warehouses, UOM conversions, currencies, workflow states, stock ledgers, BOMs and other domain-specific invariants.
 
-Dynamic Links resolve from the controlling field value. If the referenced record does not exist, the engine reports an unresolved required field rather than guessing a target DocType. Required Link fields can auto-create target masters if no existing record is found; production deployments should provide valid company and scenario overrides and may disable this by supplying a link resolver.
+Dynamic Links resolve from the controlling field value. If the referenced record does not exist, the engine reports an unresolved required field rather than guessing a target DocType. Required Link fields can auto-create target masters if no existing record is found; production deployments should provide valid company and app-specific field values and may disable this by supplying a link resolver.
 
 Cyclic dependencies are grouped by the planner. The executor can reuse existing records to break cycles, but it does not implement a universal two-phase update for every possible controller/DocType cycle. Configure existing records or explicit strategies for those cases.
 
