@@ -1,39 +1,68 @@
-"""CLI entry point for metadata-driven Frappe demo data generation."""
+"""Generate a requested number of records for configured Frappe DocTypes."""
 from __future__ import annotations
 
 import json
 import subprocess
-from typing import Annotated
+from pathlib import Path
+from typing import Annotated, Any
 
 import typer
+import yaml
 from rich.console import Console
 
 console = Console()
 
 
+def load_doctype_config(path: Path) -> dict[str, int]:
+    """Load and validate a YAML mapping of DocType names to requested counts."""
+    try:
+        payload = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as exc:
+        raise typer.BadParameter(f"Cannot read config {path}: {exc}") from exc
+    if not isinstance(payload, dict):
+        raise typer.BadParameter("Config must be a YAML mapping with a 'doc_types' section")
+    raw = payload.get("doc_types")
+    if not isinstance(raw, dict) or not raw:
+        raise typer.BadParameter("'doc_types' must contain at least one DocType: count entry")
+
+    counts: dict[str, int] = {}
+    for name, count in raw.items():
+        if not isinstance(name, str) or not name.strip():
+            raise typer.BadParameter("DocType names must be non-empty strings")
+        if isinstance(count, bool) or not isinstance(count, int) or count < 1:
+            raise typer.BadParameter(f"Count for {name!r} must be a positive integer")
+        counts[name.strip()] = count
+    return counts
+
+
 def seed_dynamic(
-    industry: Annotated[str, typer.Argument(help="Industry slug, e.g. food_processing")],
+    config: Annotated[Path, typer.Option("--config", "-c", exists=True, dir_okay=False, readable=True, help="YAML config containing doc_types and record counts")],
     site: Annotated[str, typer.Option("--site", help="Frappe site name")],
-    scenario: Annotated[str, typer.Option("--scenario", help="Generation scenario")] = "demo",
-    all_doctypes: Annotated[bool, typer.Option("--all-doctypes", help="Use all standalone installed DocTypes")] = False,
-    records_per_doctype: Annotated[int, typer.Option("--records-per-doctype", min=1, max=100)] = 1,
-    dry_run: Annotated[bool, typer.Option("--dry-run", help="Only discover and print the dependency plan")] = False,
-    submit: Annotated[bool, typer.Option("--submit", help="Submit submittable docs; may post stock/accounting ledgers")] = False,
+    dry_run: Annotated[bool, typer.Option("--dry-run", help="Discover dependencies without creating documents")] = False,
+    submit: Annotated[bool, typer.Option("--submit", help="Submit submittable documents; may post stock/accounting ledgers")] = False,
     seed: Annotated[int, typer.Option("--seed", help="Deterministic random seed")] = 2027,
     container: Annotated[str, typer.Option("--container", help="Backend Docker container")] = "demostackkit-backend-1",
     bench_path: Annotated[str, typer.Option("--bench-path", help="Bench path inside container")] = "/home/frappe/frappe-bench",
 ) -> None:
-    """Generate documents dynamically from installed Frappe DocType metadata."""
-    if not industry.strip() or not site.strip():
-        raise typer.BadParameter("industry and --site must be non-empty")
+    """Create configured DocType counts and recursively create their dependencies."""
+    if not site.strip():
+        raise typer.BadParameter("--site must be non-empty")
+    counts = load_doctype_config(config)
     options = {
-        "industry": industry, "site": site, "scenario": scenario,
-        "all_doctypes": all_doctypes, "records_per_doctype": records_per_doctype,
-        "dry_run": dry_run, "submit": submit, "seed": seed, "bench_path": bench_path,
+        "site": site,
+        "doc_types": counts,
+        "dry_run": dry_run,
+        "submit": submit,
+        "seed": seed,
+        "bench_path": bench_path,
     }
-    script = _build_script(options)
-    command = ["docker", "exec", "-i", container, f"{bench_path}/env/bin/python", "-c", script]
-    console.print(f"[bold cyan]Dynamic seeding[/bold cyan] {site} · {industry} · {scenario}")
+    console.print(f"[bold cyan]Dynamic DocType seeding[/bold cyan] site={site}")
+    for doctype, count in counts.items():
+        console.print(f"  {doctype}: {count}")
+    command = [
+        "docker", "exec", "-i", container,
+        f"{bench_path}/env/bin/python", "-c", _build_script(options),
+    ]
     try:
         result = subprocess.run(command, capture_output=True, text=True, check=False, timeout=1800)
     except (OSError, subprocess.TimeoutExpired) as exc:
@@ -47,8 +76,8 @@ def seed_dynamic(
         raise typer.Exit(result.returncode)
 
 
-def _build_script(options: dict[str, object]) -> str:
-    """Return a Python program to execute in the Frappe backend container."""
+def _build_script(options: dict[str, Any]) -> str:
+    """Build the connected-Frappe script; roots are counts, links are dependencies."""
     encoded = json.dumps(options)
     return f"""
 import json, random, frappe
@@ -57,41 +86,66 @@ frappe.init(site=opts["site"], sites_path=opts["bench_path"] + "/sites")
 frappe.connect()
 try:
     from demostackkit.seeder.dynamic import (
-        DynamicDemoDataEngine, DynamicDocumentExecutor, DocTypeDiscovery,
-        ExecutionPolicy, FrappeDocumentGateway, FrappeMetadataProvider, GenerationContext,
+        DocTypeDiscovery, DynamicDocumentExecutor, ExecutionPolicy,
+        FrappeDocumentGateway, FrappeMetadataProvider, GenerationContext,
     )
     provider = FrappeMetadataProvider(frappe)
     installed = provider.list_doctypes()
-    if opts["all_doctypes"]:
-        roots = [n for n in installed if not (
-            provider.get_doctype(n).istable or provider.get_doctype(n).issingle
-            or provider.get_doctype(n).is_virtual
-        )]
-    else:
-        roots = [n for n in ("Customer", "Supplier", "Item") if n in installed]
-    if not roots:
-        raise RuntimeError("No eligible root DocTypes found")
+    by_lower = {{name.lower(): name for name in installed}}
+    requested = {{}}
+    for configured_name, count in opts["doc_types"].items():
+        actual_name = by_lower.get(configured_name.lower())
+        if not actual_name:
+            raise ValueError("DocType not installed: " + configured_name)
+        info = provider.get_doctype(actual_name)
+        if info.istable or info.issingle or info.is_virtual:
+            raise ValueError("Cannot seed standalone DocType: " + actual_name)
+        requested[actual_name] = count
+
+    plans = {{}}
+    for doctype in requested:
+        discovery = DocTypeDiscovery(provider).discover([doctype])
+        plans[doctype] = {{
+            "groups": discovery.plan.ordered_groups,
+            "dependencies": [info.name for info in discovery.doctypes if info.name != doctype],
+        }}
+
     if opts["dry_run"]:
-        plan = DocTypeDiscovery(provider).discover(roots)
-        print(json.dumps({{"mode":"dry-run","roots":roots,
-            "planned_groups":plan.plan.ordered_groups,
-            "discovered_doctypes":plan.doctypes}}, default=str, indent=2))
+        print(json.dumps({{"mode":"dry-run","requested":requested,"plans":plans}},
+                         default=str, indent=2))
     else:
         executor = DynamicDocumentExecutor(
             provider, FrappeDocumentGateway(frappe),
             policy=ExecutionPolicy(submit=opts["submit"]),
         )
-        engine = DynamicDemoDataEngine(provider, executor)
-        reports = []
-        for i in range(opts["records_per_doctype"]):
-            context = GenerationContext(
-                rng=random.Random(opts["seed"] + i),
-                industry=opts["industry"], scenario=opts["scenario"],
-            )
-            result = engine.run(roots, context, strict_coverage=False)
-            reports.append(result.coverage.as_dict())
-        print(json.dumps({{"mode":"seed","roots":roots,"runs":len(reports),
-            "reports":reports}}, default=str, indent=2))
+        failures = []
+        created_roots = {{}}
+        for doctype, count in requested.items():
+            created_roots[doctype] = []
+            for index in range(count):
+                try:
+                    context = GenerationContext(rng=random.Random(opts["seed"] + index))
+                    record = executor.create(doctype, context)
+                    created_roots[doctype].append(record.name)
+                except Exception as exc:
+                    failures.append({{"doctype": doctype, "record_index": index + 1,
+                                     "error": str(exc)}})
+        dependency_records = [
+            {{"doctype": record.doctype, "name": record.name, "created": record.created,
+              "submitted": record.submitted}}
+            for record in executor.records
+        ]
+        output = {{
+            "mode": "seed",
+            "requested": requested,
+            "created_root_counts": {{name: len(names) for name, names in created_roots.items()}},
+            "created_root_names": created_roots,
+            "dependency_and_document_records": dependency_records,
+            "failures": failures,
+        }}
+        print(json.dumps(output, default=str, indent=2))
+        if failures:
+            raise SystemExit(1)
 finally:
     frappe.destroy()
 """
