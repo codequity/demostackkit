@@ -176,6 +176,7 @@ try:
     from demostackkit.seeder.dynamic import (
         DocTypeAnalyzer, DocTypeDiscovery, DynamicDocumentExecutor, ExecutionPolicy,
         FrappeDocumentGateway, FrappeMetadataProvider, GenerationContext,
+        default_erpnext_strategies,
     )
     provider = FrappeMetadataProvider(frappe)
     installed = provider.list_doctypes()
@@ -213,6 +214,7 @@ try:
         executor = DynamicDocumentExecutor(
             provider, FrappeDocumentGateway(frappe),
             policy=ExecutionPolicy(submit=opts["submit"]),
+            strategies=default_erpnext_strategies(),
         )
         failures = []
         created_roots = {{}}
