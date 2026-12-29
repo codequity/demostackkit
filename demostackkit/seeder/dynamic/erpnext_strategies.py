@@ -101,7 +101,7 @@ class ERPNextMasterStrategy:
 class ERPNextTransactionStrategy:
     """Prepare coherent draft Sales and Purchase Orders from live ERPNext metadata."""
 
-    _SUPPORTED = {"Quotation", "Sales Order", "Purchase Order"}
+    _SUPPORTED = {"Quotation", "Sales Order", "Purchase Order", "Delivery Note", "Purchase Receipt"}
 
     def supports(self, doctype: str, metadata: DocTypeInfo) -> bool:
         return doctype in self._SUPPORTED
@@ -120,8 +120,8 @@ class ERPNextTransactionStrategy:
             "Quotation": "valid_till",
             "Sales Order": "delivery_date",
             "Purchase Order": "schedule_date",
-        }[metadata.name]
-        if delivery_field in fields and delivery_field not in context.explicit_values:
+        }.get(metadata.name)
+        if delivery_field and delivery_field in fields and delivery_field not in context.explicit_values:
             defaults[delivery_field] = (context.reference_date + timedelta(days=7)).isoformat()
         return {key: value for key, value in defaults.items() if key not in context.explicit_values}
 
@@ -132,6 +132,8 @@ class ERPNextTransactionStrategy:
             "Quotation": "party_name",
             "Sales Order": "customer",
             "Purchase Order": "supplier",
+            "Delivery Note": "customer",
+            "Purchase Receipt": "supplier",
         }[metadata.name]
         if not values.get(party_field):
             raise ValueError(f"{metadata.name} requires a valid {party_field} Link")
@@ -147,7 +149,7 @@ class ERPNextTransactionStrategy:
             if not isinstance(item, dict) or not item.get("item_code"):
                 raise ValueError(f"{metadata.name} item row {index} requires an Item Link")
             try:
-                quantity = float(item.get("qty", 0))
+                quantity = float(item.get("qty", item.get("received_qty", 0)))
             except (TypeError, ValueError) as exc:
                 raise ValueError(
                     f"{metadata.name} item row {index} has an invalid quantity"
