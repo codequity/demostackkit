@@ -1516,3 +1516,112 @@ def test_builtin_erpnext_strategy_defaults_and_explicit_overrides():
     assert registry.generate("Item", item, {}, ctx()) == {"is_stock_item": 0}
     other = DocTypeInfo("Sales Order")
     assert registry.generate("Sales Order", other, {}, ctx()) == {}
+
+
+def test_inspection_service_reports_full_graph_and_structural_warnings():
+    from demostackkit.seeder.dynamic.inspection import DocTypeInspector
+
+    provider = Provider(
+        {
+            "Root": DocTypeInfo(
+                "Root", fields=(FieldInfo("customer", "Link", options="Customer", required=True),)
+            ),
+            "Customer": DocTypeInfo("Customer"),
+            "Single": DocTypeInfo("Single", issingle=True),
+            "Virtual": DocTypeInfo("Virtual", is_virtual=True),
+        }
+    )
+    inspector = DocTypeInspector(provider)
+    all_results = inspector.inspect()
+    assert "Customer" in {item["name"] for item in all_results.doctypes}
+    assert any("Single DocType" in warning for warning in all_results.warnings)
+    assert any("virtual DocType" in warning for warning in all_results.warnings)
+    assert any("no fields" in warning for warning in all_results.warnings)
+    one = inspector.inspect_one("Root")
+    assert one.prerequisite_dependencies[0]["target"] == "Customer"
+    with pytest.raises(ValueError, match="Unknown DocType"):
+        inspector.inspect(["Missing"])
+
+
+def test_prerequisite_traversal_skips_duplicate_pending_nodes():
+    provider = Provider(
+        {
+            "Root": DocTypeInfo(
+                "Root",
+                fields=(
+                    FieldInfo("first", "Link", options="Master", required=True),
+                    FieldInfo("second", "Link", options="Master", required=True),
+                ),
+            ),
+            "Master": DocTypeInfo("Master"),
+        }
+    )
+    edges = DependencyResolver(provider).prerequisites(["Root"])
+    assert len(edges) == 2
+    assert {edge.fieldname for edge in edges} == {"first", "second"}
+
+
+def test_strategy_registry_registration_prioritizes_latest_strategy():
+    from demostackkit.seeder.dynamic.strategies import StrategyRegistry
+
+    class Strategy:
+        def __init__(self, value):
+            self.value = value
+
+        def supports(self, doctype, metadata):
+            return doctype == "Doc"
+
+        def dependencies(self, metadata):
+            return []
+
+        def generate(self, metadata, values, context):
+            return {"value": self.value}
+
+        def validate(self, metadata, values, context):
+            return None
+
+    registry = StrategyRegistry([Strategy("old")])
+    registry.register(Strategy("new"))
+    assert registry.generate("Doc", DocTypeInfo("Doc"), {}, ctx()) == {"value": "new"}
+
+
+def test_strategy_dependency_must_be_a_standalone_doctype():
+    from demostackkit.seeder.dynamic.strategies import StrategyRegistry
+
+    class Strategy:
+        def supports(self, doctype, metadata):
+            return doctype == "Root"
+
+        def dependencies(self, metadata):
+            return ["Child"]
+
+        def generate(self, metadata, values, context):
+            return values
+
+        def validate(self, metadata, values, context):
+            return None
+
+    provider = Provider({"Root": DocTypeInfo("Root"), "Child": DocTypeInfo("Child", istable=True)})
+    engine = DynamicDemoDataEngine(
+        provider,
+        DynamicDocumentExecutor(provider, Gateway(), strategies=StrategyRegistry([Strategy()])),
+    )
+    with pytest.raises(ValueError, match="not a standalone"):
+        engine.run(["Root"], ctx(), strict_coverage=False)
+
+
+def test_builtin_erpnext_supplier_strategy_defaults():
+    from demostackkit.seeder.dynamic.erpnext_strategies import default_erpnext_strategies
+
+    registry = default_erpnext_strategies()
+    supplier = DocTypeInfo(
+        "Supplier",
+        fields=(
+            FieldInfo("supplier_type", "Select", options="Company\\nIndividual"),
+            FieldInfo("is_internal_supplier", "Check"),
+            FieldInfo("disabled", "Check"),
+        ),
+    )
+    assert registry.generate("Supplier", supplier, {}, ctx()) == {
+        "supplier_type": "Company", "is_internal_supplier": 0, "disabled": 0
+    }
