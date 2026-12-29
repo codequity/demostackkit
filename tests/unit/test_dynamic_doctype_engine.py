@@ -1627,6 +1627,8 @@ def test_transaction_strategy_skips_missing_date_fields():
 
 
 def test_transaction_strategy_preserves_explicit_dates_and_existing_values():
+    from datetime import timedelta
+
     from demostackkit.seeder.dynamic.erpnext_strategies import ERPNextTransactionStrategy
 
     strategy = ERPNextTransactionStrategy()
@@ -1637,14 +1639,14 @@ def test_transaction_strategy_preserves_explicit_dates_and_existing_values():
     assert not strategy.supports("Invoice", DocTypeInfo("Invoice"))
     assert strategy.dependencies(metadata) == []
     assert strategy.generate(metadata, {"delivery_date": "2030-01-01"}, context) == {}
-    assert (
-        strategy.generate(
-            DocTypeInfo("Purchase Order", fields=(FieldInfo("schedule_date", "Date"),)),
-            {"schedule_date": "2030-02-01"},
-            ctx(),
-        )
-        == {}
-    )
+    purchase_context = ctx()
+    assert strategy.generate(
+        DocTypeInfo("Purchase Order", fields=(FieldInfo("schedule_date", "Date"),)),
+        {"schedule_date": "2030-02-01"},
+        purchase_context,
+    ) == {
+        "schedule_date": (purchase_context.reference_date + timedelta(days=7)).isoformat()
+    }
 
 
 @pytest.mark.parametrize(
