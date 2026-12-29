@@ -1279,3 +1279,67 @@ def test_frappe_metadata_provider_captures_link_filters_and_permission_flags():
     assert info.app == "erpnext"
     assert info.fields[0].link_filters.startswith("[[")
     assert info.fields[0].ignore_user_permissions
+
+
+def test_analyzer_handles_optional_empty_select_and_valid_child_table():
+    from demostackkit.seeder.dynamic.analyzer import DocTypeAnalyzer
+
+    provider = Provider(
+        {
+            "Parent": DocTypeInfo(
+                "Parent",
+                fields=(
+                    FieldInfo("optional_select", "Select"),
+                    FieldInfo("rows", "Table", options="Child"),
+                ),
+            ),
+            "Child": DocTypeInfo("Child", istable=True),
+        }
+    )
+    result = DocTypeAnalyzer(provider).inspect("Parent", include_reverse=False)
+    fields = {item.fieldname: item for item in result.fields}
+    assert fields["optional_select"].status == "ok"
+    assert fields["rows"].status == "ok"
+
+
+def test_analyzer_reports_all_doctype_structural_metadata():
+    from demostackkit.seeder.dynamic.analyzer import DocTypeAnalyzer
+
+    provider = Provider(
+        {
+            "Table": DocTypeInfo("Table", istable=True),
+            "Single": DocTypeInfo("Single", issingle=True),
+            "Virtual": DocTypeInfo("Virtual", is_virtual=True),
+        }
+    )
+    analyzer = DocTypeAnalyzer(provider)
+    assert analyzer.inspect("Table").category.value == "child_table"
+    assert analyzer.inspect("Single").category.value == "single"
+    assert analyzer.inspect("Virtual").category.value == "virtual"
+
+
+def test_strategy_registry_merges_generated_values_and_runs_validation():
+    from demostackkit.seeder.dynamic.strategies import StrategyRegistry
+
+    events = []
+
+    class Strategy:
+        def supports(self, doctype, metadata):
+            return doctype == "Thing"
+
+        def dependencies(self, metadata):
+            return []
+
+        def generate(self, metadata, values, context):
+            return {"generated": "yes"}
+
+        def validate(self, metadata, values, context):
+            events.append(values["generated"])
+
+    registry = StrategyRegistry([Strategy()])
+    metadata = DocTypeInfo("Thing")
+    result = registry.generate("Thing", metadata, {"existing": 1}, ctx())
+    assert result == {"existing": 1, "generated": "yes"}
+    assert events == ["yes"]
+    assert registry.dependencies("Thing", metadata) == []
+    assert registry.resolve("Missing", DocTypeInfo("Missing")) is None
