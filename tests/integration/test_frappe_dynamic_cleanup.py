@@ -199,7 +199,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         record["name"] for record in launch_manifest["records"] if record["doctype"] == "BOM"
     ]
     bom_rows = _frappe_json(
-        "[(doc.item, doc.company, doc.currency, "
+        "[(doc.item, doc.company, doc.currency, doc.docstatus, "
         "[(row.item_code, row.qty, row.uom) for row in doc.items], "
         "[(row.operation, row.time_in_mins) for row in doc.operations]) "
         "for name in " + repr(bom_names) + " for doc in [frappe.get_doc('BOM', name)]]"
@@ -208,6 +208,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         item in root_names["Item"]
         and company
         and currency == "INR"
+        and docstatus == 1
         and items
         and all(code in root_names["Item"] and qty > 0 and uom == "Nos" for code, qty, uom in items)
         and operations
@@ -215,7 +216,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
             operation in root_names["Operation"] and minutes > 0
             for operation, minutes in operations
         )
-        for item, company, currency, items, operations in bom_rows
+        for item, company, currency, docstatus, items, operations in bom_rows
     )
 
     work_order_names = [
