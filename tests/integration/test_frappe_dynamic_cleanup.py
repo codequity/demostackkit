@@ -338,4 +338,21 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
                 "frappe.db.exists(" + repr(record["doctype"]) + ", " + repr(record["name"]) + ")"
             )
 
+    second_cleanup = _run(
+        [
+            "demostackkit",
+            "cleanup",
+            "--site",
+            SITE,
+            "--container",
+            CONTAINER,
+            "--bench-path",
+            BENCH_PATH,
+            "--execute",
+            "--yes",
+        ]
+    )
+    assert '"deleted_count": 0' in second_cleanup.stdout
+    assert '"failed_count": 0' in second_cleanup.stdout
+
     _delete_test_doctype()
