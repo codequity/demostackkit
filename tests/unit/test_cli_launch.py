@@ -52,3 +52,15 @@ def test_launch_dry_run_does_not_start_docker(tmp_path: Path) -> None:
     assert "demo.localhost" in result.output
     assert "Customer: 5" in result.output
     assert "no containers" in result.output
+
+
+def test_site_bootstrap_config_is_industry_neutral() -> None:
+    from demostackkit.core.config import CompanyConfig, SiteBootstrapConfig, SiteConfig
+
+    config = SiteBootstrapConfig(
+        company=CompanyConfig(name="Demo Company", abbr="DCO"),
+        site=SiteConfig(name="demo.localhost"),
+    )
+    assert config.site.name == "demo.localhost"
+    assert config.required_apps == ["frappe", "erpnext"]
+    assert not hasattr(config, "slug")
