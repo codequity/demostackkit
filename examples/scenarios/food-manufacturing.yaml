@@ -1,0 +1,24 @@
+# App-level ERPNext food manufacturing scenario.
+# Each scenario DocType receives 50 unique root records unless overridden.
+# Run: demostackkit launch --config examples/scenarios/food-manufacturing.yaml
+site:
+  name: aahar-foods.localhost
+  timezone: Asia/Kolkata
+  admin_password: admin
+
+company:
+  name: Aahar Foods Manufacturing Private Limited
+  abbr: AAHAR
+  currency: INR
+  country: India
+  fiscal_year_start: "04-01"
+
+apps:
+  - erpnext
+scenario: food_manufacturing
+records_per_doctype: 50
+
+# BOM must be submitted for ERPNext Work Order validation.
+# All other generated transactions remain drafts; no stock/accounting ledgers are posted.
+submit_doctypes:
+  - BOM
