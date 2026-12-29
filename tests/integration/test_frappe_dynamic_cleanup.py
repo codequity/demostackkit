@@ -163,6 +163,8 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         "Quotation",
         "Sales Order",
         "Purchase Order",
+        "Delivery Note",
+        "Purchase Receipt",
         "Warehouse",
         "Project",
         "Manufacturer",
@@ -197,6 +199,47 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         and items
         and all(code and qty > 0 and uom == "Nos" for code, qty, uom in items)
         for docstatus, party_name, company, items in quotation_rows
+    )
+
+    delivery_note_names = [
+        record["name"]
+        for record in launch_manifest["records"]
+        if record["doctype"] == "Delivery Note"
+    ]
+    purchase_receipt_names = [
+        record["name"]
+        for record in launch_manifest["records"]
+        if record["doctype"] == "Purchase Receipt"
+    ]
+    delivery_note_rows = _frappe_json(
+        "[(doc.docstatus, doc.customer, doc.company, "
+        "[(row.item_code, row.qty, row.uom, row.warehouse) for row in doc.items]) "
+        "for name in "
+        + repr(delivery_note_names)
+        + " for doc in [frappe.get_doc('Delivery Note', name)]]"
+    )
+    purchase_receipt_rows = _frappe_json(
+        "[(doc.docstatus, doc.supplier, doc.company, "
+        "[(row.item_code, row.received_qty, row.uom, row.warehouse) for row in doc.items]) "
+        "for name in "
+        + repr(purchase_receipt_names)
+        + " for doc in [frappe.get_doc('Purchase Receipt', name)]]"
+    )
+    assert delivery_note_rows and all(
+        docstatus == 0
+        and customer
+        and company
+        and items
+        and all(code and qty > 0 and uom == "Nos" and warehouse for code, qty, uom, warehouse in items)
+        for docstatus, customer, company, items in delivery_note_rows
+    )
+    assert purchase_receipt_rows and all(
+        docstatus == 0
+        and supplier
+        and company
+        and items
+        and all(code and qty > 0 and uom == "Nos" and warehouse for code, qty, uom, warehouse in items)
+        for docstatus, supplier, company, items in purchase_receipt_rows
     )
 
     sales_order_names = [
