@@ -226,6 +226,8 @@ try:
         ]
         output = {{
             "mode": "seed",
+            "site": frappe.local.site,
+            "database": frappe.conf.db_name,
             "requested": requested,
             "created_root_counts": {{name: len(names) for name, names in created_roots.items()}},
             "created_root_names": created_roots,
@@ -235,6 +237,15 @@ try:
         print(json.dumps(output, default=str, indent=2))
 
         # Print a concise, human-readable summary after the detailed JSON report.
+        print("\\nTarget site: " + str(frappe.local.site))
+        print("Target database: " + str(frappe.conf.db_name))
+        print("Customer/document verification: " + str({
+            doctype: {
+                name: bool(frappe.db.exists(doctype, name))
+                for name in names
+            }
+            for doctype, names in created_roots.items()
+        }))
         print("\\n" + "=" * 68)
         print("GENERATED DOCUMENTS SUMMARY")
         print("=" * 68)
