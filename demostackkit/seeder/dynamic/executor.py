@@ -11,6 +11,8 @@ from typing import Any, Protocol
 
 from demostackkit.seeder.dynamic.field_generator import FieldGeneratorRegistry, GenerationContext
 from demostackkit.seeder.dynamic.metadata import DocTypeInfo, FieldInfo, MetadataProvider
+
+
 class DocumentGateway(Protocol):
     def exists(self, doctype: str, filters: dict[str, Any]) -> str | None: ...
     def create(self, doctype: str, values: dict[str, Any]) -> Any: ...
