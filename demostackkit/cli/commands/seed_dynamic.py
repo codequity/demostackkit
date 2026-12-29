@@ -61,9 +61,6 @@ def seed_dynamic(
     for doctype, count in counts.items():
         console.print(f"  {doctype}: {count}")
 
-    # The host CLI runs from this checkout/installation. Stage its package into
-    # the backend container so the container's Python can import the same code;
-    # no separate pip install or custom image build is required.
     package_dir = Path(__file__).resolve().parents[2]
     if not (package_dir / "__init__.py").is_file():
         console.print(f"[red]Cannot locate DemostackKit package at {package_dir}[/red]")
@@ -90,6 +87,12 @@ def seed_dynamic(
     except (OSError, subprocess.TimeoutExpired, RuntimeError) as exc:
         console.print(f"[red]Dynamic seeding could not run: {exc}[/red]")
         raise typer.Exit(1) from exc
+    finally:
+        # Keep the container clean; the package is only needed for this process.
+        subprocess.run(
+            ["docker", "exec", container, "rm", "-rf", stage_dir],
+            capture_output=True, text=True, check=False, timeout=30,
+        )
     if result.stdout:
         console.print(result.stdout.rstrip())
     if result.returncode:
