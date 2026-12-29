@@ -108,7 +108,7 @@ class FrappeMetadataProvider:
                     "Module Def",
                     filters={"module_name": module},
                     fields=["app_name"],
-                    limit=1,
+                    limit_page_length=1,
                 )
                 if module_defs:
                     module_def = module_defs[0]
