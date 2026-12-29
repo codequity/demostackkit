@@ -1064,7 +1064,7 @@ def test_prerequisite_cycle_is_visited_once():
 def test_doctype_link_filters_unknown_registry_entries():
     provider = Provider(
         {
-            "DocType": DocTypeInfo("DocType"),
+            "DocType": DocTypeInfo("DocType", istable=True),
             "Reference": DocTypeInfo(
                 "Reference",
                 fields=(FieldInfo("reference_doctype", "Link", options="DocType", required=True),),
@@ -1073,5 +1073,5 @@ def test_doctype_link_filters_unknown_registry_entries():
     )
     gateway = Gateway()
     gateway.available["DocType"] = ["Missing DocType"]
-    DynamicDocumentExecutor(provider, gateway).create("Reference", ctx())
-    assert gateway.documents[0].values["reference_doctype"] == "DocType"
+    with pytest.raises(ValueError, match="Cannot auto-create linked DocType DocType"):
+        DynamicDocumentExecutor(provider, gateway).create("Reference", ctx())
