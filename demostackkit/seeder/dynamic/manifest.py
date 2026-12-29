@@ -68,5 +68,6 @@ def cleanup_candidates(manifest: dict[str, Any]) -> list[dict[str, Any]]:
     return [
         record
         for record in reversed(manifest["records"])
-        if record.get("status") == "created" and record.get("created_by_demostackkit") is True
+        if record.get("status") in {"created", "cleanup_failed"}
+        and record.get("created_by_demostackkit") is True
     ]
