@@ -92,9 +92,31 @@ class FrappeMetadataProvider:
         )
         module = str(getattr(meta, "module", "") or "")
         app_name = str(getattr(meta, "app", "") or "")
-        if not app_name and module and hasattr(self.frappe, "get_module_app"):
+        if not app_name and module:
+            get_module_app = getattr(self.frappe, "get_module_app", None)
+            if callable(get_module_app):
+                try:
+                    app_name = str(get_module_app(module) or "")
+                except Exception:
+                    app_name = ""
+        if not app_name and module:
+            # Module Def is the site-level source of module-to-app ownership.
+            # Keep this as a fallback because some Frappe versions do not expose
+            # app ownership directly on the Meta object.
             try:
-                app_name = str(self.frappe.get_module_app(module) or "")
+                module_defs = self.frappe.get_all(
+                    "Module Def",
+                    filters={"module_name": module},
+                    fields=["app_name"],
+                    limit=1,
+                )
+                if module_defs:
+                    module_def = module_defs[0]
+                    app_name = str(
+                        module_def.get("app_name", "")
+                        if isinstance(module_def, dict)
+                        else getattr(module_def, "app_name", "")
+                    )
             except Exception:
                 app_name = ""
         info = DocTypeInfo(
