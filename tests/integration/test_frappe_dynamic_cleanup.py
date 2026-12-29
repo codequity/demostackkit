@@ -172,12 +172,19 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
     }
     created_roots = {record["doctype"] for record in launch_manifest["records"]}
     root_names = {
-        record["doctype"]: record["name"]
-        for record in launch_manifest["records"]
-        if record["doctype"] in expected_roots
+        doctype: {
+            record["name"]
+            for record in launch_manifest["records"]
+            if record["doctype"] == doctype
+        }
+        for doctype in expected_roots
     }
     assert expected_roots.issubset(created_roots), (
         f"Missing generated roots: {sorted(expected_roots - created_roots)}"
+    )
+    assert all(len(root_names[doctype]) == 50 for doctype in expected_roots), (
+        "Every scenario DocType must have 50 unique records: "
+        + repr({doctype: len(names) for doctype, names in root_names.items()})
     )
     for record in launch_manifest["records"]:
         assert record["created_by_demostackkit"] is True
@@ -197,7 +204,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         + " for doc in [frappe.get_doc('Opportunity', name)]]"
     )
     assert opportunity_parties and all(
-        doctype == "Customer" and party_name == root_names["Customer"]
+        doctype == "Customer" and party_name in root_names["Customer"]
         for doctype, party_name in opportunity_parties
     )
 
@@ -215,11 +222,11 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
     )
     assert quotation_rows and all(
         docstatus == 0
-        and party_name == root_names["Customer"]
+        and party_name in root_names["Customer"]
         and company
         and items
         and all(
-            code == root_names["Item"] and qty > 0 and uom == "Nos"
+            code in root_names["Item"] and qty > 0 and uom == "Nos"
             for code, qty, uom in items
         )
         for docstatus, party_name, company, items in quotation_rows
@@ -251,7 +258,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
     )
     assert delivery_note_rows and all(
         docstatus == 0
-        and customer == root_names["Customer"]
+        and customer in root_names["Customer"]
         and company
         and items
         and all(
@@ -262,7 +269,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
     )
     assert purchase_receipt_rows and all(
         docstatus == 0
-        and supplier == root_names["Supplier"]
+        and supplier in root_names["Supplier"]
         and company
         and items
         and all(
