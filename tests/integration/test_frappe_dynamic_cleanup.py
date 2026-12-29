@@ -198,6 +198,84 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
             "frappe.db.exists(" + repr(record["doctype"]) + ", " + repr(record["name"]) + ")"
         )
 
+    bom_names = [
+        record["name"] for record in launch_manifest["records"] if record["doctype"] == "BOM"
+    ]
+    bom_rows = _frappe_json(
+        "[(doc.item, doc.company, doc.currency, "
+        "[(row.item_code, row.qty, row.uom) for row in doc.items], "
+        "[(row.operation, row.time_in_mins) for row in doc.operations]) "
+        "for name in " + repr(bom_names) + " for doc in [frappe.get_doc('BOM', name)]]"
+    )
+    assert bom_rows and all(
+        item in root_names["Item"]
+        and company
+        and currency == "INR"
+        and items
+        and all(code in root_names["Item"] and qty > 0 and uom == "Nos" for code, qty, uom in items)
+        and operations
+        and all(operation in root_names["Operation"] and minutes > 0 for operation, minutes in operations)
+        for item, company, currency, items, operations in bom_rows
+    )
+
+    work_order_names = [
+        record["name"]
+        for record in launch_manifest["records"]
+        if record["doctype"] == "Work Order"
+    ]
+    work_order_rows = _frappe_json(
+        "[(doc.production_item, doc.bom_no, doc.company, doc.qty, doc.docstatus) "
+        "for name in " + repr(work_order_names)
+        + " for doc in [frappe.get_doc('Work Order', name)]]"
+    )
+    assert work_order_rows and all(
+        item in root_names["Item"]
+        and bom in root_names["BOM"]
+        and company
+        and qty > 0
+        and docstatus == 0
+        for item, bom, company, qty, docstatus in work_order_rows
+    )
+
+    job_card_names = [
+        record["name"]
+        for record in launch_manifest["records"]
+        if record["doctype"] == "Job Card"
+    ]
+    job_card_rows = _frappe_json(
+        "[(doc.work_order, doc.workstation, doc.operation, doc.company, doc.docstatus) "
+        "for name in " + repr(job_card_names)
+        + " for doc in [frappe.get_doc('Job Card', name)]]"
+    )
+    assert job_card_rows and all(
+        work_order in root_names["Work Order"]
+        and workstation in root_names["Workstation"]
+        and operation in root_names["Operation"]
+        and company
+        and docstatus == 0
+        for work_order, workstation, operation, company, docstatus in job_card_rows
+    )
+
+    quality_names = [
+        record["name"]
+        for record in launch_manifest["records"]
+        if record["doctype"] == "Quality Inspection"
+    ]
+    quality_rows = _frappe_json(
+        "[(doc.reference_type, doc.reference_name, doc.item_code, "
+        "doc.sample_size, doc.docstatus) "
+        "for name in " + repr(quality_names)
+        + " for doc in [frappe.get_doc('Quality Inspection', name)]]"
+    )
+    assert quality_rows and all(
+        reference_type == "Purchase Receipt"
+        and reference_name in root_names["Purchase Receipt"]
+        and item in root_names["Item"]
+        and sample_size > 0
+        and docstatus == 0
+        for reference_type, reference_name, item, sample_size, docstatus in quality_rows
+    )
+
     opportunity_names = [
         record["name"]
         for record in launch_manifest["records"]
