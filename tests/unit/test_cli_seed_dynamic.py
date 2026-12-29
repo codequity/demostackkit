@@ -45,23 +45,27 @@ def test_build_script_uses_requested_doctype_counts_and_recursive_executor() -> 
     assert "scenario" not in script
 
 
-def test_cli_invokes_backend_docker_command(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_cli_stages_package_and_invokes_backend(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     config = tmp_path / "demo.yaml"
     config.write_text("doc_types:\n  Customer: 30\n", encoding="utf-8")
     calls: list[list[str]] = []
 
     def fake_run(args: list[str], **kwargs: object) -> CompletedProcess[str]:
         calls.append(args)
-        return CompletedProcess(args, 0, stdout='{"mode":"dry-run"}', stderr="")
+        stdout = '{"mode":"dry-run"}' if "python" in args[-2] else ""
+        return CompletedProcess(args, 0, stdout=stdout, stderr="")
 
     monkeypatch.setattr(command.subprocess, "run", fake_run)
     result = CliRunner().invoke(app, [
         "seed-dynamic", "--config", str(config), "--site", "demo.local", "--dry-run",
     ])
     assert result.exit_code == 0, result.output
-    assert calls and calls[0][:4] == ["docker", "exec", "-i", "demostackkit-backend-1"]
-    assert "demo.local" in calls[0][-1]
-    assert "Customer" in calls[0][-1]
+    assert len(calls) == 3
+    assert calls[0][:4] == ["docker", "exec", "demostackkit-backend-1", "mkdir"]
+    assert calls[1][0:2] == ["docker", "cp"]
+    assert calls[2][:5] == ["docker", "exec", "-i", "-e", "PYTHONPATH=/tmp/demostackkit-cli"]
+    assert "demo.local" in calls[2][-1]
+    assert "Customer" in calls[2][-1]
     assert "dry-run" in result.output
 
 
@@ -70,6 +74,10 @@ def test_cli_returns_backend_failure(monkeypatch: pytest.MonkeyPatch, tmp_path: 
     config.write_text("doc_types:\n  Customer: 30\n", encoding="utf-8")
 
     def fake_run(args: list[str], **kwargs: object) -> CompletedProcess[str]:
+        if args[:2] == ["docker", "exec"] and "mkdir" in args:
+            return CompletedProcess(args, 0, stdout="", stderr="")
+        if args[:2] == ["docker", "cp"]:
+            return CompletedProcess(args, 0, stdout="", stderr="")
         return CompletedProcess(args, 2, stdout="", stderr="Frappe site not found")
 
     monkeypatch.setattr(command.subprocess, "run", fake_run)
