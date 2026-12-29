@@ -103,6 +103,17 @@ class IndustryRegistry:
         return slug in self._configs
 
 
+def get_repo_root() -> Path:
+    """Resolve the DemostackKit repository/package root without requiring industries/."""
+    here = Path(__file__).resolve()
+    for parent in here.parents:
+        if (parent / "pyproject.toml").is_file():
+            return parent
+    raise FileNotFoundError(
+        "Could not locate the DemostackKit root (expected a parent containing pyproject.toml)"
+    )
+
+
 def get_industries_root() -> Path:
     """
     Resolve the industries/ directory relative to the demostackkit repo root.
