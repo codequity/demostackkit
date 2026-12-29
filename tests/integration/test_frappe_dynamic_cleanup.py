@@ -135,7 +135,6 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
     if os.environ.get("DSK_INTEGRATION") != "1":
         pytest.skip("Set DSK_INTEGRATION=1 to run against an ephemeral ERPNext site")
 
-    _create_test_doctype()
     launch = _run(
         [
             "demostackkit",
@@ -147,7 +146,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         ],
         timeout=3000,
     )
-    launch_match = re.search(r"DemoStackKit run ID:\\s*(demo-[a-f0-9]+)", launch.stdout)
+    launch_match = re.search(r"DemoStackKit run ID:\s*(demo-[a-f0-9]+)", launch.stdout)
     assert launch_match, f"launch did not report its generation run:\\n{launch.stdout}"
     launch_manifest = _manifest(launch_match.group(1))
     expected_roots = {"Customer", "Supplier", "Item", "Opportunity"}
@@ -164,6 +163,8 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
             + repr(record["name"])
             + ")"
         )
+
+    _create_test_doctype()
 
     sentinel_description = "DSK integration sentinel - must survive cleanup"
     sentinel_name = _frappe_json(
@@ -255,5 +256,13 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         payload = _manifest(run_id)
         assert payload["status"] == "cleaned"
         assert all(record["status"] == "deleted" for record in payload["records"])
+        for record in payload["records"]:
+            assert not _frappe_json(
+                "frappe.db.exists("
+                + repr(record["doctype"])
+                + ", "
+                + repr(record["name"])
+                + ")"
+            )
 
     _delete_test_doctype()
