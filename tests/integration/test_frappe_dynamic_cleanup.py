@@ -185,6 +185,22 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
             "frappe.db.exists(" + repr(record["doctype"]) + ", " + repr(record["name"]) + ")"
         )
 
+    opportunity_names = [
+        record["name"]
+        for record in launch_manifest["records"]
+        if record["doctype"] == "Opportunity"
+    ]
+    opportunity_parties = _frappe_json(
+        "[(doc.opportunity_from, doc.party_name) "
+        "for name in "
+        + repr(opportunity_names)
+        + " for doc in [frappe.get_doc('Opportunity', name)]]"
+    )
+    assert opportunity_parties and all(
+        doctype == "Customer" and party_name == root_names["Customer"]
+        for doctype, party_name in opportunity_parties
+    )
+
     quotation_names = [
         record["name"]
         for record in launch_manifest["records"]
@@ -275,7 +291,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
     )
     purchase_rows = _frappe_json(
         "[(doc.docstatus, doc.supplier, doc.company, "
-        "[(row.item_code, row.qty) for row in doc.items]) "
+        "[(row.item_code, row.qty, row.uom) for row in doc.items]) "
         "for name in "
         + repr(purchase_order_names)
         + " for doc in [frappe.get_doc('Purchase Order', name)]]"
