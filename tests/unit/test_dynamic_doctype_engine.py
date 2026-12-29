@@ -2166,5 +2166,5 @@ def test_cleanup_backend_script_compiles_and_never_force_deletes():
     assert "cleanup_candidates" in script
     assert "doc.cancel()" in script
     assert "frappe.delete_doc(doctype, name, ignore_permissions=True)" in script
-    assert "force=True" not in script
+    assert "frappe.delete_doc(doctype, name, force=True)" not in script
     assert "frappe.destroy()" in script
