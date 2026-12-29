@@ -8,6 +8,7 @@ from typing import Any
 
 from demostackkit.seeder.dynamic.metadata import FieldInfo
 
+
 @dataclass
 class GenerationContext:
     rng: Any
