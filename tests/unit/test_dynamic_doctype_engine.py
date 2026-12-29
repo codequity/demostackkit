@@ -1625,3 +1625,63 @@ def test_builtin_erpnext_supplier_strategy_defaults():
     assert registry.generate("Supplier", supplier, {}, ctx()) == {
         "supplier_type": "Company", "is_internal_supplier": 0, "disabled": 0
     }
+
+
+def test_erpnext_submittable_transaction_requires_domain_strategy():
+    provider = Provider(
+        {"Sales Order": DocTypeInfo("Sales Order", module="Selling", is_submittable=True)}
+    )
+    with pytest.raises(ValueError, match="requires a module-specific"):
+        DynamicDocumentExecutor(provider, Gateway()).create("Sales Order", ctx())
+
+
+def test_erpnext_transaction_can_run_with_registered_strategy():
+    from demostackkit.seeder.dynamic.strategies import StrategyRegistry
+
+    class SalesOrderStrategy:
+        def supports(self, doctype, metadata):
+            return doctype == "Sales Order"
+
+        def dependencies(self, metadata):
+            return []
+
+        def generate(self, metadata, values, context):
+            return {"strategy_marker": "prepared"}
+
+        def validate(self, metadata, values, context):
+            assert values["strategy_marker"] == "prepared"
+
+    provider = Provider(
+        {"Sales Order": DocTypeInfo("Sales Order", module="Selling", is_submittable=True)}
+    )
+    gateway = Gateway()
+    executor = DynamicDocumentExecutor(
+        provider, gateway, strategies=StrategyRegistry([SalesOrderStrategy()])
+    )
+    executor.create("Sales Order", ctx())
+    assert gateway.documents[0].values["strategy_marker"] == "prepared"
+
+
+def test_erpnext_transaction_strategy_guard_can_be_disabled_explicitly():
+    provider = Provider(
+        {"Purchase Order": DocTypeInfo("Purchase Order", module="Buying", is_submittable=True)}
+    )
+    gateway = Gateway()
+    executor = DynamicDocumentExecutor(
+        provider,
+        gateway,
+        policy=ExecutionPolicy(require_strategy_for_erpnext_transactions=False),
+    )
+    executor.create("Purchase Order", ctx())
+    assert gateway.documents[0].doctype == "Purchase Order"
+
+
+def test_analyzer_warns_for_submittable_erpnext_transactions():
+    from demostackkit.seeder.dynamic.analyzer import DocTypeAnalyzer
+
+    provider = Provider(
+        {"Sales Order": DocTypeInfo("Sales Order", module="Selling", is_submittable=True)}
+    )
+    result = DocTypeAnalyzer(provider).inspect("Sales Order", include_reverse=False)
+    assert any("module-specific strategy" in warning for warning in result.doctype_warnings)
+    assert result.as_dict()["warning_count"] == 1
