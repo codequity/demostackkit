@@ -10,11 +10,10 @@ from demostackkit.cli.app import app
 from demostackkit.cli.commands import seed_dynamic as command
 
 
-def test_load_doctype_config_accepts_counts() -> None:
-    config = Path("demo.yaml")
+def test_load_doctype_config_accepts_counts(tmp_path: Path) -> None:
+    config = tmp_path / "demo.yaml"
     config.write_text("doc_types:\n  Customer: 30\n  Item: 12\n", encoding="utf-8")
     assert command.load_doctype_config(config) == {"Customer": 30, "Item": 12}
-    config.unlink()
 
 
 @pytest.mark.parametrize(
