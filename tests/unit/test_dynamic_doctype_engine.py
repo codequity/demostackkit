@@ -972,3 +972,79 @@ def test_prerequisite_traversal_skips_optional_dynamic_child_and_non_persisted_l
         ("Root", "Master"),
         ("Master", "Root"),
     }
+
+
+def test_dependency_resolver_handles_invalid_and_non_table_reverse_link_schemas():
+    provider = Provider(
+        {
+            "Target": DocTypeInfo("Target"),
+            "Parent": DocTypeInfo(
+                "Parent",
+                fields=(
+                    FieldInfo("not_a_table", "Data", options="Child"),
+                    FieldInfo("missing_child", "Table", options="Missing Child"),
+                    FieldInfo("wrong_child", "Table", options="Wrong Child"),
+                    FieldInfo("child", "Table", options="Child"),
+                ),
+            ),
+            "Wrong Child": DocTypeInfo("Wrong Child"),
+            "Child": DocTypeInfo(
+                "Child",
+                istable=True,
+                fields=(
+                    FieldInfo("reference", "Dynamic Link", options="missing_controller"),
+                ),
+            ),
+            "Single Parent": DocTypeInfo("Single Parent", issingle=True),
+            "Virtual Parent": DocTypeInfo("Virtual Parent", is_virtual=True),
+        }
+    )
+    resolver = DependencyResolver(provider)
+    with pytest.raises(ValueError, match="Unknown DocType"):
+        resolver.reverse_dynamic_link_parents("Not Installed")
+    assert resolver.reverse_dynamic_link_parents("Target") == []
+    assert resolver.recursive(["Target"], include_child_tables=False) == []
+
+
+def test_prerequisites_skip_single_virtual_and_child_link_targets():
+    provider = Provider(
+        {
+            "Root": DocTypeInfo(
+                "Root",
+                fields=(
+                    FieldInfo("single_ref", "Link", options="Single", required=True),
+                    FieldInfo("virtual_ref", "Link", options="Virtual", required=True),
+                    FieldInfo("child_ref", "Link", options="Child", required=True),
+                ),
+            ),
+            "Single": DocTypeInfo("Single", issingle=True),
+            "Virtual": DocTypeInfo("Virtual", is_virtual=True),
+            "Child": DocTypeInfo("Child", istable=True),
+        }
+    )
+    assert DependencyResolver(provider).prerequisites(["Root"]) == []
+
+
+def test_executor_skips_unknown_optional_link_target():
+    provider = Provider(
+        {
+            "Parent": DocTypeInfo(
+                "Parent",
+                fields=(FieldInfo("optional", "Link", options="Not Installed"),),
+            )
+        }
+    )
+    executor = DynamicDocumentExecutor(provider, Gateway())
+    executor.create("Parent", ctx())
+    assert executor.gateway.documents[0].values["optional"] is None
+
+
+def test_field_generator_formats_phone_and_url_fields():
+    from demostackkit.seeder.dynamic.field_generator import FieldGeneratorRegistry
+
+    generator = FieldGeneratorRegistry()
+    context = ctx()
+    phone = generator.generate(FieldInfo("mobile_no", "Data"), context)
+    website = generator.generate(FieldInfo("website_url", "Data"), context)
+    assert phone.value.startswith("+1555")
+    assert website.value.startswith("https://example.com/")
