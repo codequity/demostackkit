@@ -98,9 +98,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Validate docker-compose.yml syntax
-        run: |
-          docker compose -f infra/docker-compose.yml config --quiet
-        continue-on-error: true
+        run: docker compose -f infra/docker-compose.yml config --quiet
 
       - name: Build seeder image (dry run)
         run: |
