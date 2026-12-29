@@ -234,9 +234,9 @@ def test_launch_config_accepts_app_scenario_and_defaults_to_fifty_records(tmp_pa
 
     config = tmp_path / "food.yaml"
     config.write_text(
-        "site:\\n  name: food.localhost\\n"
-        "company:\\n  name: Food Co\\n  abbr: FOOD\\n"
-        "apps:\\n  - erpnext\\nscenario: food_manufacturing\\n",
+        "site:\n  name: food.localhost\n"
+        "company:\n  name: Food Co\n  abbr: FOOD\n"
+        "apps:\n  - erpnext\nscenario: food_manufacturing\n",
         encoding="utf-8",
     )
     settings = load_launch_config(config)
@@ -1129,7 +1129,7 @@ def test_seeded_dynamic_link_child_rows_are_completed_from_child_schema():
                 "Address",
                 fields=(
                     FieldInfo("address_title", "Data"),
-                    FieldInfo("address_type", "Select", options="Billing\\nShipping"),
+                    FieldInfo("address_type", "Select", options="Billing\nShipping"),
                     FieldInfo("links", "Table", options="Dynamic Link"),
                 ),
             ),
@@ -1577,7 +1577,7 @@ def test_executor_does_not_leak_dynamic_link_controller_between_documents():
                 "Note",
                 fields=(
                     FieldInfo(
-                        "reference_type", "Select", options="Customer\\nSupplier", hidden=True
+                        "reference_type", "Select", options="Customer\nSupplier", hidden=True
                     ),
                     FieldInfo(
                         "reference_name", "Dynamic Link", options="reference_type", required=True
@@ -1728,7 +1728,7 @@ def test_dynamic_link_uses_overridden_controller_even_when_controller_field_is_l
                     FieldInfo(
                         "reference_name", "Dynamic Link", options="reference_type", required=True
                     ),
-                    FieldInfo("reference_type", "Select", options="Customer\\nSupplier"),
+                    FieldInfo("reference_type", "Select", options="Customer\nSupplier"),
                 ),
             ),
         }
@@ -1845,7 +1845,7 @@ def test_builtin_erpnext_strategy_defaults_and_explicit_overrides():
     customer = DocTypeInfo(
         "Customer",
         fields=(
-            FieldInfo("customer_type", "Select", options="Company\\nIndividual"),
+            FieldInfo("customer_type", "Select", options="Company\nIndividual"),
             FieldInfo("is_internal_customer", "Check"),
             FieldInfo("disabled", "Check"),
         ),
@@ -2261,7 +2261,7 @@ def test_builtin_erpnext_supplier_strategy_defaults():
     supplier = DocTypeInfo(
         "Supplier",
         fields=(
-            FieldInfo("supplier_type", "Select", options="Company\\nIndividual"),
+            FieldInfo("supplier_type", "Select", options="Company\nIndividual"),
             FieldInfo("is_internal_supplier", "Check"),
             FieldInfo("disabled", "Check"),
             FieldInfo("restrict_to_companies", "Check"),
