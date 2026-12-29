@@ -75,7 +75,7 @@ FOOD_MANUFACTURING = ScenarioDefinition(
         },
         "Item": {
             "item_code": "FOOD-ITEM-{{index:04d}}",
-            "item_name": "Food Manufacturing Item {{index:04d}}",
+            "item_name": "{{item_role}} {{index:04d}}",
             "item_group": "Products",
             "stock_uom": "Nos",
             "is_stock_item": 1,
@@ -95,7 +95,7 @@ FOOD_MANUFACTURING = ScenarioDefinition(
             "production_capacity": 100,
         },
         "BOM": {
-            "item": "FOOD-ITEM-0001",
+            "item": "FOOD-ITEM-0050",
             "quantity": 100,
             "currency": "INR",
             "conversion_rate": 1,
@@ -103,7 +103,7 @@ FOOD_MANUFACTURING = ScenarioDefinition(
             "is_default": 0,
             "items": [
                 {
-                    "item_code": "FOOD-ITEM-0002",
+                    "item_code": "FOOD-ITEM-0001",
                     "qty": 25,
                     "uom": "Nos",
                     "rate": 100,
@@ -117,7 +117,7 @@ FOOD_MANUFACTURING = ScenarioDefinition(
             ],
         },
         "Work Order": {
-            "production_item": "FOOD-ITEM-0001",
+            "production_item": "FOOD-ITEM-0050",
             "qty": 100,
             "wip_warehouse": "Food Plant Warehouse 050 - {{company_abbr}}",
             "fg_warehouse": "Food Plant Warehouse 050 - {{company_abbr}}",
@@ -126,7 +126,7 @@ FOOD_MANUFACTURING = ScenarioDefinition(
         "Quality Inspection": {
             "inspection_type": "Incoming",
             "reference_type": "Purchase Receipt",
-            "item_code": "FOOD-ITEM-0050",
+            "item_code": "FOOD-ITEM-0001",
             "sample_size": 5,
             "inspected_by": "Administrator",
             "status": "Accepted",
@@ -171,7 +171,7 @@ FOOD_MANUFACTURING = ScenarioDefinition(
             "conversion_rate": 1,
             "items": [
                 {
-                    "item_code": "FOOD-ITEM-{{last_index:04d}}",
+                    "item_code": "FOOD-ITEM-0001",
                     "qty": 25,
                     "uom": "Nos",
                     "stock_uom": "Nos",
@@ -199,7 +199,7 @@ FOOD_MANUFACTURING = ScenarioDefinition(
             "conversion_rate": 1,
             "items": [
                 {
-                    "item_code": "FOOD-ITEM-{{last_index:04d}}",
+                    "item_code": "FOOD-ITEM-0001",
                     "qty": 25,
                     "received_qty": 25,
                     "rejected_qty": 0,
