@@ -120,6 +120,45 @@ print('1' if frappe.db.exists('{doctype}', '{name}') else '0')
         output = self._docker_exec(["python", "-c", script])
         return output.strip() == "1"
 
+
+    def verify_database_client_tls(self) -> None:
+        """Fail early unless the MariaDB client loads DemostackKit's skip-SSL setting.
+
+        Frappe v16 images may ship MariaDB client 11.8+, which requires TLS by
+        default. The bundled MariaDB 10.6 service does not provide TLS, so the
+        shared client option file must be loaded before bench new-site or restore.
+        """
+        output = self._docker_exec(
+            [
+                "bash",
+                "-lc",
+                "set -eu; "
+                "client=$(command -v mariadb || command -v mysql); "
+                '"$client" --print-defaults',
+            ]
+        )
+        if "--skip-ssl" not in output:
+            raise BenchError(
+                "verify MariaDB client TLS defaults",
+                1,
+                "MariaDB client did not load --skip-ssl. "
+                "Recreate the Frappe containers so infra/frappe-my.cnf is mounted "
+                "at /etc/mysql/conf.d/zz-demostackkit-client.cnf, then retry. "
+                f"Client defaults: {output}",
+            )
+
+    def run_shell(self, command: str, *, timeout: int = 300) -> str:
+        """Run a shell command in the bench container through the BenchClient boundary."""
+        return self._docker_exec(["bash", "-lc", command], timeout=timeout)
+
+    def site_config_exists(self) -> bool:
+        """Return whether site_config.json exists for this site."""
+        output = self.run_shell(
+            f"test -f {self.bench_path}/sites/{self.site}/site_config.json "
+            "&& echo yes || echo no"
+        )
+        return output.strip() == "yes"
+
     def new_site(
         self,
         admin_password: str,
