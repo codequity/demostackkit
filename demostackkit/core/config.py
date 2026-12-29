@@ -269,6 +269,17 @@ class AppEntry(BaseModel):
         return self
 
 
+
+class SiteBootstrapConfig(BaseModel):
+    """Industry-neutral inputs required to create and initialize a Frappe site."""
+
+    company: CompanyConfig
+    site: SiteConfig
+    required_apps: list[str] = Field(default_factory=lambda: ["frappe", "erpnext"])
+    extra_apps: list[AppEntry] = Field(default_factory=list)
+
+
+
 # ── Root model ────────────────────────────────────────────────────────────────
 
 
