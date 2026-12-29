@@ -100,7 +100,7 @@ def test_create_link_and_child_rows_and_submit():
                 is_submittable=True,
                 fields=(
                     FieldInfo("customer", "Link", options="Customer", required=True),
-                    FieldInfo("items", "Table", options="Order Item"),
+                    FieldInfo("items", "Table", options="Order Item", required=True),
                 ),
             ),
             "Customer": DocTypeInfo("Customer", fields=(FieldInfo("customer_name", "Data"),)),
@@ -498,14 +498,14 @@ def test_table_multiselect_and_nested_child_table_are_generated():
     provider = Provider(
         {
             "Parent": DocTypeInfo(
-                "Parent", fields=(FieldInfo("tags", "Table MultiSelect", options="Tag Row"),)
+                "Parent", fields=(FieldInfo("tags", "Table MultiSelect", options="Tag Row", required=True),)
             ),
             "Tag Row": DocTypeInfo(
                 "Tag Row",
                 istable=True,
                 fields=(
                     FieldInfo("tag", "Data"),
-                    FieldInfo("details", "Table", options="Detail Row"),
+                    FieldInfo("details", "Table", options="Detail Row", required=True),
                 ),
             ),
             "Detail Row": DocTypeInfo(
@@ -523,12 +523,12 @@ def test_table_multiselect_and_nested_child_table_are_generated():
 def test_child_depth_guard_and_required_child_field_error():
     nested = Provider(
         {
-            "Parent": DocTypeInfo("Parent", fields=(FieldInfo("rows", "Table", options="Child"),)),
+            "Parent": DocTypeInfo("Parent", fields=(FieldInfo("rows", "Table", options="Child", required=True),)),
             "Child": DocTypeInfo(
-                "Child", istable=True, fields=(FieldInfo("nested", "Table", options="Grandchild"),)
+                "Child", istable=True, fields=(FieldInfo("nested", "Table", options="Grandchild", required=True),)
             ),
             "Grandchild": DocTypeInfo(
-                "Grandchild", istable=True, fields=(FieldInfo("bad", "Unknown", required=True),)
+                "Grandchild", istable=True, fields=(FieldInfo("value", "Int", required=True),)
             ),
         }
     )
@@ -538,7 +538,8 @@ def test_child_depth_guard_and_required_child_field_error():
         )
     gateway = Gateway()
     DynamicDocumentExecutor(nested, gateway).create("Parent", ctx())
-    assert gateway.documents[0].values["rows"] == [{"nested": []}]
+    assert len(gateway.documents[0].values["rows"]) == 1
+    assert len(gateway.documents[0].values["rows"][0]["nested"]) == 1
 
 
 def test_zero_child_rows_and_non_required_dynamic_link_in_child():
@@ -618,7 +619,7 @@ def test_optional_dynamic_link_with_controller_but_no_target_is_null():
 def test_child_rows_skip_hidden_fields_and_resolve_dynamic_links():
     provider = Provider(
         {
-            "Parent": DocTypeInfo("Parent", fields=(FieldInfo("rows", "Table", options="Child"),)),
+            "Parent": DocTypeInfo("Parent", fields=(FieldInfo("rows", "Table", options="Child", required=True),)),
             "Child": DocTypeInfo(
                 "Child",
                 istable=True,
