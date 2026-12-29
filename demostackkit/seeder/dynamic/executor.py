@@ -7,6 +7,7 @@ production uses FrappeDocumentGateway inside a connected Frappe process.
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -48,6 +49,7 @@ class FrappeDocumentGateway:
     def submit(self, document: Any) -> Any:
         if getattr(document, "docstatus", 0) == 0:
             document.submit()
+            self.frappe.db.commit()
         return document
 
     def get_values(
@@ -111,7 +113,10 @@ class DynamicDocumentExecutor:
         meta = self.provider.get_doctype(doctype)
         if meta.istable or meta.issingle or meta.is_virtual:
             raise ValueError(f"{doctype} cannot be inserted as a standalone document")
-        values = self._build_values(meta, context, overrides, depth)
+        # Each document gets an isolated value scope. Without this, values from
+        # the previous generated record can satisfy a later Dynamic Link field.
+        local_context = replace(context, values={})
+        values = self._build_values(meta, local_context, overrides, depth)
         filters = self.policy.existing_filters.get(doctype, {})
         if self.policy.reuse_existing and filters:
             existing = self.gateway.exists(doctype, filters)
