@@ -46,7 +46,9 @@ class FieldGeneratorRegistry:
             return GenerationResult(info.default)
         rng, ft = ctx.rng, info.fieldtype
         if ft == "Check":
-            return GenerationResult(1)
+            # Keep generic demo records in the safe/disabled state; enabling
+            # app-specific flags can impose accounting and inventory invariants.
+            return GenerationResult(0)
         if ft == "Select":
             choices = [v.strip() for v in info.options.splitlines() if v.strip()]
             return (

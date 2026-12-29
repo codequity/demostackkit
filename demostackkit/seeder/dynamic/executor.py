@@ -219,6 +219,7 @@ class DynamicDocumentExecutor:
         rows: list[dict[str, Any]] = []
         for _ in range(self.policy.max_child_rows):
             row: dict[str, Any] = {}
+            row_supported = True
             for child_field in child_meta.fields:
                 if (
                     child_field.hidden
@@ -240,11 +241,18 @@ class DynamicDocumentExecutor:
                     if result.supported:
                         row[child_field.fieldname] = result.value
                     elif child_field.required:
-                        raise ValueError(
-                            f"Required child field {child_meta.name}.{child_field.fieldname}: {result.reason}"
-                        )
-            if row:
+                        # An unusable optional child row must not block its parent.
+                        # This occurs for child DocTypes whose required Select fields
+                        # have no configured options.
+                        row_supported = False
+                        break
+            if row and row_supported:
                 rows.append(row)
+        if info.required and not rows:
+            raise ValueError(
+                f"Required child table {info.fieldname} ({info.options}) "
+                "has no generatable rows"
+            )
         return rows
 
     @property

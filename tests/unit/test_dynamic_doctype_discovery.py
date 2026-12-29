@@ -212,7 +212,7 @@ def test_field_generator_supported_and_unsupported_types():
     registry = FieldGeneratorRegistry()
     context = GenerationContext(random.Random(12), industry="food_processing", scenario="batch_run")
     assert registry.generate(FieldInfo("name", "Data", default="preset"), context).value == "preset"
-    assert registry.generate(FieldInfo("active", "Check"), context).value == 1
+    assert registry.generate(FieldInfo("active", "Check"), context).value == 0
     assert registry.generate(
         FieldInfo("state", "Select", options="Open\nClosed"), context
     ).value in {"Open", "Closed"}

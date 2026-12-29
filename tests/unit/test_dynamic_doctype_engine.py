@@ -127,6 +127,67 @@ def test_create_link_and_child_rows_and_submit():
     assert order.values["items"][0]["item_code"] == "ITEM-1"
 
 
+
+def test_check_fields_default_to_safe_disabled_state():
+    from demostackkit.seeder.dynamic.field_generator import FieldGeneratorRegistry
+
+    result = FieldGeneratorRegistry().generate(FieldInfo("is_fixed_asset", "Check"), ctx())
+    assert result.supported
+    assert result.value == 0
+
+
+def test_child_row_with_required_select_without_options_is_skipped():
+    provider = Provider(
+        {
+            "Customer": DocTypeInfo(
+                "Customer",
+                fields=(
+                    FieldInfo("bank_transaction_mapping", "Table", options="Bank Transaction Mapping"),
+                ),
+            ),
+            "Bank Transaction Mapping": DocTypeInfo(
+                "Bank Transaction Mapping",
+                istable=True,
+                fields=(
+                    FieldInfo("bank_transaction_field", "Select", required=True),
+                    FieldInfo("bank_party_field", "Data"),
+                ),
+            ),
+        }
+    )
+    gateway = Gateway()
+    executor = DynamicDocumentExecutor(
+        provider, gateway, policy=ExecutionPolicy(submit=False, max_child_rows=3)
+    )
+    executor.create("Customer", ctx())
+    assert gateway.documents[0].values["bank_transaction_mapping"] == []
+
+
+def test_required_child_table_fails_when_all_rows_are_unbuildable():
+    provider = Provider(
+        {
+            "Customer": DocTypeInfo(
+                "Customer",
+                fields=(
+                    FieldInfo(
+                        "bank_transaction_mapping",
+                        "Table",
+                        options="Bank Transaction Mapping",
+                        required=True,
+                    ),
+                ),
+            ),
+            "Bank Transaction Mapping": DocTypeInfo(
+                "Bank Transaction Mapping",
+                istable=True,
+                fields=(FieldInfo("bank_transaction_field", "Select", required=True),),
+            ),
+        }
+    )
+    with pytest.raises(ValueError, match="Required child table"):
+        DynamicDocumentExecutor(provider, Gateway()).create("Customer", ctx())
+
+
 def test_link_auto_create_and_reuse_existing():
     provider = Provider(
         {
