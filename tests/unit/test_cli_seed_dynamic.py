@@ -33,6 +33,11 @@ def test_load_doctype_config_rejects_invalid_counts(tmp_path: Path, yaml_text: s
         command.load_doctype_config(config)
 
 
+def test_example_config_starts_with_one_customer_only() -> None:
+    config_path = Path(__file__).resolve().parents[2] / "examples" / "dynamic-doctypes.yaml"
+    assert command.load_doctype_config(config_path) == {"Customer": 1}
+
+
 def test_build_script_uses_requested_doctype_counts_and_recursive_executor() -> None:
     script = command._build_script(
         {
