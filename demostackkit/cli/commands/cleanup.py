@@ -124,39 +124,60 @@ try:
         )
     requested_run = opts.get("run_id")
     if requested_run:
-        if not requested_run.startswith("demo-") or "/" in requested_run or "\\\\" in requested_run:
+        if (
+            not requested_run.startswith("demo-")
+            or "/" in requested_run
+            or "\\\\" in requested_run
+        ):
             raise ValueError("Invalid DemoStackKit run ID")
-        manifest_path = os.path.join(manifest_dir, requested_run + ".json")
-        if not os.path.isfile(manifest_path):
+        requested_path = os.path.join(manifest_dir, requested_run + ".json")
+        if not os.path.isfile(requested_path):
             raise FileNotFoundError("Run manifest not found: " + requested_run)
+        manifest_paths = [requested_path]
     else:
-        manifests = [
-            os.path.join(manifest_dir, name)
-            for name in os.listdir(manifest_dir)
-            if name.endswith(".json")
-        ]
-        if not manifests:
-            raise FileNotFoundError("No DemoStackKit run manifests found")
-        manifest_path = max(manifests, key=os.path.getmtime)
+        # Default cleanup covers every generation run, newest first. This makes
+        # one command clean all DemoStackKit-owned data on the site.
+        manifest_paths = sorted(
+            [
+                os.path.join(manifest_dir, filename)
+                for filename in os.listdir(manifest_dir)
+                if filename.endswith(".json")
+            ],
+            key=os.path.getmtime,
+            reverse=True,
+        )
 
-    with open(manifest_path, encoding="utf-8") as manifest_file:
-        manifest = validate_manifest(json.load(manifest_file), site=frappe.local.site)
-    candidates = cleanup_candidates(manifest)
+    runs = []
+    for manifest_path in manifest_paths:
+        with open(manifest_path, encoding="utf-8") as manifest_file:
+            manifest = validate_manifest(json.load(manifest_file), site=frappe.local.site)
+        candidates = cleanup_candidates(manifest)
+        if candidates:
+            runs.append({{
+                "path": manifest_path,
+                "manifest": manifest,
+                "candidates": candidates,
+            }})
+
+    candidate_total = sum(len(run["candidates"]) for run in runs)
+    preview = [
+        {{
+            "run_id": run["manifest"]["run_id"],
+            "manifest_path": run["path"],
+            "doctype": item["doctype"],
+            "name": item["name"],
+            "submitted": item.get("submitted", False),
+            "exists": bool(frappe.db.exists(item["doctype"], item["name"])),
+        }}
+        for run in runs
+        for item in run["candidates"]
+    ]
     print(json.dumps({{
         "mode": "cleanup-dry-run" if opts["dry_run"] else "cleanup",
         "site": frappe.local.site,
-        "run_id": manifest["run_id"],
-        "manifest_path": manifest_path,
-        "candidate_count": len(candidates),
-        "candidates": [
-            {{
-                "doctype": item["doctype"],
-                "name": item["name"],
-                "submitted": item.get("submitted", False),
-                "exists": bool(frappe.db.exists(item["doctype"], item["name"])),
-            }}
-            for item in candidates
-        ],
+        "run_count": len(runs),
+        "candidate_count": candidate_total,
+        "candidates": preview,
         "preserves_existing_records": True,
         "preserves_site_and_volumes": True,
     }}, indent=2))
@@ -166,31 +187,72 @@ try:
     else:
         deleted = []
         failed = []
-        for item in candidates:
-            doctype, name = item["doctype"], item["name"]
-            try:
-                if not frappe.db.exists(doctype, name):
-                    item["status"] = "missing"
-                    deleted.append({{"doctype": doctype, "name": name, "status": "already_missing"}})
-                    continue
-                doc = frappe.get_doc(doctype, name)
-                if getattr(doc, "docstatus", 0) == 1:
-                    doc.cancel()
-                    frappe.db.commit()
-                # Do not use force=True. Frappe must protect links from documents
-                # outside this DemoStackKit run.
-                frappe.delete_doc(doctype, name, ignore_permissions=True)
-                frappe.db.commit()
-                item["status"] = "deleted"
-                deleted.append({{"doctype": doctype, "name": name, "status": "deleted"}})
-            except Exception as exc:
-                frappe.db.rollback()
-                item["status"] = "cleanup_failed"
-                item["cleanup_error"] = str(exc)
-                failed.append({{"doctype": doctype, "name": name, "error": str(exc)}})
+        for run in runs:
+            manifest = run["manifest"]
+            manifest_path = run["path"]
+            run_deleted = []
+            run_failed = []
+            for item in run["candidates"]:
+                doctype, name = item["doctype"], item["name"]
+                try:
+                    if not frappe.db.exists(doctype, name):
+                        item["status"] = "missing"
+                        deleted_item = {{
+                            "run_id": manifest["run_id"],
+                            "doctype": doctype,
+                            "name": name,
+                            "status": "already_missing",
+                        }}
+                        deleted.append(deleted_item)
+                        run_deleted.append(deleted_item)
+                    else:
+                        doc = frappe.get_doc(doctype, name)
+                        if getattr(doc, "docstatus", 0) == 1:
+                            doc.cancel()
+                            frappe.db.commit()
+                        # Frappe protects links from records outside this run.
+                        frappe.delete_doc(doctype, name, ignore_permissions=True)
+                        frappe.db.commit()
+                        item["status"] = "deleted"
+                        deleted_item = {{
+                            "run_id": manifest["run_id"],
+                            "doctype": doctype,
+                            "name": name,
+                            "status": "deleted",
+                        }}
+                        deleted.append(deleted_item)
+                        run_deleted.append(deleted_item)
+                except Exception as exc:
+                    frappe.db.rollback()
+                    item["status"] = "cleanup_failed"
+                    item["cleanup_error"] = str(exc)
+                    failed_item = {{
+                        "run_id": manifest["run_id"],
+                        "doctype": doctype,
+                        "name": name,
+                        "error": str(exc),
+                    }}
+                    failed.append(failed_item)
+                    run_failed.append(failed_item)
 
-            manifest.setdefault("cleanup", {{}})["deleted"] = deleted
-            manifest["cleanup"]["failed"] = failed
+                manifest.setdefault("cleanup", {{}})["deleted"] = run_deleted
+                manifest["cleanup"]["failed"] = run_failed
+                fd, temporary_path = tempfile.mkstemp(
+                    prefix=manifest["run_id"] + ".", suffix=".tmp", dir=manifest_dir
+                )
+                try:
+                    with os.fdopen(fd, "w", encoding="utf-8") as output:
+                        json.dump(manifest, output, indent=2, default=str)
+                        output.flush()
+                        os.fsync(output.fileno())
+                    os.replace(temporary_path, manifest_path)
+                finally:
+                    if os.path.exists(temporary_path):
+                        os.unlink(temporary_path)
+
+            manifest["status"] = "cleaned" if not run_failed else "cleanup_partial"
+            manifest.setdefault("cleanup", {{}})["deleted"] = run_deleted
+            manifest["cleanup"]["failed"] = run_failed
             fd, temporary_path = tempfile.mkstemp(
                 prefix=manifest["run_id"] + ".", suffix=".tmp", dir=manifest_dir
             )
@@ -204,34 +266,17 @@ try:
                 if os.path.exists(temporary_path):
                     os.unlink(temporary_path)
 
-        manifest["status"] = "cleaned" if not failed else "cleanup_partial"
-        manifest.setdefault("cleanup", {{}})["deleted"] = deleted
-        manifest["cleanup"]["failed"] = failed
-        fd, temporary_path = tempfile.mkstemp(
-            prefix=manifest["run_id"] + ".", suffix=".tmp", dir=manifest_dir
-        )
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as output:
-                json.dump(manifest, output, indent=2, default=str)
-                output.flush()
-                os.fsync(output.fileno())
-            os.replace(temporary_path, manifest_path)
-        finally:
-            if os.path.exists(temporary_path):
-                os.unlink(temporary_path)
         print(json.dumps({{
             "deleted_count": len(deleted),
             "failed_count": len(failed),
             "deleted": deleted,
             "failed": failed,
-            "manifest_status": manifest["status"],
         }}, indent=2))
         if failed:
             raise SystemExit(1)
 finally:
     frappe.destroy()
 """
-
 
 if __name__ == "__main__":
     cleanup()
