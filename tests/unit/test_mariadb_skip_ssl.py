@@ -1,8 +1,8 @@
 """Unit tests for MariaDB client skip-ssl config (ERPNext v16.61+).
 
-frappe/erpnext images from ~v16.61 ship MariaDB client 11.8+, which requires
-TLS by default. demostackkit's compose MariaDB has no TLS, so bench new-site
-fails unless /home/frappe/.my.cnf sets skip-ssl.
+Recent Frappe images ship MariaDB clients that require TLS by default. The
+bundled MariaDB service does not provide TLS, so a system-wide client option
+file disables TLS for local Compose-network connections.
 """
 
 from __future__ import annotations
@@ -20,6 +20,6 @@ def test_frappe_my_cnf_sets_skip_ssl() -> None:
     assert "skip-ssl" in text
 
 
-def test_compose_mounts_my_cnf_into_erpnext_containers() -> None:
+def test_compose_mounts_my_cnf_system_wide_into_erpnext_containers() -> None:
     text = COMPOSE.read_text(encoding="utf-8")
-    assert "./frappe-my.cnf:/home/frappe/.my.cnf:ro" in text
+    assert "./frappe-my.cnf:/etc/mysql/conf.d/zz-demostackkit-client.cnf:ro" in text
