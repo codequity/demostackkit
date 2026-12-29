@@ -173,6 +173,29 @@ def test_create_link_and_child_rows_and_submit():
 
 
 
+
+def test_link_defaults_and_reference_cache_deduplicate_names():
+    provider = Provider(
+        {
+            "Doc": DocTypeInfo(
+                "Doc",
+                fields=(FieldInfo("customer", "Link", options="Customer", default="CUST-DEFAULT"),),
+            )
+        }
+    )
+    context = ctx()
+    gateway = Gateway()
+    DynamicDocumentExecutor(provider, gateway).create("Doc", context)
+    assert gateway.documents[-1].values["customer"] == "CUST-DEFAULT"
+    assert context.reference_cache["Customer"] == ["CUST-DEFAULT"]
+
+    executor = DynamicDocumentExecutor(Provider({}), Gateway())
+    executor._remember_reference(context, "Customer", "CUST-DEFAULT")
+    executor._remember_reference(context, "Customer", "")
+    assert context.reference_cache["Customer"] == ["CUST-DEFAULT"]
+
+
+
 def test_reference_cache_prefers_current_run_link_candidates():
     provider = Provider(
         {
@@ -343,8 +366,10 @@ def test_link_auto_create_and_reuse_existing():
     executor = DynamicDocumentExecutor(
         provider, gateway, policy=ExecutionPolicy(existing_filters={"Order": filters})
     )
-    reused = executor.create("Order", ctx())
+    reused_context = ctx()
+    reused = executor.create("Order", reused_context)
     assert not reused.created and reused.name == "ORDER-EXISTING"
+    assert reused_context.reference_cache["Order"] == ["ORDER-EXISTING"]
 
 
 def test_dynamic_link_uses_controller_and_required_missing_raises():
