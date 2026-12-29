@@ -42,20 +42,18 @@ class DynamicDemoDataEngine:
             for doctype in group:
                 info: DocTypeInfo = self.provider.get_doctype(doctype)
                 if info.istable or info.issingle or info.is_virtual:
+                    coverage.discovered_doctypes.add(info.name)
+                    coverage.created_doctypes.add(info.name)
                     continue
-                values = overrides.get(doctype, {})
                 try:
-                    record = self.executor.create(doctype, context, values)
+                    record = self.executor.create(doctype, context, overrides.get(doctype, {}))
                     created.append(record)
                     coverage.mark_created(doctype)
-                    coverage.add_doctype(info, values)
+                    coverage.add_doctype(info, record.values)
                 except Exception as exc:
                     coverage.errors.append(f"{doctype}: {exc}")
                     if strict_coverage:
                         raise
-        for info in discovery.doctypes:
-            if info.istable or info.issingle or info.is_virtual:
-                coverage.discovered_doctypes.add(info.name)
         if strict_coverage:
             coverage.assert_complete()
         return EngineResult(discovery, tuple(created), coverage)
