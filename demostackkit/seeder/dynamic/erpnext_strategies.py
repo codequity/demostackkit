@@ -101,7 +101,7 @@ class ERPNextMasterStrategy:
 class ERPNextTransactionStrategy:
     """Prepare coherent draft Sales and Purchase Orders from live ERPNext metadata."""
 
-    _SUPPORTED = {"Sales Order", "Purchase Order"}
+    _SUPPORTED = {"Quotation", "Sales Order", "Purchase Order"}
 
     def supports(self, doctype: str, metadata: DocTypeInfo) -> bool:
         return doctype in self._SUPPORTED
@@ -116,7 +116,11 @@ class ERPNextTransactionStrategy:
     ) -> dict[str, Any]:
         fields = {field.fieldname for field in metadata.fields}
         defaults: dict[str, Any] = {}
-        delivery_field = "delivery_date" if metadata.name == "Sales Order" else "schedule_date"
+        delivery_field = {
+            "Quotation": "valid_till",
+            "Sales Order": "delivery_date",
+            "Purchase Order": "schedule_date",
+        }[metadata.name]
         if delivery_field in fields and delivery_field not in context.explicit_values:
             defaults[delivery_field] = (context.reference_date + timedelta(days=7)).isoformat()
         return {key: value for key, value in defaults.items() if key not in context.explicit_values}
@@ -124,7 +128,11 @@ class ERPNextTransactionStrategy:
     def validate(
         self, metadata: DocTypeInfo, values: dict[str, Any], context: GenerationContext
     ) -> None:
-        party_field = "customer" if metadata.name == "Sales Order" else "supplier"
+        party_field = {
+            "Quotation": "party_name",
+            "Sales Order": "customer",
+            "Purchase Order": "supplier",
+        }[metadata.name]
         if not values.get(party_field):
             raise ValueError(f"{metadata.name} requires a valid {party_field} Link")
         if not values.get("company"):
