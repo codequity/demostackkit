@@ -47,20 +47,31 @@ FOOD_MANUFACTURING = ScenarioDefinition(
     ),
     overrides={
         "Customer": {
+            "customer_name": "Aahar Foods Customer {{index:03d}}",
             "customer_type": "Company",
             "customer_group": "Commercial",
             "territory": "All Territories",
             "restrict_to_companies": 0,
         },
         "Supplier": {
+            "supplier_name": "Aahar Foods Supplier {{index:03d}}",
             "supplier_type": "Company",
-            "supplier_group": "All Supplier Groups",
+            "supplier_group": "Products",
             "country": "India",
             "restrict_to_companies": 0,
         },
         "Warehouse": {
             "warehouse_name": "Food Plant Warehouse {{index:03d}}",
             "parent_warehouse": "All Warehouses - {{company_abbr}}",
+        },
+        "Manufacturer": {
+            "manufacturer_name": "Aahar Ingredient Manufacturer {{index:03d}}",
+        },
+        "Mode of Payment": {
+            "mode_of_payment": "Food Payment Method {{index:03d}}",
+        },
+        "Project": {
+            "project_name": "Aahar Food Production Project {{index:03d}}",
         },
         "Item": {
             "item_code": "FOOD-ITEM-{{index:04d}}",
@@ -120,7 +131,11 @@ FOOD_MANUFACTURING = ScenarioDefinition(
             "inspected_by": "Administrator",
             "status": "Accepted",
         },
-        "Opportunity": {"opportunity_from": "Customer"},
+        "Opportunity": {
+            "opportunity_from": "Customer",
+            "opportunity_type": "Sales",
+            "title": "Aahar Food Supply Opportunity {{index:03d}}",
+        },
         "Quotation": {
             "quotation_to": "Customer",
             "selling_price_list": "Standard Selling",
