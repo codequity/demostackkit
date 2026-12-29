@@ -99,12 +99,12 @@ def launch(
 
     # Reuse the existing Frappe site/setup-wizard mechanics, but do not load an
     # industry package or invoke any legacy industry seeder.
-    from demostackkit.core.config import IndustryConfig
     from demostackkit.cli.commands.up import (
         _create_site_if_needed,
         _ensure_print_host_name,
         _reload_frappe_services,
     )
+    from demostackkit.core.config import IndustryConfig
     from demostackkit.erpnext.bench import BenchClient
 
     slug = site.removesuffix(".localhost")
