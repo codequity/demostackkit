@@ -121,7 +121,11 @@ class ERPNextTransactionStrategy:
             "Sales Order": "delivery_date",
             "Purchase Order": "schedule_date",
         }.get(metadata.name)
-        if delivery_field and delivery_field in fields and delivery_field not in context.explicit_values:
+        if (
+            delivery_field
+            and delivery_field in fields
+            and delivery_field not in context.explicit_values
+        ):
             defaults[delivery_field] = (context.reference_date + timedelta(days=7)).isoformat()
         return {key: value for key, value in defaults.items() if key not in context.explicit_values}
 
