@@ -3,6 +3,7 @@
 This analyzer never creates documents. It reports metadata relationships and
 likely generation blockers so a caller can decide which strategy is required.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -108,12 +109,16 @@ class DocTypeAnalyzer:
                 if not target:
                     status, message = "invalid", "Link field has no target DocType"
                 elif target not in known:
-                    status, message = "missing_target", f"Target DocType {target!r} is not installed"
+                    status, message = (
+                        "missing_target",
+                        f"Target DocType {target!r} is not installed",
+                    )
                 else:
                     target_info = self.provider.get_doctype(target)
                     if target_info.istable or target_info.issingle or target_info.is_virtual:
-                        status, message = "non_standalone_target", (
-                            f"Link target {target!r} is a child, single, or virtual DocType"
+                        status, message = (
+                            "non_standalone_target",
+                            (f"Link target {target!r} is a child, single, or virtual DocType"),
                         )
             elif field.fieldtype == "Dynamic Link":
                 target = field.options
@@ -122,27 +127,32 @@ class DocTypeAnalyzer:
                     None,
                 )
                 if not target or controller is None:
-                    status, message = "invalid_controller", (
-                        "Dynamic Link controller field is missing"
+                    status, message = (
+                        "invalid_controller",
+                        ("Dynamic Link controller field is missing"),
                     )
                 elif controller.fieldtype not in {"Link", "Select"}:
-                    status, message = "invalid_controller", (
-                        f"Dynamic Link controller {target!r} must be Link or Select"
+                    status, message = (
+                        "invalid_controller",
+                        (f"Dynamic Link controller {target!r} must be Link or Select"),
                     )
             elif field.fieldtype in {"Table", "Table MultiSelect"}:
                 target = field.options
                 if not target or target not in known:
-                    status, message = "missing_child", (
-                        f"Child DocType {target!r} is not installed"
+                    status, message = (
+                        "missing_child",
+                        (f"Child DocType {target!r} is not installed"),
                     )
                 elif not self.provider.get_doctype(target).istable:
-                    status, message = "not_child", (
-                        f"Table target {target!r} is not marked as a child DocType"
+                    status, message = (
+                        "not_child",
+                        (f"Table target {target!r} is not marked as a child DocType"),
                     )
             elif field.fieldtype == "Select" and not field.options.strip():
                 if field.required:
-                    status, message = "required_select_without_options", (
-                        "Required Select field has no configured options"
+                    status, message = (
+                        "required_select_without_options",
+                        ("Required Select field has no configured options"),
                     )
             diagnostics.append(
                 FieldDiagnostic(
@@ -163,8 +173,13 @@ class DocTypeAnalyzer:
         )
         doctype_warnings = ()
         if info.is_submittable and info.module in {
-            "Accounts", "Assets", "Buying", "Manufacturing", "Selling",
-            "Stock", "Subcontracting",
+            "Accounts",
+            "Assets",
+            "Buying",
+            "Manufacturing",
+            "Selling",
+            "Stock",
+            "Subcontracting",
         }:
             doctype_warnings = (
                 "Submittable ERPNext transactions require a module-specific strategy "

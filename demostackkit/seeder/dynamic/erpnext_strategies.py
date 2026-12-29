@@ -3,6 +3,7 @@
 These strategies intentionally avoid creating ledger-affecting transactions. They
 set only low-risk defaults; Frappe controller validation remains authoritative.
 """
+
 from __future__ import annotations
 
 from typing import Any

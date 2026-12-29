@@ -824,23 +824,31 @@ def test_child_row_with_only_hidden_fields_is_not_appended():
     assert gateway.documents[0].values["rows"] == []
 
 
-
 def test_reverse_dynamic_link_discovers_address_and_contact_from_child_schema():
     provider = Provider(
         {
             "Customer": DocTypeInfo("Customer", fields=(FieldInfo("customer_name", "Data"),)),
             "Address": DocTypeInfo(
-                "Address", fields=(FieldInfo("address_title", "Data"),
-                                   FieldInfo("links", "Table", options="Dynamic Link")),
+                "Address",
+                fields=(
+                    FieldInfo("address_title", "Data"),
+                    FieldInfo("links", "Table", options="Dynamic Link"),
+                ),
             ),
             "Contact": DocTypeInfo(
-                "Contact", fields=(FieldInfo("first_name", "Data"),
-                                   FieldInfo("links", "Table", options="Dynamic Link")),
+                "Contact",
+                fields=(
+                    FieldInfo("first_name", "Data"),
+                    FieldInfo("links", "Table", options="Dynamic Link"),
+                ),
             ),
             "Dynamic Link": DocTypeInfo(
-                "Dynamic Link", istable=True,
-                fields=(FieldInfo("link_doctype", "Link", options="DocType"),
-                        FieldInfo("link_name", "Dynamic Link", options="link_doctype")),
+                "Dynamic Link",
+                istable=True,
+                fields=(
+                    FieldInfo("link_doctype", "Link", options="DocType"),
+                    FieldInfo("link_name", "Dynamic Link", options="link_doctype"),
+                ),
             ),
         }
     )
@@ -855,22 +863,29 @@ def test_seeded_dynamic_link_child_rows_are_completed_from_child_schema():
     provider = Provider(
         {
             "Address": DocTypeInfo(
-                "Address", fields=(FieldInfo("address_title", "Data"),
-                                   FieldInfo("address_type", "Select", options="Billing\\nShipping"),
-                                   FieldInfo("links", "Table", options="Dynamic Link")),
+                "Address",
+                fields=(
+                    FieldInfo("address_title", "Data"),
+                    FieldInfo("address_type", "Select", options="Billing\\nShipping"),
+                    FieldInfo("links", "Table", options="Dynamic Link"),
+                ),
             ),
             "Dynamic Link": DocTypeInfo(
-                "Dynamic Link", istable=True,
-                fields=(FieldInfo("link_doctype", "Link", options="DocType"),
-                        FieldInfo("link_name", "Dynamic Link", options="link_doctype"),
-                        FieldInfo("is_primary", "Check")),
+                "Dynamic Link",
+                istable=True,
+                fields=(
+                    FieldInfo("link_doctype", "Link", options="DocType"),
+                    FieldInfo("link_name", "Dynamic Link", options="link_doctype"),
+                    FieldInfo("is_primary", "Check"),
+                ),
             ),
         }
     )
     gateway = Gateway()
     executor = DynamicDocumentExecutor(provider, gateway)
     executor.create(
-        "Address", ctx(),
+        "Address",
+        ctx(),
         {"links": [{"link_doctype": "Customer", "link_name": "CUST-0001"}]},
     )
     address = gateway.documents[0]
@@ -881,12 +896,12 @@ def test_seeded_dynamic_link_child_rows_are_completed_from_child_schema():
     assert address.values["address_type"] in {"Billing", "Shipping"}
 
 
-
 def test_required_doctype_link_skips_child_doctypes():
     provider = Provider(
         {
             "Doc": DocTypeInfo(
-                "Doc", fields=(FieldInfo("reference_doctype", "Link", options="DocType", required=True),)
+                "Doc",
+                fields=(FieldInfo("reference_doctype", "Link", options="DocType", required=True),),
             ),
             "MCP Access Role": DocTypeInfo("MCP Access Role", istable=True),
             "Customer": DocTypeInfo("Customer"),
@@ -906,8 +921,12 @@ def test_reverse_dynamic_link_ignores_non_doctype_controllers():
                 "Unrelated", fields=(FieldInfo("refs", "Table", options="Other Link Row"),)
             ),
             "Other Link Row": DocTypeInfo(
-                "Other Link Row", istable=True,
-                fields=(FieldInfo("kind", "Data"), FieldInfo("ref", "Dynamic Link", options="kind")),
+                "Other Link Row",
+                istable=True,
+                fields=(
+                    FieldInfo("kind", "Data"),
+                    FieldInfo("ref", "Dynamic Link", options="kind"),
+                ),
             ),
         }
     )
@@ -951,7 +970,6 @@ def test_field_generator_uses_current_reference_date_and_valid_email():
     generated_date = generator.generate(FieldInfo("posting_date", "Date"), context)
     assert generated_date.supported
     assert generated_date.value <= date.today()
-
 
 
 def test_prerequisite_traversal_skips_optional_dynamic_child_and_non_persisted_links():
@@ -998,9 +1016,7 @@ def test_dependency_resolver_handles_invalid_and_non_table_reverse_link_schemas(
             "Child": DocTypeInfo(
                 "Child",
                 istable=True,
-                fields=(
-                    FieldInfo("reference", "Dynamic Link", options="missing_controller"),
-                ),
+                fields=(FieldInfo("reference", "Dynamic Link", options="missing_controller"),),
             ),
             "Single Parent": DocTypeInfo("Single Parent", issingle=True),
             "Virtual Parent": DocTypeInfo("Virtual Parent", is_virtual=True),
@@ -1227,7 +1243,8 @@ def test_strategy_missing_dependency_fails_before_document_creation():
     provider = Provider({"Root": DocTypeInfo("Root")})
     gateway = Gateway()
     engine = DynamicDemoDataEngine(
-        provider, DynamicDocumentExecutor(provider, gateway, strategies=StrategyRegistry([BrokenStrategy()]))
+        provider,
+        DynamicDocumentExecutor(provider, gateway, strategies=StrategyRegistry([BrokenStrategy()])),
     )
     with pytest.raises(ValueError, match="missing dependency"):
         engine.run(["Root"], ctx(), strict_coverage=False)
@@ -1240,8 +1257,12 @@ def test_executor_does_not_leak_dynamic_link_controller_between_documents():
             "Note": DocTypeInfo(
                 "Note",
                 fields=(
-                    FieldInfo("reference_type", "Select", options="Customer\\nSupplier", hidden=True),
-                    FieldInfo("reference_name", "Dynamic Link", options="reference_type", required=True),
+                    FieldInfo(
+                        "reference_type", "Select", options="Customer\\nSupplier", hidden=True
+                    ),
+                    FieldInfo(
+                        "reference_name", "Dynamic Link", options="reference_type", required=True
+                    ),
                 ),
             )
         }
@@ -1384,7 +1405,9 @@ def test_dynamic_link_uses_overridden_controller_even_when_controller_field_is_l
             "Note": DocTypeInfo(
                 "Note",
                 fields=(
-                    FieldInfo("reference_name", "Dynamic Link", options="reference_type", required=True),
+                    FieldInfo(
+                        "reference_name", "Dynamic Link", options="reference_type", required=True
+                    ),
                     FieldInfo("reference_type", "Select", options="Customer\\nSupplier"),
                 ),
             )
@@ -1499,19 +1522,22 @@ def test_builtin_erpnext_strategy_defaults_and_explicit_overrides():
     from demostackkit.seeder.dynamic.erpnext_strategies import default_erpnext_strategies
 
     registry = default_erpnext_strategies()
-    customer = DocTypeInfo("Customer", fields=(
-        FieldInfo("customer_type", "Select", options="Company\\nIndividual"),
-        FieldInfo("is_internal_customer", "Check"),
-        FieldInfo("disabled", "Check"),
-    ))
+    customer = DocTypeInfo(
+        "Customer",
+        fields=(
+            FieldInfo("customer_type", "Select", options="Company\\nIndividual"),
+            FieldInfo("is_internal_customer", "Check"),
+            FieldInfo("disabled", "Check"),
+        ),
+    )
     assert registry.generate("Customer", customer, {}, ctx()) == {
-        "customer_type": "Company", "is_internal_customer": 0, "disabled": 0
+        "customer_type": "Company",
+        "is_internal_customer": 0,
+        "disabled": 0,
     }
-    assert registry.generate("Customer", customer, {
-        "customer_type": "Individual", "is_internal_customer": 0
-    }, ctx()) == {
-        "customer_type": "Individual", "is_internal_customer": 0, "disabled": 0
-    }
+    assert registry.generate(
+        "Customer", customer, {"customer_type": "Individual", "is_internal_customer": 0}, ctx()
+    ) == {"customer_type": "Individual", "is_internal_customer": 0, "disabled": 0}
     item = DocTypeInfo("Item", fields=(FieldInfo("is_stock_item", "Check"),))
     assert registry.generate("Item", item, {}, ctx()) == {"is_stock_item": 0}
     other = DocTypeInfo("Sales Order")
@@ -1623,7 +1649,9 @@ def test_builtin_erpnext_supplier_strategy_defaults():
         ),
     )
     assert registry.generate("Supplier", supplier, {}, ctx()) == {
-        "supplier_type": "Company", "is_internal_supplier": 0, "disabled": 0
+        "supplier_type": "Company",
+        "is_internal_supplier": 0,
+        "disabled": 0,
     }
 
 

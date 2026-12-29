@@ -78,7 +78,9 @@ class FrappeMetadataProvider:
                 depends_on=str(getattr(df, "depends_on", "") or ""),
                 mandatory_depends_on=str(getattr(df, "mandatory_depends_on", "") or ""),
                 set_only_once=bool(getattr(df, "set_only_once", 0)),
-                precision=(int(df.precision) if getattr(df, "precision", None) not in (None, "") else None),
+                precision=(
+                    int(df.precision) if getattr(df, "precision", None) not in (None, "") else None
+                ),
                 length=(int(df.length) if getattr(df, "length", None) not in (None, "") else None),
                 in_list_view=bool(getattr(df, "in_list_view", 0)),
                 unique=bool(getattr(df, "unique", 0)),

@@ -117,9 +117,15 @@ class DynamicDocumentExecutor:
         if (
             self.policy.require_strategy_for_erpnext_transactions
             and meta.is_submittable
-            and meta.module in {
-                "Accounts", "Assets", "Buying", "Manufacturing", "Selling",
-                "Stock", "Subcontracting",
+            and meta.module
+            in {
+                "Accounts",
+                "Assets",
+                "Buying",
+                "Manufacturing",
+                "Selling",
+                "Stock",
+                "Subcontracting",
             }
             and not self._has_strategy(meta)
         ):
@@ -157,7 +163,9 @@ class DynamicDocumentExecutor:
         context.values.update(overrides)
         for info in meta.fields:
             if info.fieldname in overrides:
-                if info.fieldtype in {"Table", "Table MultiSelect"} and isinstance(overrides[info.fieldname], list):
+                if info.fieldtype in {"Table", "Table MultiSelect"} and isinstance(
+                    overrides[info.fieldname], list
+                ):
                     values[info.fieldname] = self._child_rows(
                         info, context, depth + 1, seed_rows=overrides[info.fieldname]
                     )
@@ -230,18 +238,13 @@ class DynamicDocumentExecutor:
             return None
         filters, filters_supported = self._static_link_filters(info)
         candidates = (
-            self.gateway.get_values(info.options, "name", filters)
-            if filters_supported
-            else []
+            self.gateway.get_values(info.options, "name", filters) if filters_supported else []
         )
         if info.options == "DocType":
             # The DocType table also contains child tables, Singles and virtual
             # DocTypes. Frappe validators reject those in places that require a
             # standalone document type (for example accounting dimensions).
-            candidates = [
-                name for name in candidates
-                if self._is_standalone_doctype(str(name))
-            ]
+            candidates = [name for name in candidates if self._is_standalone_doctype(str(name))]
         if candidates:
             return candidates[0]
         key = f"{info.options}:{info.fieldname}"
@@ -256,7 +259,6 @@ class DynamicDocumentExecutor:
             return record.name
         finally:
             self._resolving.remove(key)
-
 
     @staticmethod
     def _static_link_filters(info: FieldInfo) -> tuple[dict[str, Any], bool]:
@@ -337,7 +339,9 @@ class DynamicDocumentExecutor:
                 f"{info.options} referenced by {info.fieldname} is not a child DocType"
             )
         rows: list[dict[str, Any]] = []
-        row_seeds = seed_rows if seed_rows is not None else [{} for _ in range(self.policy.max_child_rows)]
+        row_seeds = (
+            seed_rows if seed_rows is not None else [{} for _ in range(self.policy.max_child_rows)]
+        )
         for seed_row in row_seeds:
             row: dict[str, Any] = dict(seed_row)
             row_supported = True

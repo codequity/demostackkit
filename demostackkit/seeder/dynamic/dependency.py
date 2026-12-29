@@ -65,7 +65,10 @@ class DependencyResolver:
             if parent.istable or parent.issingle or parent.is_virtual:
                 continue
             for parent_field in parent.fields:
-                if parent_field.fieldtype not in {"Table", "Table MultiSelect"} or not parent_field.options:
+                if (
+                    parent_field.fieldtype not in {"Table", "Table MultiSelect"}
+                    or not parent_field.options
+                ):
                     continue
                 if parent_field.options not in known:
                     continue
@@ -76,7 +79,11 @@ class DependencyResolver:
                     if dynamic_field.fieldtype != "Dynamic Link" or not dynamic_field.options:
                         continue
                     controller = next(
-                        (field for field in child.fields if field.fieldname == dynamic_field.options),
+                        (
+                            field
+                            for field in child.fields
+                            if field.fieldname == dynamic_field.options
+                        ),
                         None,
                     )
                     if controller is None:
