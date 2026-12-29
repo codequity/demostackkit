@@ -1974,7 +1974,10 @@ def test_manufacturing_strategy_validates_bom_work_order_job_card_and_quality():
         "company": "AAHAR",
         "qty": 100,
     }
-    assert registry.generate("Work Order", DocTypeInfo("Work Order"), work_order, ctx()) == work_order
+    assert (
+        registry.generate("Work Order", DocTypeInfo("Work Order"), work_order, ctx())
+        == work_order
+    )
     job_card = {
         "work_order": "WO-0001",
         "workstation": "LINE-01",
@@ -1990,7 +1993,9 @@ def test_manufacturing_strategy_validates_bom_work_order_job_card_and_quality():
         "sample_size": 5,
     }
     assert (
-        registry.generate("Quality Inspection", DocTypeInfo("Quality Inspection"), inspection, ctx())
+        registry.generate(
+            "Quality Inspection", DocTypeInfo("Quality Inspection"), inspection, ctx()
+        )
         == inspection
     )
 
@@ -2023,7 +2028,11 @@ def test_manufacturing_strategy_rejects_incomplete_documents(doctype, values, me
 
 def test_executor_honors_explicit_name_for_prompt_named_doctype():
     provider = Provider(
-        {"Operation": DocTypeInfo("Operation", app="erpnext", fields=(FieldInfo("description", "Text"),))}
+        {
+            "Operation": DocTypeInfo(
+                "Operation", app="erpnext", fields=(FieldInfo("description", "Text"),)
+            )
+        }
     )
     gateway = Gateway()
     record = DynamicDocumentExecutor(provider, gateway).create(
