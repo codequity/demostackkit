@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from subprocess import CompletedProcess
+from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner
@@ -9,24 +10,44 @@ from demostackkit.cli.app import app
 from demostackkit.cli.commands import seed_dynamic as command
 
 
-def test_build_script_contains_site_and_safe_non_submit_default() -> None:
+def test_load_doctype_config_accepts_counts(tmp_path: Path) -> None:
+    config = tmp_path / "demo.yaml"
+    config.write_text("doc_types:\n  Customer: 30\n  Item: 12\n", encoding="utf-8")
+    assert command.load_doctype_config(config) == {"Customer": 30, "Item": 12}
+
+
+@pytest.mark.parametrize(
+    "yaml_text",
+    ["{}", "doc_types: {}", "doc_types:\n  Customer: 0\n",
+     "doc_types:\n  Customer: many\n", "doc_types:\n  Customer: true\n"],
+)
+def test_load_doctype_config_rejects_invalid_counts(tmp_path: Path, yaml_text: str) -> None:
+    config = tmp_path / "bad.yaml"
+    config.write_text(yaml_text, encoding="utf-8")
+    with pytest.raises(Exception):
+        command.load_doctype_config(config)
+
+
+def test_build_script_uses_requested_doctype_counts_and_recursive_executor() -> None:
     script = command._build_script({
-        "industry": "food_processing",
-        "site": "food-processing.local",
-        "scenario": "procurement_and_production",
-        "all_doctypes": True,
-        "records_per_doctype": 5,
+        "site": "demo.local",
+        "doc_types": {"Customer": 30, "Item": 12},
         "dry_run": False,
         "submit": False,
         "seed": 2027,
         "bench_path": "/home/frappe/frappe-bench",
     })
-    assert 'site=opts["site"]' in script
-    assert 'ExecutionPolicy(submit=opts["submit"])' in script
-    assert '"records_per_doctype": 5' in script
+    assert '"Customer": 30' in script
+    assert '"Item": 12' in script
+    assert "executor.create(doctype, context)" in script
+    assert "DocTypeDiscovery(provider).discover([doctype])" in script
+    assert "industry" not in script
+    assert "scenario" not in script
 
 
-def test_cli_invokes_backend_docker_command(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_cli_invokes_backend_docker_command(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    config = tmp_path / "demo.yaml"
+    config.write_text("doc_types:\n  Customer: 30\n", encoding="utf-8")
     calls: list[list[str]] = []
 
     def fake_run(args: list[str], **kwargs: object) -> CompletedProcess[str]:
@@ -35,28 +56,25 @@ def test_cli_invokes_backend_docker_command(monkeypatch: pytest.MonkeyPatch) -> 
 
     monkeypatch.setattr(command.subprocess, "run", fake_run)
     result = CliRunner().invoke(app, [
-        "seed-dynamic", "food_processing",
-        "--site", "food-processing.local",
-        "--scenario", "procurement_and_production",
-        "--all-doctypes",
-        "--records-per-doctype", "5",
-        "--dry-run",
+        "seed-dynamic", "--config", str(config), "--site", "demo.local", "--dry-run",
     ])
     assert result.exit_code == 0, result.output
-    assert calls and calls[0][:4] == [
-        "docker", "exec", "-i", "demostackkit-backend-1"
-    ]
-    assert "food-processing.local" in calls[0][-1]
+    assert calls and calls[0][:4] == ["docker", "exec", "-i", "demostackkit-backend-1"]
+    assert "demo.local" in calls[0][-1]
+    assert "Customer" in calls[0][-1]
     assert "dry-run" in result.output
 
 
-def test_cli_returns_backend_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_cli_returns_backend_failure(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    config = tmp_path / "demo.yaml"
+    config.write_text("doc_types:\n  Customer: 30\n", encoding="utf-8")
+
     def fake_run(args: list[str], **kwargs: object) -> CompletedProcess[str]:
         return CompletedProcess(args, 2, stdout="", stderr="Frappe site not found")
 
     monkeypatch.setattr(command.subprocess, "run", fake_run)
     result = CliRunner().invoke(app, [
-        "seed-dynamic", "food_processing", "--site", "missing.local"
+        "seed-dynamic", "--config", str(config), "--site", "missing.local",
     ])
     assert result.exit_code == 2
     assert "Frappe site not found" in result.output
