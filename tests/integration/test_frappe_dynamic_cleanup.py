@@ -171,6 +171,11 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         "Mode of Payment",
     }
     created_roots = {record["doctype"] for record in launch_manifest["records"]}
+    root_names = {
+        record["doctype"]: record["name"]
+        for record in launch_manifest["records"]
+        if record["doctype"] in expected_roots
+    }
     assert expected_roots.issubset(created_roots), (
         f"Missing generated roots: {sorted(expected_roots - created_roots)}"
     )
@@ -194,10 +199,13 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
     )
     assert quotation_rows and all(
         docstatus == 0
-        and party_name
+        and party_name == root_names["Customer"]
         and company
         and items
-        and all(code and qty > 0 and uom == "Nos" for code, qty, uom in items)
+        and all(
+            code == root_names["Item"] and qty > 0 and uom == "Nos"
+            for code, qty, uom in items
+        )
         for docstatus, party_name, company, items in quotation_rows
     )
 
@@ -227,22 +235,22 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
     )
     assert delivery_note_rows and all(
         docstatus == 0
-        and customer
+        and customer == root_names["Customer"]
         and company
         and items
         and all(
-            code and qty > 0 and uom == "Nos" and warehouse
+            code == root_names["Item"] and qty > 0 and uom == "Nos" and warehouse
             for code, qty, uom, warehouse in items
         )
         for docstatus, customer, company, items in delivery_note_rows
     )
     assert purchase_receipt_rows and all(
         docstatus == 0
-        and supplier
+        and supplier == root_names["Supplier"]
         and company
         and items
         and all(
-            code and qty > 0 and uom == "Nos" and warehouse
+            code == root_names["Item"] and qty > 0 and uom == "Nos" and warehouse
             for code, qty, uom, warehouse in items
         )
         for docstatus, supplier, company, items in purchase_receipt_rows
@@ -274,18 +282,24 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
     )
     assert sales_rows and all(
         docstatus == 0
-        and customer
+        and customer == root_names["Customer"]
         and company
         and items
-        and all(code and qty > 0 and uom == "Nos" for code, qty, uom in items)
+        and all(
+            code == root_names["Item"] and qty > 0 and uom == "Nos"
+            for code, qty, uom in items
+        )
         for docstatus, customer, company, items in sales_rows
     )
     assert purchase_rows and all(
         docstatus == 0
-        and supplier
+        and supplier == root_names["Supplier"]
         and company
         and items
-        and all(code and qty > 0 and uom == "Nos" for code, qty, uom in items)
+        and all(
+            code == root_names["Item"] and qty > 0 and uom == "Nos"
+            for code, qty, uom in items
+        )
         for docstatus, supplier, company, items in purchase_rows
     )
 
