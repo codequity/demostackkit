@@ -65,7 +65,7 @@ FOOD_MANUFACTURING = ScenarioDefinition(
             "parent_warehouse": "All Warehouses - {{company_abbr}}",
         },
         "Manufacturer": {
-            "manufacturer_name": "Aahar Ingredient Manufacturer {{index:03d}}",
+            "short_name": "Aahar Ingredient Manufacturer {{index:03d}}",
         },
         "Mode of Payment": {
             "mode_of_payment": "Food Payment Method {{index:03d}}",
