@@ -953,7 +953,8 @@ def test_child_rows_skip_hidden_fields_and_resolve_dynamic_links():
     gateway = Gateway()
     gateway.available["Customer"] = ["CUST-CHILD"]
     executor = DynamicDocumentExecutor(provider, gateway, policy=ExecutionPolicy(max_child_rows=1))
-    executor.create("Parent", ctx())
+    context = ctx()
+    executor.create("Parent", context)
     row = gateway.documents[0].values["rows"][0]
     assert row["reference"] == "CUST-CHILD"
     assert context.reference_cache["Customer"] == ["CUST-CHILD"]
@@ -1216,6 +1217,14 @@ def test_field_generator_resolves_frappe_relative_date_defaults():
     assert now.date() == context.reference_date
     now_time = generator.generate(FieldInfo("posting_time", "Time", default="Now"), context).value
     assert now_time == time(hour=9)
+    assert (
+        generator.generate(FieldInfo("modified", "Datetime", default="12:00"), context).value
+        == "12:00"
+    )
+    assert (
+        generator.generate(FieldInfo("posting_time", "Time", default="10:30"), context).value
+        == "10:30"
+    )
     assert (
         generator.generate(FieldInfo("unknown_date", "Date", default="Literal"), context).value
         == "Literal"
@@ -1998,6 +2007,22 @@ def test_purchase_receipt_strategy_accepts_received_quantity():
         },
         ctx(),
     )
+
+
+
+
+def test_app_scenario_reports_missing_required_doctypes():
+    from demostackkit.seeder.dynamic.scenarios import resolve_app_doctypes
+
+    provider = Provider(
+        {
+            "Customer": DocTypeInfo("Customer", app="erpnext"),
+            "Child": DocTypeInfo("Child", app="erpnext", istable=True),
+            "Other": DocTypeInfo("Other", app="another_app"),
+        }
+    )
+    with pytest.raises(ValueError, match="do not provide all DocTypes required"):
+        resolve_app_doctypes(provider, ["erpnext"], "food_manufacturing", 1)
 
 
 
