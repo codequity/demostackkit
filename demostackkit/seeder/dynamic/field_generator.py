@@ -68,6 +68,14 @@ class FieldGeneratorRegistry:
                 rng.randint(1, 100) if ft == "Int" else round(rng.uniform(1, 100), 2)
             )
         if ft == "Date":
+            if info.fieldname.lower() in {
+                "delivery_date",
+                "schedule_date",
+                "valid_till",
+                "due_date",
+                "expected_delivery_date",
+            }:
+                return GenerationResult(ctx.reference_date + timedelta(days=rng.randint(1, 90)))
             return GenerationResult(ctx.reference_date - timedelta(days=rng.randint(1, 180)))
         if ft == "Datetime":
             generated = ctx.reference_date - timedelta(days=rng.randint(1, 180))
