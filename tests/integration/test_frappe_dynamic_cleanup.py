@@ -156,9 +156,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
 
     manifest_dir = f"{BENCH_PATH}/sites/{SITE}/private/files/demostackkit/manifests"
     for run_id in run_ids:
-        manifest = _run(
-            ["docker", "exec", CONTAINER, "cat", f"{manifest_dir}/{run_id}.json"]
-        )
+        manifest = _run(["docker", "exec", CONTAINER, "cat", f"{manifest_dir}/{run_id}.json"])
         payload = json.loads(manifest.stdout)
         assert payload["status"] == "cleaned"
         assert all(record["status"] == "deleted" for record in payload["records"])
