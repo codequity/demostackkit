@@ -1404,3 +1404,85 @@ def test_data_field_generator_honors_frappe_validation_options_and_length():
     assert phone.value.startswith("+1555")
     assert url.value.startswith("https://")
     assert len(short.value) == 8
+
+
+def test_metadata_provider_resolves_app_from_module_when_meta_has_no_app():
+    from demostackkit.seeder.dynamic.metadata import FrappeMetadataProvider
+
+    class Meta:
+        module = "Selling"
+        fields = []
+
+    class Frappe:
+        def get_all(self, doctype, pluck):
+            return ["Customer"]
+
+        def get_meta(self, doctype):
+            return Meta()
+
+        def get_module_app(self, module):
+            assert module == "Selling"
+            return "erpnext"
+
+    assert FrappeMetadataProvider(Frappe()).get_doctype("Customer").app == "erpnext"
+
+
+def test_metadata_provider_survives_module_app_lookup_failure():
+    from demostackkit.seeder.dynamic.metadata import FrappeMetadataProvider
+
+    class Meta:
+        module = "Custom"
+        fields = []
+
+    class Frappe:
+        def get_all(self, doctype, pluck):
+            return ["Custom Doc"]
+
+        def get_meta(self, doctype):
+            return Meta()
+
+        def get_module_app(self, module):
+            raise RuntimeError("module is not mapped")
+
+    assert FrappeMetadataProvider(Frappe()).get_doctype("Custom Doc").app == ""
+
+
+def test_frappe_gateway_keeps_controller_validation_enabled_on_insert():
+    calls = []
+
+    class DB:
+        def commit(self):
+            calls.append("commit")
+
+    class Doc:
+        def insert(self, **kwargs):
+            calls.append(kwargs)
+
+    class Frappe:
+        db = DB()
+
+    gateway = FrappeDocumentGateway(Frappe())
+    gateway.save(Doc())
+    assert calls == [{"ignore_permissions": True}, "commit"]
+
+
+def test_frappe_gateway_commits_after_submit():
+    calls = []
+
+    class DB:
+        def commit(self):
+            calls.append("commit")
+
+    class Doc:
+        docstatus = 0
+
+        def submit(self):
+            calls.append("submit")
+            self.docstatus = 1
+
+    class Frappe:
+        db = DB()
+
+    doc = Doc()
+    assert FrappeDocumentGateway(Frappe()).submit(doc) is doc
+    assert calls == ["submit", "commit"]
