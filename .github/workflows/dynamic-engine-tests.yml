@@ -64,7 +64,21 @@ jobs:
       - name: Install DemoStackKit and integration test dependencies
         run: python -m pip install -e ".[dev]"
 
-      - name: Run ERPNext integration tests through the public launch command
+      - name: Launch the disposable ERPNext site with the developer command
+        shell: bash
+        run: |
+          set -euo pipefail
+          demostackkit launch --config tests/integration/launch.yaml --seed 2027 \
+            2>&1 | tee /tmp/demostackkit-launch.log
+          run_id="$(grep -oE 'DemoStackKit run ID: demo-[a-f0-9]+' \
+            /tmp/demostackkit-launch.log | tail -n 1 | awk '{print $NF}')"
+          if [ -z "$run_id" ]; then
+            echo "Launch completed without reporting a DemoStackKit run ID."
+            exit 1
+          fi
+          echo "DSK_LAUNCH_RUN_ID=$run_id" >> "$GITHUB_ENV"
+
+      - name: Verify real ERPNext master, sales and buying documents
         run: |
           python -m pytest tests/integration/test_frappe_dynamic_cleanup.py \
             -m integration -vv --tb=long
