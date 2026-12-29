@@ -243,6 +243,26 @@ def test_reference_cache_prefers_current_run_link_candidates():
     assert gateway.documents[-1].values["customer"] == "CUST-CURRENT-RUN"
 
 
+
+def test_reference_cache_ignores_stale_link_names():
+    provider = Provider(
+        {
+            "Order": DocTypeInfo(
+                "Order", fields=(FieldInfo("customer", "Link", options="Customer", required=True),)
+            ),
+            "Customer": DocTypeInfo("Customer"),
+        }
+    )
+    gateway = Gateway()
+    gateway.available["Customer"] = ["CUST-VALID"]
+    context = ctx()
+    context.reference_cache["Customer"] = ["CUST-DELETED"]
+    DynamicDocumentExecutor(provider, gateway).create("Order", context)
+    assert gateway.documents[-1].values["customer"] == "CUST-VALID"
+    assert context.reference_cache["Customer"] == ["CUST-DELETED", "CUST-VALID"]
+
+
+
 def test_created_master_is_added_to_shared_reference_cache():
     provider = Provider({"Customer": DocTypeInfo("Customer")})
     context = ctx()
