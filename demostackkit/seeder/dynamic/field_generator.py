@@ -45,9 +45,20 @@ class FieldGeneratorRegistry:
     def generate(self, info: FieldInfo, ctx: GenerationContext) -> GenerationResult:
         if info.fieldtype in self._custom:
             return self._custom[info.fieldtype](info, ctx)
-        if info.default not in (None, ""):
-            return GenerationResult(info.default)
         rng, ft = ctx.rng, info.fieldtype
+        if info.default not in (None, ""):
+            if ft == "Date" and isinstance(info.default, str):
+                date_default = info.default.strip().lower()
+                if date_default == "today":
+                    return GenerationResult(ctx.reference_date)
+                if date_default == "tomorrow":
+                    return GenerationResult(ctx.reference_date + timedelta(days=1))
+                if date_default == "yesterday":
+                    return GenerationResult(ctx.reference_date - timedelta(days=1))
+            if ft == "Datetime" and isinstance(info.default, str):
+                if info.default.strip().lower() == "now":
+                    return GenerationResult(datetime.combine(ctx.reference_date, time.min))
+            return GenerationResult(info.default)
         if ft == "Check":
             # Keep generic demo records in the safe/disabled state; enabling
             # app-specific flags can impose accounting and inventory invariants.
