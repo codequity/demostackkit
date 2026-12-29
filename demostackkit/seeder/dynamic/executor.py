@@ -158,10 +158,23 @@ class DynamicDocumentExecutor:
         return values
 
     def _link(self, info: FieldInfo, context: GenerationContext, depth: int) -> Any:
+        # Respect an explicit DocField default before attempting resolution.
+        if info.default not in (None, ""):
+            return info.default
         if context.link_resolver:
             resolved = context.link_resolver(info.options, info)
             if resolved:
                 return resolved
+            # A resolver is an explicit policy: do not silently fall back to an
+            # arbitrary record when it cannot supply a compatible value.
+            if not info.required:
+                return None
+        # Optional Link fields are frequently semantically constrained (for
+        # example, a bank account must be a non-group Account of type Bank).
+        # Choosing the first row from a Link target table is unsafe. Leave these
+        # fields empty unless a resolver explicitly supplies a compatible value.
+        if not info.required:
+            return None
         candidates = self.gateway.get_values(info.options, "name")
         if candidates:
             return candidates[0]
