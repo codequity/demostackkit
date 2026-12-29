@@ -872,3 +872,36 @@ def test_seeded_dynamic_link_child_rows_are_completed_from_child_schema():
     assert "is_primary" in address.values["links"][0]
     assert address.values["address_title"]
     assert address.values["address_type"] in {"Billing", "Shipping"}
+
+
+
+def test_required_doctype_link_skips_child_doctypes():
+    provider = Provider(
+        {
+            "Doc": DocTypeInfo(
+                "Doc", fields=(FieldInfo("reference_doctype", "Link", options="DocType", required=True),)
+            ),
+            "MCP Access Role": DocTypeInfo("MCP Access Role", istable=True),
+            "Customer": DocTypeInfo("Customer"),
+        }
+    )
+    gateway = Gateway()
+    gateway.available["DocType"] = ["MCP Access Role", "Customer"]
+    DynamicDocumentExecutor(provider, gateway).create("Doc", ctx())
+    assert gateway.documents[0].values["reference_doctype"] == "Customer"
+
+
+def test_reverse_dynamic_link_ignores_non_doctype_controllers():
+    provider = Provider(
+        {
+            "Customer": DocTypeInfo("Customer"),
+            "Unrelated": DocTypeInfo(
+                "Unrelated", fields=(FieldInfo("refs", "Table", options="Other Link Row"),)
+            ),
+            "Other Link Row": DocTypeInfo(
+                "Other Link Row", istable=True,
+                fields=(FieldInfo("kind", "Data"), FieldInfo("ref", "Dynamic Link", options="kind")),
+            ),
+        }
+    )
+    assert DependencyResolver(provider).reverse_dynamic_link_parents("Customer") == []
