@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, call, patch
 
 from demostackkit.cli.commands.up import _create_site_if_needed, _fetch_extra_apps, _resolve_extra_app_entry
 from demostackkit.core.config import AppEntry
@@ -49,7 +49,7 @@ def test_create_site_uses_benchclient_and_checks_database_tls(tmp_path: Path) ->
     from demostackkit.erpnext.bench import BenchClient
 
     (tmp_path / "infra").mkdir()
-    (tmp_path / "infra" / ".env").write_text("DB_ROOT_PASSWORD=erpnext\n", encoding="utf-8")
+    (tmp_path / "infra" / ".env").write_text("DB_ROOT_PASSWORD=erpnext\nSITE_ADMIN_PASSWORD=admin\n", encoding="utf-8")
     config = SiteBootstrapConfig(
         company=CompanyConfig(name="Test Co", abbr="TC"),
         site=SiteConfig(name="test.localhost"),
@@ -76,7 +76,7 @@ def test_existing_site_skips_creation_when_setup_is_complete(tmp_path: Path) -> 
     from demostackkit.erpnext.bench import BenchClient
 
     (tmp_path / "infra").mkdir()
-    (tmp_path / "infra" / ".env").write_text("", encoding="utf-8")
+    (tmp_path / "infra" / ".env").write_text("SITE_ADMIN_PASSWORD=admin\n", encoding="utf-8")
     config = SiteBootstrapConfig(
         company=CompanyConfig(name="Test Co", abbr="TC"),
         site=SiteConfig(name="test.localhost"),
@@ -111,6 +111,6 @@ def test_partial_site_is_dropped_only_after_tls_preflight(tmp_path: Path) -> Non
         created = _create_site_if_needed(config, tmp_path)
 
     assert created is True
-    assert bench.method_calls.index(bench.verify_database_client_tls.call_args) < len(bench.method_calls)
+    assert bench.method_calls.index(call.verify_database_client_tls()) < bench.method_calls.index(call.drop_site("erpnext"))
     bench.drop_site.assert_called_once_with("erpnext")
     bench.new_site.assert_called_once()
