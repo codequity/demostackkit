@@ -19,7 +19,7 @@ on:
       - "feat/full-dynamic-doctype-engine"
 
 concurrency:
-  group: dynamic-engine-${{ github.head_ref || github.ref }}
+  group: dynamic-engine-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
