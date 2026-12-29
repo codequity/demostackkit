@@ -1048,3 +1048,30 @@ def test_field_generator_formats_phone_and_url_fields():
     website = generator.generate(FieldInfo("website_url", "Data"), context)
     assert phone.value.startswith("+1555")
     assert website.value.startswith("https://example.com/")
+
+
+def test_prerequisite_cycle_is_visited_once():
+    provider = Provider(
+        {
+            "A": DocTypeInfo("A", fields=(FieldInfo("b", "Link", options="B", required=True),)),
+            "B": DocTypeInfo("B", fields=(FieldInfo("a", "Link", options="A", required=True),)),
+        }
+    )
+    edges = DependencyResolver(provider).prerequisites(["A"])
+    assert {(edge.source, edge.target) for edge in edges} == {("A", "B"), ("B", "A")}
+
+
+def test_doctype_link_filters_unknown_registry_entries():
+    provider = Provider(
+        {
+            "DocType": DocTypeInfo("DocType"),
+            "Reference": DocTypeInfo(
+                "Reference",
+                fields=(FieldInfo("reference_doctype", "Link", options="DocType", required=True),),
+            ),
+        }
+    )
+    gateway = Gateway()
+    gateway.available["DocType"] = ["Missing DocType"]
+    DynamicDocumentExecutor(provider, gateway).create("Reference", ctx())
+    assert gateway.documents[0].values["reference_doctype"] == "DocType"
