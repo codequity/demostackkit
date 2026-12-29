@@ -27,7 +27,9 @@ jobs:
           python -m pytest \
             tests/unit/test_dynamic_doctype_discovery.py \
             tests/unit/test_dynamic_doctype_engine.py \
-            --cov=demostackkit.seeder.dynamic.executor \\\n            --cov=demostackkit.seeder.dynamic.engine \\\n            --cov=demostackkit.seeder.dynamic.coverage \
+            --cov=demostackkit.seeder.dynamic.executor \
+            --cov=demostackkit.seeder.dynamic.engine \
+            --cov=demostackkit.seeder.dynamic.coverage \
             --cov-branch --cov-report=term-missing \
             --cov-fail-under=100
       - name: Run lint
