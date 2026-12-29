@@ -223,9 +223,12 @@ try:
         print("-" * 68)
         print(f'{"ROOT TOTAL":<32} {total_requested:>9} {total_created:>9} {len(failures):>8}')
 
+        root_record_names = {
+            name for names in created_roots.values() for name in names
+        }
         dependency_records = [
             record for record in executor.records
-            if record.doctype not in requested
+            if record.name not in root_record_names
         ]
         dependency_created = sum(1 for record in dependency_records if record.created)
         dependency_reused = sum(1 for record in dependency_records if not record.created)
