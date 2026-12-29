@@ -135,20 +135,23 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
     if os.environ.get("DSK_INTEGRATION") != "1":
         pytest.skip("Set DSK_INTEGRATION=1 to run against an ephemeral ERPNext site")
 
-    launch = _run(
-        [
-            "demostackkit",
-            "launch",
-            "--config",
-            str(LAUNCH_CONFIG),
-            "--seed",
-            "2027",
-        ],
-        timeout=3000,
-    )
-    launch_match = re.search(r"DemoStackKit run ID:\s*(demo-[a-f0-9]+)", launch.stdout)
-    assert launch_match, f"launch did not report its generation run:\\n{launch.stdout}"
-    launch_manifest = _manifest(launch_match.group(1))
+    launch_run_id = os.environ.get("DSK_LAUNCH_RUN_ID", "")
+    if not launch_run_id:
+        launch = _run(
+            [
+                "demostackkit",
+                "launch",
+                "--config",
+                str(LAUNCH_CONFIG),
+                "--seed",
+                "2027",
+            ],
+            timeout=3000,
+        )
+        launch_match = re.search(r"DemoStackKit run ID:\\s*(demo-[a-f0-9]+)", launch.stdout)
+        assert launch_match, f"launch did not report its generation run:\\n{launch.stdout}"
+        launch_run_id = launch_match.group(1)
+    launch_manifest = _manifest(launch_run_id)
     expected_roots = {
         "Customer",
         "Supplier",
@@ -217,7 +220,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         "DSK integration generated record A",
         "DSK integration generated record B",
     ]
-    run_ids: list[str] = [launch_match.group(1)]
+    run_ids: list[str] = [launch_run_id]
     for index, description in enumerate(descriptions):
         config = {
             "doc_types": {TEST_DOCTYPE: 1},
