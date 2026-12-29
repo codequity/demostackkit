@@ -87,6 +87,40 @@ demostackkit launch --config examples/dynamic-doctypes.yaml --dry-run
 
 Detailed setup, database compatibility checks, test instructions, and engine limitations are documented in [README.dynamic-testing.md](README.dynamic-testing.md).
 
+### App-level scenario seeding
+
+Instead of listing individual DocTypes, select installed Frappe apps and a business scenario. The scenario resolves supported standalone DocTypes from live app metadata and creates 50 records per DocType by default. Per-record templates keep business keys unique and Link fields reuse records created earlier in the same run.
+
+```yaml
+site:
+  name: aahar-foods.localhost
+  timezone: Asia/Kolkata
+  admin_password: admin
+
+company:
+  name: Aahar Foods Manufacturing Private Limited
+  abbr: AAHAR
+  currency: INR
+  country: India
+
+apps:
+  - erpnext
+scenario: food_manufacturing
+records_per_doctype: 50
+submit_doctypes:
+  - BOM
+```
+
+Run it with the same launch command:
+
+```bash
+demostackkit launch --config examples/scenarios/food-manufacturing.yaml
+```
+
+The food manufacturing profile builds ERPNext party, item, warehouse, BOM, workstation, operation, Work Order, Job Card, quality inspection, sales and purchasing records. BOMs are submitted because ERPNext requires a submitted BOM to create a Work Order; other transactions remain drafts unless explicitly selected. Draft transactions do not post stock or accounting ledgers.
+
+Legacy `doc_types` configurations remain supported for targeted DocType seeding.
+
 ## What is DemoStackKit?
 
 DemoStackKit makes it trivial to spin up a **fully seeded** ERPNext demo environment for any industry vertical. After one command, you get:
