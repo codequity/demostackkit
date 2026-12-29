@@ -14,10 +14,6 @@ on:
       - "infra/configure.sh"
       - "pyproject.toml"
       - ".github/workflows/dynamic-engine-tests.yml"
-  push:
-    branches:
-      - "feat/full-dynamic-doctype-engine"
-
 concurrency:
   group: dynamic-engine-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
