@@ -168,7 +168,7 @@ def _build_script(options: dict[str, Any]) -> str:
     """Build the connected-Frappe script; roots are counts, links are dependencies."""
     encoded = json.dumps(options)
     return f"""
-import json, random, frappe
+import json, random, frappe, os, uuid, tempfile
 opts = json.loads({encoded!r})
 frappe.init(site=opts["site"], sites_path=opts["bench_path"] + "/sites")
 frappe.connect()
@@ -177,6 +177,8 @@ try:
         DocTypeAnalyzer, DocTypeDiscovery, DynamicDocumentExecutor, ExecutionPolicy,
         FrappeDocumentGateway, FrappeMetadataProvider, GenerationContext,
         default_erpnext_strategies,
+    )
+    from demostackkit.seeder.dynamic.manifest import new_manifest, record_created
     )
     provider = FrappeMetadataProvider(frappe)
     installed = provider.list_doctypes()
@@ -219,6 +221,32 @@ try:
         )
         failures = []
         created_roots = {{}}
+        run_id = "demo-" + uuid.uuid4().hex[:12]
+        manifest_dir = os.path.join(
+            opts["bench_path"], "sites", opts["site"], "private", "files",
+            "demostackkit", "manifests"
+        )
+        os.makedirs(manifest_dir, exist_ok=True)
+        manifest_path = os.path.join(manifest_dir, run_id + ".json")
+        manifest = new_manifest(frappe.local.site, frappe.conf.db_name, run_id)
+
+        def persist_manifest():
+            for created_record in executor.records:
+                record_created(manifest, created_record)
+            fd, temporary_path = tempfile.mkstemp(
+                prefix=run_id + ".", suffix=".tmp", dir=manifest_dir
+            )
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as manifest_file:
+                    json.dump(manifest, manifest_file, indent=2, default=str)
+                    manifest_file.flush()
+                    os.fsync(manifest_file.fileno())
+                os.replace(temporary_path, manifest_path)
+            finally:
+                if os.path.exists(temporary_path):
+                    os.unlink(temporary_path)
+
+        persist_manifest()
         for doctype, count in requested.items():
             created_roots[doctype] = []
             for index in range(count):
@@ -226,10 +254,18 @@ try:
                     context = GenerationContext(rng=random.Random(opts["seed"] + index))
                     configured_values = opts.get("doctype_overrides", {{}}).get(doctype, {{}})
                     record = executor.create(doctype, context, configured_values)
-                    created_roots[doctype].append(record.name)
+                    if record.created:
+                        created_roots[doctype].append(record.name)
                 except Exception as exc:
                     failures.append({{"doctype": doctype, "record_index": index + 1,
                                      "error": str(exc)}})
+                finally:
+                    persist_manifest()
+        manifest["status"] = "failed" if failures else "completed"
+        manifest["completed_at"] = __import__("datetime").datetime.now(
+            __import__("datetime").timezone.utc
+        ).isoformat()
+        persist_manifest()
         dependency_records = [
             {{"doctype": record.doctype, "name": record.name, "created": record.created,
               "submitted": record.submitted}}
@@ -244,12 +280,16 @@ try:
             "created_root_names": created_roots,
             "dependency_and_document_records": dependency_records,
             "failures": failures,
+            "run_id": run_id,
+            "manifest_path": manifest_path,
         }}
         print(json.dumps(output, default=str, indent=2))
 
         # Print a concise, human-readable summary after the detailed JSON report.
         print("\\nTarget site: " + str(frappe.local.site))
         print("Target database: " + str(frappe.conf.db_name))
+        print("DemoStackKit run ID: " + run_id)
+        print("Cleanup manifest: " + manifest_path)
         print("Customer/document verification: " + str({{
             doctype: {{
                 name: bool(frappe.db.exists(doctype, name))
