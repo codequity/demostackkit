@@ -16,6 +16,9 @@ company:
 doc_types:
   Customer: 1
   Supplier: 1
+  Lead: 1
+  Contact: 1
+  Address: 1
   Item: 1
   Opportunity: 1
   Quotation: 1
@@ -32,6 +35,9 @@ doctype_overrides:
     restrict_to_companies: 0
   Supplier:
     supplier_type: Company
+  Address:
+    address_type: Billing
+    is_your_company_address: 0
   Warehouse:
     parent_warehouse: "All Warehouses - DSKIT"
   Item:
