@@ -97,6 +97,17 @@ def test_customer_name_and_alias_are_realistic_and_unique_per_record():
     assert first.name != second.name
 
 
+def test_company_name_and_standalone_alias_fields_generate_values():
+    from demostackkit.seeder.dynamic.field_generator import FieldGeneratorRegistry
+
+    generator = FieldGeneratorRegistry()
+    context = ctx()
+    company = generator.generate(FieldInfo("company_name", "Data"), context)
+    alias = generator.generate(FieldInfo("alias", "Data"), context)
+    assert company.value in {"Aarohan Foods", "BluePeak Traders", "Cedar Retail", "Namma Supplies"}
+    assert isinstance(alias.value, str) and alias.value.startswith("Demo alias ")
+
+
 def test_gateway_maps_frappe_calls():
     class DB:
         def exists(self, doctype, filters):
@@ -780,7 +791,7 @@ def test_optional_unsupported_child_field_does_not_block_later_fields():
     DynamicDocumentExecutor(provider, gateway, policy=ExecutionPolicy(max_child_rows=1)).create(
         "Parent", ctx()
     )
-    assert gateway.documents[0].values["rows"] == [{"description": "Demo description"}]
+    assert gateway.documents[0].values["rows"][0]["description"].startswith("Demo description ")
 
 
 def test_child_row_with_only_hidden_fields_is_not_appended():
