@@ -138,6 +138,9 @@ class DynamicDocumentExecutor:
         self, meta: DocTypeInfo, context: GenerationContext, overrides: dict[str, Any], depth: int
     ) -> dict[str, Any]:
         values: dict[str, Any] = {}
+        # Seed controllers from overrides before walking fields so Dynamic Link
+        # resolution is independent of field order in the DocType definition.
+        context.values.update(overrides)
         for info in meta.fields:
             if info.fieldname in overrides:
                 if info.fieldtype in {"Table", "Table MultiSelect"} and isinstance(overrides[info.fieldname], list):
