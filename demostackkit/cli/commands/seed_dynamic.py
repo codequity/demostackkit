@@ -13,14 +13,20 @@ import yaml
 from demostackkit.cli.console import console
 
 
-def load_doctype_config(path: Path) -> dict[str, int]:
-    """Load and validate a YAML mapping of DocType names to requested counts."""
+def _load_yaml(path: Path) -> dict[str, Any]:
+    """Read the complete YAML configuration."""
     try:
         payload = yaml.safe_load(path.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError) as exc:
         raise typer.BadParameter(f"Cannot read config {path}: {exc}") from exc
     if not isinstance(payload, dict):
         raise typer.BadParameter("Config must be a YAML mapping with a 'doc_types' section")
+    return payload
+
+
+def load_doctype_config(path: Path) -> dict[str, int]:
+    """Load and validate a YAML mapping of DocType names to requested counts."""
+    payload = _load_yaml(path)
     raw = payload.get("doc_types")
     if not isinstance(raw, dict) or not raw:
         raise typer.BadParameter("'doc_types' must contain at least one DocType: count entry")
@@ -33,6 +39,23 @@ def load_doctype_config(path: Path) -> dict[str, int]:
             raise typer.BadParameter(f"Count for {name!r} must be a positive integer")
         counts[name.strip()] = count
     return counts
+
+
+def load_doctype_overrides(path: Path) -> dict[str, dict[str, Any]]:
+    """Load explicit per-DocType field values, including child-table rows."""
+    raw = _load_yaml(path).get("doctype_overrides", {})
+    if not isinstance(raw, dict):
+        raise typer.BadParameter("'doctype_overrides' must be a mapping of DocType to fields")
+    overrides: dict[str, dict[str, Any]] = {}
+    for doctype, values in raw.items():
+        if not isinstance(doctype, str) or not doctype.strip() or not isinstance(values, dict):
+            raise typer.BadParameter(
+                "Each doctype_overrides entry must map a non-empty DocType name to a field mapping"
+            )
+        if any(not isinstance(fieldname, str) or not fieldname.strip() for fieldname in values):
+            raise typer.BadParameter(f"Field names under {doctype!r} must be non-empty strings")
+        overrides[doctype.strip()] = values
+    return overrides
 
 
 def seed_dynamic(
@@ -69,9 +92,11 @@ def seed_dynamic(
     if not site.strip():
         raise typer.BadParameter("--site must be non-empty")
     counts = load_doctype_config(config)
+    doctype_overrides = load_doctype_overrides(config)
     options = {
         "site": site,
         "doc_types": counts,
+        "doctype_overrides": doctype_overrides,
         "dry_run": dry_run,
         "submit": submit,
         "seed": seed,
@@ -188,7 +213,8 @@ try:
             for index in range(count):
                 try:
                     context = GenerationContext(rng=random.Random(opts["seed"] + index))
-                    record = executor.create(doctype, context)
+                    configured_values = opts.get("doctype_overrides", {{}}).get(doctype, {{}})
+                    record = executor.create(doctype, context, configured_values)
                     created_roots[doctype].append(record.name)
                 except Exception as exc:
                     failures.append({{"doctype": doctype, "record_index": index + 1,
