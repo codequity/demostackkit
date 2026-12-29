@@ -67,6 +67,7 @@ class ExecutionPolicy:
     max_child_rows: int = 3
     max_depth: int = 12
     existing_filters: dict[str, dict[str, Any]] = field(default_factory=dict)
+    require_strategy_for_erpnext_transactions: bool = True
 
 
 @dataclass
@@ -113,6 +114,19 @@ class DynamicDocumentExecutor:
         meta = self.provider.get_doctype(doctype)
         if meta.istable or meta.issingle or meta.is_virtual:
             raise ValueError(f"{doctype} cannot be inserted as a standalone document")
+        if (
+            self.policy.require_strategy_for_erpnext_transactions
+            and meta.is_submittable
+            and meta.module in {
+                "Accounts", "Assets", "Buying", "Manufacturing", "Selling",
+                "Stock", "Subcontracting",
+            }
+            and not self._has_strategy(meta)
+        ):
+            raise ValueError(
+                f"{doctype} is a submittable ERPNext transaction and requires a "
+                "module-specific DocTypeStrategy"
+            )
         # Each document gets an isolated value scope. Without this, values from
         # the previous generated record can satisfy a later Dynamic Link field.
         local_context = replace(context, values=dict(context.values))
@@ -190,6 +204,11 @@ class DynamicDocumentExecutor:
             if strategy:
                 values.update(strategy(values, context))
         return values
+
+    def _has_strategy(self, metadata: DocTypeInfo) -> bool:
+        if isinstance(self.strategies, StrategyRegistry):
+            return self.strategies.resolve(metadata.name, metadata) is not None
+        return metadata.name in self.strategies
 
     def _link(self, info: FieldInfo, context: GenerationContext, depth: int) -> Any:
         # Respect an explicit DocField default before attempting resolution.
