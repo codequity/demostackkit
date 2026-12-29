@@ -144,7 +144,7 @@ def test_required_unsupported_and_standalone_child_fail():
         "Child": DocTypeInfo("Child", istable=True),
     })
     executor = DynamicDocumentExecutor(provider, Gateway())
-    with pytest.raises(ValueError, match="controlling DocType"):
+    with pytest.raises(ValueError, match="needs controller"):
         executor.create("Broken", ctx())
     with pytest.raises(ValueError, match="standalone"):
         executor.create("Child", ctx())
