@@ -241,7 +241,10 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         and supplier
         and company
         and items
-        and all(code and qty > 0 and uom == "Nos" and warehouse for code, qty, uom, warehouse in items)
+        and all(
+            code and qty > 0 and uom == "Nos" and warehouse
+            for code, qty, uom, warehouse in items
+        )
         for docstatus, supplier, company, items in purchase_receipt_rows
     )
 
