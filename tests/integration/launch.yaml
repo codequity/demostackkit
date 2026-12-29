@@ -18,6 +18,8 @@ doc_types:
   Supplier: 1
   Item: 1
   Opportunity: 1
+  Sales Order: 1
+  Purchase Order: 1
 
 doctype_overrides:
   Customer:
