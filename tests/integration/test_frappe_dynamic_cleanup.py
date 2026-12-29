@@ -230,7 +230,10 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         and customer
         and company
         and items
-        and all(code and qty > 0 and uom == "Nos" and warehouse for code, qty, uom, warehouse in items)
+        and all(
+            code and qty > 0 and uom == "Nos" and warehouse
+            for code, qty, uom, warehouse in items
+        )
         for docstatus, customer, company, items in delivery_note_rows
     )
     assert purchase_receipt_rows and all(
