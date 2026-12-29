@@ -226,21 +226,31 @@ try:
                     # Address and Contact) using their discovered Dynamic Link
                     # child-table schemas. No ERPNext DocType names are hard-coded.
                     for edge in dependency_resolver.reverse_dynamic_link_parents(doctype):
-                        parent_meta = provider.get_doctype(edge.source)
-                        table_field = next(
-                            field for field in parent_meta.fields
-                            if field.fieldname == edge.fieldname
-                        )
-                        child_meta = provider.get_doctype(table_field.options)
-                        dynamic_field = next(
-                            field for field in child_meta.fields
-                            if field.fieldtype == "Dynamic Link" and field.options
-                        )
-                        link_row = {{dynamic_field.options: doctype,
-                                     dynamic_field.fieldname: record.name}}
-                        executor.create(
-                            edge.source, context, {{edge.fieldname: [link_row]}}
-                        )
+                        try:
+                            parent_meta = provider.get_doctype(edge.source)
+                            table_field = next(
+                                field for field in parent_meta.fields
+                                if field.fieldname == edge.fieldname
+                            )
+                            child_meta = provider.get_doctype(table_field.options)
+                            dynamic_field = next(
+                                field for field in child_meta.fields
+                                if field.fieldtype == "Dynamic Link" and field.options
+                            )
+                            link_row = {{dynamic_field.options: doctype,
+                                         dynamic_field.fieldname: record.name}}
+                            dependent = executor.create(
+                                edge.source, context, {{edge.fieldname: [link_row]}}
+                            )
+                            print(f"Created dependent {{edge.source}}: {{dependent.name}}")
+                        except Exception as dependent_exc:
+                            failures.append({{
+                                "doctype": edge.source,
+                                "parent_doctype": doctype,
+                                "parent_name": record.name,
+                                "record_index": index + 1,
+                                "error": str(dependent_exc),
+                            }})
                 except Exception as exc:
                     failures.append({{"doctype": doctype, "record_index": index + 1,
                                      "error": str(exc)}})
