@@ -9,6 +9,7 @@ from typing import Annotated, Any
 import typer
 import yaml
 from rich.console import Console
+from rich.progress import BarColumn, Progress, SpinnerColumn, TaskProgressColumn, TextColumn, TimeElapsedColumn
 
 console = Console()
 
@@ -95,9 +96,6 @@ def launch(
     _set_env_value(env_file, "SITE_ADMIN_PASSWORD", settings["site"]["admin_password"])
 
     runner = ComposeRunner(compose_file=infra / "docker-compose.yml", env_file=env_file)
-    console.print("[bold]Starting ERPNext services...[/bold]")
-    runner.up(profile=None, detach=True)
-    _wait_for_backend(runner, timeout_seconds=600)
 
     # Reuse the existing Frappe site/setup-wizard mechanics, but do not load an
     # industry package or invoke any legacy industry seeder.
@@ -108,6 +106,7 @@ def launch(
     )
     from demostackkit.core.config import CompanyConfig, SiteBootstrapConfig, SiteConfig
     from demostackkit.erpnext.bench import BenchClient
+    from demostackkit.cli.commands.seed_dynamic import seed_dynamic
 
     generic_config = SiteBootstrapConfig(
         company=CompanyConfig(
@@ -124,24 +123,61 @@ def launch(
         ),
         required_apps=["frappe", "erpnext"],
     )
-    created = _create_site_if_needed(generic_config, repo_root)
-    if created:
-        _reload_frappe_services(runner)
-    bench = BenchClient(container="demostackkit-backend-1", site=site)
-    bench.set_config("host_name", PRINT_HOST_NAME)
-    bench.migrate()
 
-    from demostackkit.cli.commands.seed_dynamic import seed_dynamic
+    stages = [
+        "Starting Docker Compose infrastructure",
+        "Waiting for ERPNext backend health",
+        "Creating or validating the ERPNext site",
+        "Reloading Frappe services when required",
+        "Configuring site and applying migrations",
+        "Generating dynamic DocType demo data",
+    ]
+    with Progress(
+        SpinnerColumn(),
+        TextColumn("[progress.description]{task.description}"),
+        BarColumn(),
+        TaskProgressColumn(),
+        TimeElapsedColumn(),
+        console=console,
+        transient=False,
+    ) as progress:
+        task = progress.add_task("Preparing launch...", total=len(stages))
 
-    seed_dynamic(
-        config=config,
-        site=site,
-        dry_run=False,
-        submit=submit,
-        seed=seed,
-        container="demostackkit-backend-1",
-        bench_path="/home/frappe/frappe-bench",
-    )
+        progress.update(task, description=f"[cyan]1/6[/cyan] {stages[0]}")
+        runner.up(profile=None, detach=True)
+        progress.advance(task)
+
+        progress.update(task, description=f"[cyan]2/6[/cyan] {stages[1]}")
+        _wait_for_backend(runner, timeout_seconds=600)
+        progress.advance(task)
+
+        progress.update(task, description=f"[cyan]3/6[/cyan] {stages[2]}")
+        created = _create_site_if_needed(generic_config, repo_root)
+        progress.advance(task)
+
+        progress.update(task, description=f"[cyan]4/6[/cyan] {stages[3]}")
+        if created:
+            _reload_frappe_services(runner)
+        progress.advance(task)
+
+        progress.update(task, description=f"[cyan]5/6[/cyan] {stages[4]}")
+        bench = BenchClient(container="demostackkit-backend-1", site=site)
+        bench.set_config("host_name", PRINT_HOST_NAME)
+        bench.migrate()
+        progress.advance(task)
+
+        progress.update(task, description=f"[cyan]6/6[/cyan] {stages[5]}")
+        seed_dynamic(
+            config=config,
+            site=site,
+            dry_run=False,
+            submit=submit,
+            seed=seed,
+            container="demostackkit-backend-1",
+            bench_path="/home/frappe/frappe-bench",
+        )
+        progress.advance(task)
+        progress.update(task, description="[bold green]Launch completed successfully[/bold green]")
     console.print("\n[bold green]ERPNext demo site is ready.[/bold green]")
     console.print(f"  URL: http://{site}")
     console.print(f"  Login: Administrator / {settings['site']['admin_password']}")
