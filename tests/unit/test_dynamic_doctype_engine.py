@@ -1730,3 +1730,40 @@ def test_inspection_result_serializes_to_plain_dictionary():
     provider = Provider({"Simple": DocTypeInfo("Simple")})
     payload = DocTypeInspector(provider).inspect_one("Simple").as_dict()
     assert payload["doctypes"][0]["name"] == "Simple"
+
+
+def test_dynamic_link_rejects_uninstalled_controller_doctype():
+    provider = Provider(
+        {
+            "Note": DocTypeInfo(
+                "Note",
+                fields=(
+                    FieldInfo("reference_type", "Data"),
+                    FieldInfo("reference_name", "Dynamic Link", options="reference_type", required=True),
+                ),
+            )
+        }
+    )
+    with pytest.raises(ValueError, match="targets unknown DocType"):
+        DynamicDocumentExecutor(provider, Gateway()).create(
+            "Note", ctx(), {"reference_type": "Not Installed"}
+        )
+
+
+def test_optional_dynamic_link_ignores_uninstalled_controller_doctype():
+    provider = Provider(
+        {
+            "Note": DocTypeInfo(
+                "Note",
+                fields=(
+                    FieldInfo("reference_type", "Data"),
+                    FieldInfo("reference_name", "Dynamic Link", options="reference_type"),
+                ),
+            )
+        }
+    )
+    gateway = Gateway()
+    DynamicDocumentExecutor(provider, gateway).create(
+        "Note", ctx(), {"reference_type": "Not Installed"}
+    )
+    assert gateway.documents[0].values["reference_name"] is None
