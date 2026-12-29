@@ -1693,7 +1693,7 @@ def test_builtin_strategy_dependencies_and_unsupported_doctype_are_empty():
     strategy = ERPNextMasterStrategy()
     metadata = DocTypeInfo("Other")
     assert strategy.dependencies(metadata) == []
-    assert strategy.generate("Other", metadata, {}, ctx()) == {}
+    assert strategy.generate(metadata, {}, ctx()) == {}
 
 
 def test_inspection_result_serializes_to_plain_dictionary():
