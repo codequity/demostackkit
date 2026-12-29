@@ -213,3 +213,140 @@ def test_engine_strict_mode_propagates_execution_error():
     engine = DynamicDemoDataEngine(provider, DynamicDocumentExecutor(provider, Gateway()))
     with pytest.raises(ValueError, match="No generator"):
         engine.run(["Broken"], ctx())
+
+
+def test_gateway_submit_unsubmitted_document():
+    class Doc:
+        docstatus = 0
+        called = False
+        def submit(self):
+            self.called = True
+            self.docstatus = 1
+    doc = Doc()
+    assert FrappeDocumentGateway(object()).submit(doc) is doc
+    assert doc.called
+
+
+def test_executor_skips_non_persisted_and_optional_unsupported_fields():
+    provider = Provider({"Doc": DocTypeInfo("Doc", fields=(
+        FieldInfo("hidden", "Data", hidden=True),
+        FieldInfo("readonly", "Data", read_only=True),
+        FieldInfo("layout", "Section Break"),
+        FieldInfo("optional", "Unsupported"),
+    ))})
+    gateway = Gateway()
+    executor = DynamicDocumentExecutor(provider, gateway, policy=ExecutionPolicy(submit=False))
+    record = executor.create("Doc", ctx())
+    assert record.created and not record.submitted
+    assert gateway.documents[0].values == {}
+
+
+def test_link_resolver_and_existing_link_candidates_are_preferred():
+    provider = Provider({"Doc": DocTypeInfo("Doc", fields=(
+        FieldInfo("customer", "Link", options="Customer"),
+        FieldInfo("supplier", "Link", options="Supplier"),
+    ))})
+    gateway = Gateway()
+    gateway.available["Supplier"] = ["SUP-1"]
+    context = ctx()
+    context.link_resolver = lambda doctype, field: "CUSTOMER-OVERRIDE" if doctype == "Customer" else None
+    executor = DynamicDocumentExecutor(provider, gateway)
+    executor.create("Doc", context)
+    assert gateway.documents[0].values == {"customer": "CUSTOMER-OVERRIDE", "supplier": "SUP-1"}
+
+
+def test_optional_cyclic_link_returns_none_and_invalid_target_rejected():
+    provider = Provider({
+        "A": DocTypeInfo("A", fields=(FieldInfo("b", "Link", options="B"),)),
+        "B": DocTypeInfo("B", fields=(FieldInfo("a", "Link", options="A"),)),
+        "Child": DocTypeInfo("Child", istable=True),
+        "Parent": DocTypeInfo("Parent", fields=(FieldInfo("child", "Link", options="Child"),)),
+    })
+    gateway = Gateway()
+    executor = DynamicDocumentExecutor(provider, gateway)
+    executor.create("A", ctx())
+    with pytest.raises(ValueError, match="Cannot auto-create linked DocType"):
+        DynamicDocumentExecutor(provider, Gateway()).create("Parent", ctx())
+
+
+def test_optional_dynamic_link_without_controller_is_skipped():
+    provider = Provider({"Note": DocTypeInfo("Note", fields=(
+        FieldInfo("reference_name", "Dynamic Link", options="reference_type"),
+    ))})
+    executor = DynamicDocumentExecutor(provider, Gateway())
+    executor.create("Note", ctx())
+    assert executor.gateway.documents[0].values == {}
+
+
+def test_dynamic_link_can_use_context_controller_and_missing_required_target_fails():
+    provider = Provider({"Note": DocTypeInfo("Note", fields=(
+        FieldInfo("reference_name", "Dynamic Link", options="reference_type", required=True),
+    ))})
+    context = ctx()
+    context.values["reference_type"] = "Customer"
+    with pytest.raises(ValueError, match="has no record"):
+        DynamicDocumentExecutor(provider, Gateway()).create("Note", context)
+
+
+def test_table_multiselect_and_nested_child_table_are_generated():
+    provider = Provider({
+        "Parent": DocTypeInfo("Parent", fields=(FieldInfo("tags", "Table MultiSelect", options="Tag Row"),)),
+        "Tag Row": DocTypeInfo("Tag Row", istable=True, fields=(
+            FieldInfo("tag", "Data"),
+            FieldInfo("details", "Table", options="Detail Row"),
+        )),
+        "Detail Row": DocTypeInfo("Detail Row", istable=True, fields=(FieldInfo("value", "Int"),)),
+    })
+    gateway = Gateway()
+    executor = DynamicDocumentExecutor(provider, gateway, policy=ExecutionPolicy(max_child_rows=1))
+    executor.create("Parent", ctx())
+    assert len(gateway.documents[0].values["tags"]) == 1
+    assert len(gateway.documents[0].values["tags"][0]["details"]) == 1
+
+
+def test_child_depth_guard_and_required_child_field_error():
+    nested = Provider({
+        "Parent": DocTypeInfo("Parent", fields=(FieldInfo("rows", "Table", options="Child"),)),
+        "Child": DocTypeInfo("Child", istable=True, fields=(FieldInfo("nested", "Table", options="Grandchild"),)),
+        "Grandchild": DocTypeInfo("Grandchild", istable=True, fields=(FieldInfo("bad", "Unknown", required=True),)),
+    })
+    with pytest.raises(RuntimeError, match="child-table depth"):
+        DynamicDocumentExecutor(nested, Gateway(), policy=ExecutionPolicy(max_depth=1)).create("Parent", ctx())
+    with pytest.raises(ValueError, match="Required child field"):
+        DynamicDocumentExecutor(nested, Gateway()).create("Parent", ctx())
+
+
+def test_zero_child_rows_and_non_required_dynamic_link_in_child():
+    provider = Provider({
+        "Parent": DocTypeInfo("Parent", fields=(FieldInfo("rows", "Table", options="Child"),)),
+        "Child": DocTypeInfo("Child", istable=True, fields=(
+            FieldInfo("reference", "Dynamic Link", options="kind"),
+        )),
+    })
+    gateway = Gateway()
+    executor = DynamicDocumentExecutor(provider, gateway, policy=ExecutionPolicy(max_child_rows=0))
+    executor.create("Parent", ctx())
+    assert gateway.documents[0].values["rows"] == []
+
+
+def test_coverage_empty_and_complete_report():
+    report = CoverageReport()
+    assert report.coverage_percent == 100.0
+    assert report.complete
+    report.add_doctype(DocTypeInfo("Item", fields=(FieldInfo("item_name", "Data", required=True),)), {"item_name": "Wheat"})
+    report.mark_created("Item")
+    assert report.complete
+    report.assert_complete()
+
+
+def test_engine_non_strict_collects_errors_and_skips_virtual_doctypes():
+    provider = Provider({
+        "Broken": DocTypeInfo("Broken", fields=(FieldInfo("mandatory", "Unknown", required=True),)),
+        "Virtual": DocTypeInfo("Virtual", is_virtual=True),
+    })
+    result = DynamicDemoDataEngine(provider, DynamicDocumentExecutor(provider, Gateway())).run(
+        ["Broken", "Virtual"], ctx(), strict_coverage=False
+    )
+    assert result.coverage.errors
+    assert "Virtual" in result.coverage.created_doctypes
+    assert not result.records
