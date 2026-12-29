@@ -163,6 +163,33 @@ def test_child_row_with_required_select_without_options_is_skipped():
     assert gateway.documents[0].values["bank_transaction_mapping"] == []
 
 
+def test_optional_child_table_is_not_randomly_populated():
+    provider = Provider(
+        {
+            "Customer": DocTypeInfo(
+                "Customer",
+                fields=(FieldInfo("accounts", "Table", options="Party Account"),),
+            ),
+            "Party Account": DocTypeInfo(
+                "Party Account",
+                istable=True,
+                fields=(
+                    FieldInfo("company", "Link", options="Company", required=True),
+                    FieldInfo("account", "Link", options="Account"),
+                ),
+            ),
+            "Company": DocTypeInfo("Company", fields=(FieldInfo("company_name", "Data"),)),
+            "Account": DocTypeInfo("Account", fields=(FieldInfo("account_name", "Data"),)),
+        }
+    )
+    gateway = Gateway()
+    gateway.available["Company"] = ["Demo Company"]
+    gateway.available["Account"] = ["Application of Funds (Assets) - DSK"]
+    DynamicDocumentExecutor(provider, gateway).create("Customer", ctx())
+    assert gateway.documents[0].values["accounts"] == []
+    assert len(gateway.documents) == 1
+
+
 def test_required_child_table_fails_when_all_rows_are_unbuildable():
     provider = Provider(
         {
