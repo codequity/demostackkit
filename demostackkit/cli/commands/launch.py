@@ -40,11 +40,15 @@ def load_launch_config(path: Path) -> dict[str, Any]:
         if isinstance(count, bool) or not isinstance(count, int) or count < 1:
             raise typer.BadParameter(f"Count for {name!r} must be a positive integer")
     site["name"] = site["name"].strip()
+    if not site["name"].endswith(".localhost") or site["name"] == ".localhost":
+        raise typer.BadParameter("site.name must end in .localhost for the bundled Traefik router")
     company.setdefault("currency", "INR")
     company.setdefault("country", "India")
     company.setdefault("fiscal_year_start", "04-01")
     site.setdefault("timezone", "Asia/Kolkata")
     site.setdefault("admin_password", "admin")
+    if not isinstance(site["admin_password"], str) or not site["admin_password"]:
+        raise typer.BadParameter("site.admin_password must be a non-empty string")
     return raw
 
 
@@ -104,8 +108,6 @@ def launch(
     from demostackkit.erpnext.bench import BenchClient
 
     slug = site.removesuffix(".localhost")
-    if not slug or site != f"{slug}.localhost":
-        raise typer.BadParameter("site.name must end in .localhost for the bundled Traefik router")
     generic_config = IndustryConfig.model_validate({
         "name": company["name"],
         "slug": slug,
