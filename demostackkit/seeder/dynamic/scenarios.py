@@ -27,9 +27,9 @@ FOOD_MANUFACTURING = ScenarioDefinition(
     doctypes=(
         "Customer",
         "Supplier",
-        "Item",
         "Warehouse",
         "Manufacturer",
+        "Item",
         "Mode of Payment",
         "Opportunity",
         "Quotation",
@@ -95,6 +95,7 @@ FOOD_MANUFACTURING = ScenarioDefinition(
                     "qty": 10,
                     "uom": "Nos",
                     "conversion_factor": 1,
+                    "warehouse": "Food Plant Warehouse {{last_index:03d}} - {{company_abbr}}",
                 }
             ],
         },
@@ -139,6 +140,7 @@ FOOD_MANUFACTURING = ScenarioDefinition(
                     "stock_uom": "Nos",
                     "conversion_factor": 1,
                     "base_rate": 100,
+                    "warehouse": "Food Plant Warehouse {{last_index:03d}} - {{company_abbr}}",
                 }
             ],
         },
