@@ -68,8 +68,14 @@ def cleanup(
         if copied.returncode:
             raise RuntimeError(copied.stderr or "could not copy DemostackKit package into backend")
         command = [
-            "docker", "exec", "-i", "-e", f"PYTHONPATH={stage_dir}", container,
-            f"{bench_path}/env/bin/python", "-c",
+            "docker",
+            "exec",
+            "-i",
+            "-e",
+            f"PYTHONPATH={stage_dir}",
+            container,
+            f"{bench_path}/env/bin/python",
+            "-c",
             _build_script(
                 {"site": site, "run_id": run_id, "dry_run": dry_run, "bench_path": bench_path}
             ),
