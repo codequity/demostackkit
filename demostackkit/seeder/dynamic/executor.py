@@ -135,7 +135,11 @@ class DynamicDocumentExecutor:
             )
         # Each document gets an isolated value scope. Without this, values from
         # the previous generated record can satisfy a later Dynamic Link field.
-        local_context = replace(context, values=dict(context.values))
+        local_context = replace(
+            context,
+            values=dict(context.values),
+            explicit_values=dict(overrides),
+        )
         values = self._build_values(meta, local_context, overrides, depth)
         filters = self.policy.existing_filters.get(doctype, {})
         if self.policy.reuse_existing and filters:
