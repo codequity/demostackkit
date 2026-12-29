@@ -1,0 +1,63 @@
+"""Deterministic candidate field generation; document lifecycle remains in Frappe."""
+from __future__ import annotations
+from dataclasses import dataclass, field
+from datetime import date, datetime, time, timedelta
+from typing import Any, Callable
+from demostackkit.seeder.dynamic.metadata import FieldInfo
+
+@dataclass
+class GenerationContext:
+    rng: Any
+    industry: str = "general"
+    scenario: str = "demo"
+    company: str = ""
+    link_resolver: Callable[[str, FieldInfo], Any] | None = None
+    values: dict[str, Any] = field(default_factory=dict)
+
+@dataclass(frozen=True)
+class GenerationResult:
+    value: Any = None
+    supported: bool = True
+    reason: str = ""
+
+class FieldGeneratorRegistry:
+    """Generate scalar candidates and allow installed apps to register plugins."""
+    def __init__(self) -> None:
+        self._custom: dict[str, Callable[[FieldInfo, GenerationContext], GenerationResult]] = {}
+
+    def register(self, fieldtype: str, generator: Callable[[FieldInfo, GenerationContext], GenerationResult]) -> None:
+        self._custom[fieldtype] = generator
+
+    def generate(self, info: FieldInfo, ctx: GenerationContext) -> GenerationResult:
+        if info.fieldtype in self._custom:
+            return self._custom[info.fieldtype](info, ctx)
+        if info.default not in (None, ""):
+            return GenerationResult(info.default)
+        rng, ft = ctx.rng, info.fieldtype
+        if ft == "Check":
+            return GenerationResult(1)
+        if ft == "Select":
+            choices = [v.strip() for v in info.options.splitlines() if v.strip()]
+            return GenerationResult(rng.choice(choices)) if choices else GenerationResult(supported=False, reason="Select has no options")
+        if ft in {"Int", "Float", "Currency", "Percent", "Rating"}:
+            return GenerationResult(rng.randint(1, 100) if ft == "Int" else round(rng.uniform(1, 100), 2))
+        if ft == "Date":
+            return GenerationResult(date.today() - timedelta(days=rng.randint(1, 180)))
+        if ft == "Datetime":
+            return GenerationResult(datetime.now().replace(microsecond=0))
+        if ft == "Time":
+            return GenerationResult(time(hour=rng.randint(8, 17)))
+        if ft == "Link":
+            if ctx.link_resolver:
+                value = ctx.link_resolver(info.options, info)
+                return GenerationResult(value) if value else GenerationResult(supported=False, reason=f"No valid {info.options} record")
+            return GenerationResult(supported=False, reason="Link resolver is not configured")
+        if ft == "Dynamic Link":
+            return GenerationResult(supported=False, reason="Dynamic Link requires its controlling DocType field")
+        if ft in {"Data", "Small Text", "Text", "Long Text", "Markdown Editor", "Code"}:
+            return GenerationResult(f"{ctx.industry.replace('_', ' ').title()} {info.label or info.fieldname} — {ctx.scenario.replace('_', ' ')}")
+        if ft in {"Table", "Table MultiSelect"}:
+            return GenerationResult(supported=False, reason="Child rows require parent-document generation")
+        if ft in {"Section Break", "Column Break", "Tab Break", "HTML", "Button", "Image"}:
+            return GenerationResult(supported=False, reason="Non-persisted presentation field")
+        return GenerationResult(supported=False, reason=f"No generator registered for field type {ft!r}")
