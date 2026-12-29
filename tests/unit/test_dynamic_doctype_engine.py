@@ -227,6 +227,49 @@ def test_link_defaults_and_reference_cache_deduplicate_names():
 
 
 
+
+def test_launch_config_accepts_app_scenario_and_defaults_to_fifty_records(tmp_path):
+    from demostackkit.cli.commands.launch import load_launch_config
+    from demostackkit.cli.commands.seed_dynamic import load_doctype_config
+
+    config = tmp_path / "food.yaml"
+    config.write_text(
+        "site:\\n  name: food.localhost\\n"
+        "company:\\n  name: Food Co\\n  abbr: FOOD\\n"
+        "apps:\\n  - erpnext\\nscenario: food_manufacturing\\n",
+        encoding="utf-8",
+    )
+    settings = load_launch_config(config)
+    assert settings["apps"] == ["erpnext"]
+    assert settings["scenario"] == "food_manufacturing"
+    assert settings.get("records_per_doctype", 50) == 50
+    assert load_doctype_config(config) == {}
+
+
+def test_generated_frappe_script_is_valid_python_for_app_scenarios():
+    from demostackkit.cli.commands.seed_dynamic import _build_script
+
+    script = _build_script(
+        {
+            "site": "food.localhost",
+            "doc_types": {},
+            "apps": ["erpnext"],
+            "scenario": "food_manufacturing",
+            "records_per_doctype": 50,
+            "company_abbr": "FOOD",
+            "doctype_overrides": {},
+            "dry_run": False,
+            "submit": False,
+            "seed": 2027,
+            "bench_path": "/home/frappe/frappe-bench",
+        }
+    )
+    compile(script, "demostackkit-generated-frappe-script", "exec")
+    assert "resolve_app_doctypes" in script
+    assert "_render_template" in script
+
+
+
 def test_app_level_food_manufacturing_scenario_selects_app_doctypes_and_fifty_records():
     from demostackkit.seeder.dynamic.scenarios import resolve_app_doctypes
 
