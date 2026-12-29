@@ -11,6 +11,8 @@ from demostackkit.seeder.dynamic.dependency import DependencyResolver
 from demostackkit.seeder.dynamic.discovery import DocTypeDiscovery
 from demostackkit.seeder.dynamic.field_generator import FieldGeneratorRegistry, GenerationContext
 from demostackkit.seeder.dynamic.metadata import DocTypeInfo, FieldInfo, FrappeMetadataProvider
+
+
 class FakeProvider:
     def __init__(self, infos: dict[str, DocTypeInfo]):
         self.infos = infos
