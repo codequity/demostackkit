@@ -172,6 +172,69 @@ def test_create_link_and_child_rows_and_submit():
     assert order.values["items"][0]["item_code"] == "ITEM-1"
 
 
+
+def test_reference_cache_prefers_current_run_link_candidates():
+    provider = Provider(
+        {
+            "Order": DocTypeInfo(
+                "Order", fields=(FieldInfo("customer", "Link", options="Customer", required=True),)
+            ),
+            "Customer": DocTypeInfo("Customer"),
+        }
+    )
+    gateway = Gateway()
+    gateway.available["Customer"] = ["CUST-OLD", "CUST-CURRENT-RUN"]
+    context = ctx()
+    context.reference_cache["Customer"] = ["CUST-CURRENT-RUN"]
+    DynamicDocumentExecutor(provider, gateway).create("Order", context)
+    assert gateway.documents[-1].values["customer"] == "CUST-CURRENT-RUN"
+
+
+def test_created_master_is_added_to_shared_reference_cache():
+    provider = Provider({"Customer": DocTypeInfo("Customer")})
+    context = ctx()
+    record = DynamicDocumentExecutor(provider, Gateway()).create("Customer", context)
+    assert context.reference_cache["Customer"] == [record.name]
+
+
+def test_dynamic_link_prefers_cached_master_reference():
+    provider = Provider(
+        {
+            "Customer": DocTypeInfo("Customer"),
+            "Note": DocTypeInfo(
+                "Note",
+                fields=(
+                    FieldInfo("reference_type", "Link", options="DocType", default="Customer"),
+                    FieldInfo("reference_name", "Dynamic Link", options="reference_type"),
+                ),
+            ),
+        }
+    )
+    gateway = Gateway()
+    gateway.available["Customer"] = ["CUST-OLD", "CUST-CURRENT-RUN"]
+    context = ctx()
+    context.reference_cache["Customer"] = ["CUST-CURRENT-RUN"]
+    DynamicDocumentExecutor(provider, gateway).create("Note", context)
+    assert gateway.documents[-1].values["reference_name"] == "CUST-CURRENT-RUN"
+
+
+def test_auto_created_link_dependency_is_cached_for_later_documents():
+    provider = Provider(
+        {
+            "Order": DocTypeInfo(
+                "Order", fields=(FieldInfo("customer", "Link", options="Customer", required=True),)
+            ),
+            "Customer": DocTypeInfo("Customer"),
+        }
+    )
+    context = ctx()
+    gateway = Gateway()
+    record = DynamicDocumentExecutor(provider, gateway).create("Order", context)
+    assert context.reference_cache["Customer"] == ["Customer-1"]
+    assert record.name == "Order-2"
+
+
+
 def test_check_fields_default_to_safe_disabled_state():
     from demostackkit.seeder.dynamic.field_generator import FieldGeneratorRegistry
 
