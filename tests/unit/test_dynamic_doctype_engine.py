@@ -1993,6 +1993,7 @@ def test_executor_overrides_unsafe_item_metadata_defaults_but_keeps_user_overrid
                 fields=(
                     FieldInfo("item_name", "Data"),
                     FieldInfo("has_variants", "Check", default=1),
+                    FieldInfo("variant_of", "Link", options="Item", default="ITEM-TEMPLATE"),
                     FieldInfo("is_stock_item", "Check", default=1),
                     FieldInfo("attributes", "Table", options="Item Attribute"),
                 ),
@@ -2011,6 +2012,7 @@ def test_executor_overrides_unsafe_item_metadata_defaults_but_keeps_user_overrid
     executor = DynamicDocumentExecutor(provider, gateway, strategies=default_erpnext_strategies())
     executor.create("Item", ctx())
     assert gateway.documents[0].values["has_variants"] == 0
+    assert gateway.documents[0].values["variant_of"] == ""
     assert gateway.documents[0].values["is_stock_item"] == 0
 
     gateway = Gateway()
