@@ -2032,6 +2032,7 @@ def test_manufacturing_strategy_all_validation_branches_and_defaults():
     from demostackkit.seeder.dynamic.erpnext_strategies import ERPNextManufacturingStrategy
 
     strategy = ERPNextManufacturingStrategy()
+    strategy.validate(DocTypeInfo("Other"), {}, ctx())
     metadata = DocTypeInfo("BOM")
     assert strategy.dependencies(metadata) == []
     assert strategy.generate(metadata, {}, ctx()) == {}
