@@ -177,3 +177,44 @@ def test_cli_returns_backend_failure(monkeypatch: pytest.MonkeyPatch, tmp_path: 
     )
     assert result.exit_code == 2
     assert "Frappe site not found" in result.output
+
+
+def test_inspect_cli_registers_doctype_subcommands(monkeypatch: pytest.MonkeyPatch) -> None:
+    from demostackkit.cli.commands import inspect_doctypes
+
+    calls: list[tuple[str, str]] = []
+
+    def fake_run(site: str, script: str, container: str, bench_path: str) -> str:
+        calls.append((site, script))
+        return '{"doctype":"Customer","warning_count":0}'
+
+    monkeypatch.setattr(inspect_doctypes, "_run_backend", fake_run)
+    result = CliRunner().invoke(
+        app, ["inspect", "doctype", "Customer", "--site", "demo.local"]
+    )
+    assert result.exit_code == 0, result.output
+    assert '"operation": "doctype"' in calls[0][1]
+    assert '"doctype": "Customer"' in calls[0][1]
+
+
+def test_inspect_doctypes_json_mode(monkeypatch: pytest.MonkeyPatch) -> None:
+    from demostackkit.cli.commands import inspect_doctypes
+
+    def fake_run(site: str, script: str, container: str, bench_path: str) -> str:
+        return '{"count":1,"warning_count":0,"doctypes":[]}'
+
+    monkeypatch.setattr(inspect_doctypes, "_run_backend", fake_run)
+    result = CliRunner().invoke(
+        app, ["inspect", "doctypes", "--site", "demo.local", "--app", "erpnext", "--json"]
+    )
+    assert result.exit_code == 0, result.output
+    assert '"count":1' in result.output
+
+
+def test_inspect_backend_script_compiles_and_contains_read_only_analyzer() -> None:
+    from demostackkit.cli.commands.inspect_doctypes import _backend_script
+
+    script = _backend_script("demo.local", "/bench", "doctype", doctype="Customer")
+    compile(script, "<inspect-doctype-script>", "exec")
+    assert "DocTypeAnalyzer" in script
+    assert "frappe.destroy()" in script
