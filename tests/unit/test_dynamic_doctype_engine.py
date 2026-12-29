@@ -1144,7 +1144,14 @@ def test_doctype_analyzer_reports_relationships_and_metadata_blockers():
                     FieldInfo("valid_rows", "Table", options="Child"),
                     FieldInfo("empty_select", "Select", required=True),
                     FieldInfo("conditional", "Data", mandatory_depends_on="eval:doc.flag"),
-                    FieldInfo("valid_link", "Link", options="Customer", required=True),
+                    FieldInfo(
+                        "valid_link",
+                        "Link",
+                        options="Customer",
+                        required=True,
+                        label="Customer",
+                        link_filters='[["Customer", "disabled", "=", 0]]',
+                    ),
                     FieldInfo("reference_type", "Link", options="DocType"),
                     FieldInfo("reference_name", "Dynamic Link", options="reference_type"),
                 ),
@@ -1178,6 +1185,8 @@ def test_doctype_analyzer_reports_relationships_and_metadata_blockers():
     assert by_name["empty_select"].status == "required_select_without_options"
     assert by_name["conditional"].conditional
     assert by_name["valid_link"].status == "ok"
+    assert by_name["valid_link"].label == "Customer"
+    assert by_name["valid_link"].link_filters.startswith("[[")
     assert by_name["reference_name"].status == "ok"
     assert result.category.value == "unknown"
     assert result.reverse_associations[0].source == "Address"
