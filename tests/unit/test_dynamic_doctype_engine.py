@@ -1994,8 +1994,17 @@ def test_executor_overrides_unsafe_item_metadata_defaults_but_keeps_user_overrid
                     FieldInfo("item_name", "Data"),
                     FieldInfo("has_variants", "Check", default=1),
                     FieldInfo("is_stock_item", "Check", default=1),
+                    FieldInfo("attributes", "Table", options="Item Attribute"),
                 ),
-            )
+            ),
+            "Item Attribute": DocTypeInfo(
+                "Item Attribute",
+                istable=True,
+                fields=(
+                    FieldInfo("attribute", "Data"),
+                    FieldInfo("attribute_value", "Data"),
+                ),
+            ),
         }
     )
     gateway = Gateway()
@@ -2010,8 +2019,18 @@ def test_executor_overrides_unsafe_item_metadata_defaults_but_keeps_user_overrid
     executor = DynamicDocumentExecutor(
         provider, gateway, strategies=default_erpnext_strategies()
     )
-    executor.create("Item", ctx(), {"has_variants": 1})
+    executor.create(
+        "Item",
+        ctx(),
+        {
+            "has_variants": 1,
+            "attributes": [{"attribute": "Size", "attribute_value": "Large"}],
+        },
+    )
     assert gateway.documents[0].values["has_variants"] == 1
+    assert gateway.documents[0].values["attributes"] == [
+        {"attribute": "Size", "attribute_value": "Large"}
+    ]
 
 
 def test_executor_disables_unsafe_company_address_metadata_default():
