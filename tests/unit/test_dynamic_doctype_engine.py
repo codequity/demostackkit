@@ -1853,3 +1853,24 @@ def test_metadata_provider_uses_module_def_when_module_app_helper_missing():
             return Meta()
 
     assert FrappeMetadataProvider(Frappe()).get_doctype("Customer").app == "ERPNext"
+
+
+def test_metadata_provider_handles_missing_module_def_record():
+    from demostackkit.seeder.dynamic.metadata import FrappeMetadataProvider
+
+    class Meta:
+        module = "Unmapped"
+        fields = []
+
+    class Frappe:
+        def get_all(self, doctype, pluck=None, filters=None, fields=None, limit_page_length=None):
+            if doctype == "DocType":
+                return ["Unmapped Doc"]
+            assert doctype == "Module Def"
+            assert limit_page_length == 1
+            return []
+
+        def get_meta(self, doctype):
+            return Meta()
+
+    assert FrappeMetadataProvider(Frappe()).get_doctype("Unmapped Doc").app == ""
