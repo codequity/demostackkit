@@ -1,0 +1,177 @@
+"""Static inspection and diagnostics for installed Frappe DocTypes.
+
+This analyzer never creates documents. It reports metadata relationships and
+likely generation blockers so a caller can decide which strategy is required.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from demostackkit.seeder.dynamic.classifier import DocTypeCategory, DocTypeClassifier
+from demostackkit.seeder.dynamic.dependency import Dependency, DependencyResolver
+from demostackkit.seeder.dynamic.metadata import DocTypeInfo, MetadataProvider
+
+
+@dataclass(frozen=True)
+class FieldDiagnostic:
+    fieldname: str
+    fieldtype: str
+    required: bool
+    conditional: bool
+    target: str = ""
+    status: str = "ok"
+    message: str = ""
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "fieldname": self.fieldname,
+            "fieldtype": self.fieldtype,
+            "required": self.required,
+            "conditional": self.conditional,
+            "target": self.target,
+            "status": self.status,
+            "message": self.message,
+        }
+
+
+@dataclass(frozen=True)
+class DocTypeInspection:
+    metadata: DocTypeInfo
+    category: DocTypeCategory
+    fields: tuple[FieldDiagnostic, ...]
+    dependencies: tuple[Dependency, ...]
+    reverse_associations: tuple[Dependency, ...]
+
+    @property
+    def warnings(self) -> tuple[FieldDiagnostic, ...]:
+        return tuple(field for field in self.fields if field.status != "ok")
+
+    def as_dict(self) -> dict[str, Any]:
+        info = self.metadata
+        return {
+            "doctype": info.name,
+            "module": info.module,
+            "app": info.app,
+            "category": self.category.value,
+            "custom": info.custom,
+            "istable": info.istable,
+            "issingle": info.issingle,
+            "is_submittable": info.is_submittable,
+            "is_tree": info.is_tree,
+            "is_virtual": info.is_virtual,
+            "autoname": info.autoname,
+            "fields": [field.as_dict() for field in self.fields],
+            "dependencies": [dependency_as_dict(edge) for edge in self.dependencies],
+            "reverse_associations": [
+                dependency_as_dict(edge) for edge in self.reverse_associations
+            ],
+            "warning_count": len(self.warnings),
+        }
+
+
+def dependency_as_dict(edge: Dependency) -> dict[str, Any]:
+    return {
+        "source": edge.source,
+        "target": edge.target,
+        "fieldname": edge.fieldname,
+        "kind": edge.kind,
+        "required": edge.required,
+        "child": edge.child,
+    }
+
+
+class DocTypeAnalyzer:
+    """Inspect metadata without mutating the connected Frappe site."""
+
+    def __init__(
+        self,
+        provider: MetadataProvider,
+        classifier: DocTypeClassifier | None = None,
+    ) -> None:
+        self.provider = provider
+        self.classifier = classifier or DocTypeClassifier()
+        self.dependencies = DependencyResolver(provider)
+
+    def inspect(self, doctype: str, *, include_reverse: bool = True) -> DocTypeInspection:
+        info = self.provider.get_doctype(doctype)
+        known = set(self.provider.list_doctypes())
+        diagnostics: list[FieldDiagnostic] = []
+        for field in info.fields:
+            target = ""
+            status, message = "ok", ""
+            conditional = bool(field.depends_on or field.mandatory_depends_on)
+            if field.fieldtype == "Link":
+                target = field.options
+                if not target:
+                    status, message = "invalid", "Link field has no target DocType"
+                elif target not in known:
+                    status, message = "missing_target", f"Target DocType {target!r} is not installed"
+                else:
+                    target_info = self.provider.get_doctype(target)
+                    if target_info.istable or target_info.issingle or target_info.is_virtual:
+                        status, message = "non_standalone_target", (
+                            f"Link target {target!r} is a child, single, or virtual DocType"
+                        )
+            elif field.fieldtype == "Dynamic Link":
+                target = field.options
+                controller = next(
+                    (candidate for candidate in info.fields if candidate.fieldname == target),
+                    None,
+                )
+                if not target or controller is None:
+                    status, message = "invalid_controller", (
+                        "Dynamic Link controller field is missing"
+                    )
+                elif controller.fieldtype not in {"Link", "Select"}:
+                    status, message = "invalid_controller", (
+                        f"Dynamic Link controller {target!r} must be Link or Select"
+                    )
+            elif field.fieldtype in {"Table", "Table MultiSelect"}:
+                target = field.options
+                if not target or target not in known:
+                    status, message = "missing_child", (
+                        f"Child DocType {target!r} is not installed"
+                    )
+                elif not self.provider.get_doctype(target).istable:
+                    status, message = "not_child", (
+                        f"Table target {target!r} is not marked as a child DocType"
+                    )
+            elif field.fieldtype == "Select" and not field.options.strip():
+                if field.required:
+                    status, message = "required_select_without_options", (
+                        "Required Select field has no configured options"
+                    )
+            diagnostics.append(
+                FieldDiagnostic(
+                    field.fieldname,
+                    field.fieldtype,
+                    field.required,
+                    conditional,
+                    target,
+                    status,
+                    message,
+                )
+            )
+        direct = tuple(self.dependencies.direct(doctype))
+        reverse = (
+            tuple(self.dependencies.reverse_dynamic_link_parents(doctype))
+            if include_reverse
+            else ()
+        )
+        return DocTypeInspection(
+            info,
+            self.classifier.classify(info),
+            tuple(diagnostics),
+            direct,
+            reverse,
+        )
+
+    def inspect_all(self, *, app: str | None = None) -> tuple[DocTypeInspection, ...]:
+        results = []
+        for name in self.provider.list_doctypes():
+            inspection = self.inspect(name, include_reverse=False)
+            if app and inspection.metadata.app != app:
+                continue
+            results.append(inspection)
+        return tuple(results)
