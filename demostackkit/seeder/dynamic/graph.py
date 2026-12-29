@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from demostackkit.seeder.dynamic.dependency import Dependency
+
 @dataclass(frozen=True)
 class DependencyPlan:
     ordered_groups: tuple[tuple[str, ...], ...]
