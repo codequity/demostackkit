@@ -986,7 +986,7 @@ def test_field_generator_uses_current_reference_date_and_valid_email():
 
 
 def test_field_generator_resolves_frappe_relative_date_defaults():
-    from datetime import date, datetime, timedelta
+    from datetime import date, datetime, time, timedelta
 
     from demostackkit.seeder.dynamic.field_generator import FieldGeneratorRegistry
 
@@ -1008,6 +1008,8 @@ def test_field_generator_resolves_frappe_relative_date_defaults():
     now = generator.generate(FieldInfo("modified", "Datetime", default="Now"), context).value
     assert isinstance(now, datetime)
     assert now.date() == context.reference_date
+    now_time = generator.generate(FieldInfo("posting_time", "Time", default="Now"), context).value
+    assert now_time == time(hour=9)
     assert (
         generator.generate(FieldInfo("unknown_date", "Date", default="Literal"), context).value
         == "Literal"
