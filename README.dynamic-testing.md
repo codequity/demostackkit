@@ -62,6 +62,14 @@ The first launch creates `infra/.env` from `infra/.env.example` if it is missing
 
 The dynamic package is copied from the host checkout into the backend container for the duration of the command, so users do not need to install DemostackKit separately inside the Frappe image.
 
+### Database client compatibility preflight
+
+The bundled Compose stack currently uses MariaDB 10.6. Newer MariaDB clients shipped in recent Frappe v16 images enable TLS by default. The stack mounts `infra/frappe-my.cnf` into the Frappe containers' system-wide MariaDB client configuration directory and sets `skip-ssl` for this local Docker network.
+
+Before creating or recreating a site, DemostackKit checks the actual client defaults using `mariadb --print-defaults` (or `mysql --print-defaults`). If `--skip-ssl` is not present, site creation stops before the database operation and reports that the Frappe containers need to be recreated. It does not silently continue into a broken `bench new-site`.
+
+If you are upgrading an existing checkout, pull the Compose change and run `demostackkit launch` again. Docker Compose detects the changed volume mount and recreates the affected Frappe containers. The preflight confirms that the option file is actually loaded.
+
 ## Standalone DocType-count seeding
 
 When a Frappe site already exists, run only the seeding step:
