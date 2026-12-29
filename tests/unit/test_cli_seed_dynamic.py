@@ -10,10 +10,11 @@ from demostackkit.cli.app import app
 from demostackkit.cli.commands import seed_dynamic as command
 
 
-def test_load_doctype_config_accepts_counts(tmp_path: Path) -> None:
-    config = tmp_path / "demo.yaml"
+def test_load_doctype_config_accepts_counts() -> None:
+    config = Path("demo.yaml")
     config.write_text("doc_types:\n  Customer: 30\n  Item: 12\n", encoding="utf-8")
     assert command.load_doctype_config(config) == {"Customer": 30, "Item": 12}
+    config.unlink()
 
 
 @pytest.mark.parametrize(
@@ -60,10 +61,11 @@ def test_cli_stages_package_and_invokes_backend(monkeypatch: pytest.MonkeyPatch,
         "seed-dynamic", "--config", str(config), "--site", "demo.local", "--dry-run",
     ])
     assert result.exit_code == 0, result.output
-    assert len(calls) == 3
+    assert len(calls) == 4
     assert calls[0][:4] == ["docker", "exec", "demostackkit-backend-1", "mkdir"]
     assert calls[1][0:2] == ["docker", "cp"]
     assert calls[2][:5] == ["docker", "exec", "-i", "-e", "PYTHONPATH=/tmp/demostackkit-cli"]
+    assert calls[3][-3:] == ["rm", "-rf", "/tmp/demostackkit-cli"]
     assert "demo.local" in calls[2][-1]
     assert "Customer" in calls[2][-1]
     assert "dry-run" in result.output
@@ -77,6 +79,8 @@ def test_cli_returns_backend_failure(monkeypatch: pytest.MonkeyPatch, tmp_path: 
         if args[:2] == ["docker", "exec"] and "mkdir" in args:
             return CompletedProcess(args, 0, stdout="", stderr="")
         if args[:2] == ["docker", "cp"]:
+            return CompletedProcess(args, 0, stdout="", stderr="")
+        if "rm" in args:
             return CompletedProcess(args, 0, stdout="", stderr="")
         return CompletedProcess(args, 2, stdout="", stderr="Frappe site not found")
 
