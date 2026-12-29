@@ -79,9 +79,7 @@ class FieldGeneratorRegistry:
                 supported=False, reason="Dynamic Link requires its controlling DocType field"
             )
         if ft in {"Data", "Small Text", "Text", "Long Text", "Markdown Editor", "Code"}:
-            return GenerationResult(
-                f"Demo {info.label or info.fieldname}"
-            )
+            return GenerationResult(f"Demo {info.label or info.fieldname}")
         if ft in {"Table", "Table MultiSelect"}:
             return GenerationResult(
                 supported=False, reason="Child rows require parent-document generation"
