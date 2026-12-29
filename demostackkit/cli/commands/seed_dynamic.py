@@ -212,19 +212,30 @@ try:
     installed = provider.list_doctypes()
     by_lower = {{name.lower(): name for name in installed}}
     requested = {{}}
-    for configured_name, count in opts["doc_types"].items():
-        actual_name = by_lower.get(configured_name.lower())
-        if not actual_name:
-            raise ValueError("DocType not installed: " + configured_name)
-        info = provider.get_doctype(actual_name)
-        if info.istable or info.issingle or info.is_virtual:
-            raise ValueError("Cannot seed standalone DocType: " + actual_name)
-        requested[actual_name] = count
+    scenario_overrides = {{}}
+    if opts.get("apps"):
+        from demostackkit.seeder.dynamic.scenarios import resolve_app_doctypes
+        requested, scenario_overrides = resolve_app_doctypes(
+            provider, opts["apps"], opts["scenario"], opts["records_per_doctype"]
+        )
+    else:
+        for configured_name, count in opts["doc_types"].items():
+            actual_name = by_lower.get(configured_name.lower())
+            if not actual_name:
+                raise ValueError("DocType not installed: " + configured_name)
+            info = provider.get_doctype(actual_name)
+            if info.istable or info.issingle or info.is_virtual:
+                raise ValueError("Cannot seed standalone DocType: " + actual_name)
+            requested[actual_name] = count
+    configured_overrides = dict(scenario_overrides)
+    for doctype, values in opts.get("doctype_overrides", {{}}).items():
+        configured_overrides.setdefault(doctype, {{}}).update(values)
 
     def _render_template(value, *, index, last_index, company_abbr):
         if isinstance(value, str):
             return (value.replace("{{index:03d}}", f"{{index:03d}}")
                          .replace("{{index:04d}}", f"{{index:04d}}")
+                         .replace("{{last_index:03d}}", f"{{last_index:03d}}")
                          .replace("{{last_index:04d}}", f"{{last_index:04d}}")
                          .replace("{{company_abbr}}", company_abbr))
         if isinstance(value, list):
@@ -306,7 +317,12 @@ try:
                         rng=random.Random(opts["seed"] + index),
                         reference_cache=reference_cache,
                     )
-                    configured_values = opts.get("doctype_overrides", {{}}).get(doctype, {{}})
+                    configured_values = _render_template(
+                        configured_overrides.get(doctype, {{}}),
+                        index=index + 1,
+                        last_index=count,
+                        company_abbr=opts.get("company_abbr", "DEMO"),
+                    )
                     record = executor.create(doctype, context, configured_values)
                     if record.created:
                         created_roots[doctype].append(record.name)
