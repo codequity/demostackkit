@@ -117,7 +117,7 @@ class ERPNextTransactionStrategy:
         delivery_field = "delivery_date" if metadata.name == "Sales Order" else "schedule_date"
         if delivery_field in fields and delivery_field not in context.explicit_values:
             defaults[delivery_field] = (context.reference_date + timedelta(days=7)).isoformat()
-        return {key: value for key, value in defaults.items() if key not in values}
+        return {key: value for key, value in defaults.items() if key not in context.explicit_values}
 
     def validate(
         self, metadata: DocTypeInfo, values: dict[str, Any], context: GenerationContext
