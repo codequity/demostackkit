@@ -168,6 +168,9 @@ demostackkit up garment        # Start stack + seed data
 demostackkit down garment      # Stop stack
 demostackkit reset garment     # Destroy and rebuild (deterministic)
 demostackkit seed garment      # Re-run seeders
+demostackkit seed-dynamic --config examples/dynamic-doctypes.yaml --site demo.localhost
+demostackkit cleanup --site demo.localhost     # Preview latest dynamic generation cleanup
+demostackkit cleanup --site demo.localhost --execute --yes
 demostackkit seed garment --phase master       # Master data only
 demostackkit seed garment --phase transactions # Transactions only
 demostackkit up jewellery --currency USD       # Override currency at startup
@@ -240,6 +243,41 @@ demostackkit seed evmfg --currency USD
 ```
 
 The override applies to both the ERPNext setup wizard (company default currency) and all seeders.
+
+### Dynamic demo-data cleanup
+
+Each `seed-dynamic` run writes a versioned manifest under the target site's
+`private/files/demostackkit/manifests` directory. It records only documents
+inserted by that run, including recursively created Link dependencies.
+Documents reused from the site are not owned by the run and are never included.
+
+Cleanup is scoped to those manifest records. It does not drop the site, reset
+ERPNext setup, remove Docker containers, or delete volumes. The default is a
+read-only preview:
+
+```bash
+demostackkit cleanup --site demo.localhost
+```
+
+Execute the latest run's cleanup after reviewing the preview:
+
+```bash
+demostackkit cleanup --site demo.localhost --execute
+```
+
+To target a specific run, use the `run_id` printed by `seed-dynamic`:
+
+```bash
+demostackkit cleanup --site demo.localhost --run-id demo-<run-id>
+```
+
+Submitted documents are cancelled before deletion. Cleanup never uses Frappe's
+force-delete option. If a document is referenced by data outside the run or
+otherwise cannot be deleted, it is retained and reported; failed records remain
+eligible for a later cleanup retry. Existing ERPNext records and the site itself
+are preserved.
+
+The destructive `purge` command below is separate and removes Docker volumes.
 
 ### Full Wipe (purge)
 
