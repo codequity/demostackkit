@@ -242,11 +242,9 @@ def test_generated_seed_script_uses_discovery_service_not_discovery_result():
 def test_inspect_script_reports_available_app_names_and_warning_counts():
     from demostackkit.cli.commands.inspect_doctypes import _backend_script
 
-    script = _backend_script(
-        "demo.local", "/bench", "doctypes", app_name="erpnext"
-    )
+    script = _backend_script("demo.local", "/bench", "doctypes", app_name="erpnext")
     compile(script, "<inspect-script>", "exec")
     assert "all_results = analyzer.inspect_all()" in script
-    assert "item.metadata.app.casefold() == opts[\"app\"].casefold()" in script
+    assert 'item.metadata.app.casefold() == opts["app"].casefold()' in script
     assert '"available_apps": available_apps' in script
     assert 'sum(item["warning_count"] for item in serialized)' in script
