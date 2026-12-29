@@ -7,8 +7,7 @@ production uses FrappeDocumentGateway inside a connected Frappe process.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import replace
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Protocol
 
 from demostackkit.seeder.dynamic.field_generator import FieldGeneratorRegistry, GenerationContext
