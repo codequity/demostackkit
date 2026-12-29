@@ -42,6 +42,7 @@ class DocTypeInspection:
     fields: tuple[FieldDiagnostic, ...]
     dependencies: tuple[Dependency, ...]
     reverse_associations: tuple[Dependency, ...]
+    doctype_warnings: tuple[str, ...] = ()
 
     @property
     def warnings(self) -> tuple[FieldDiagnostic, ...]:
@@ -66,7 +67,8 @@ class DocTypeInspection:
             "reverse_associations": [
                 dependency_as_dict(edge) for edge in self.reverse_associations
             ],
-            "warning_count": len(self.warnings),
+            "doctype_warnings": list(self.doctype_warnings),
+            "warning_count": len(self.warnings) + len(self.doctype_warnings),
         }
 
 
@@ -159,12 +161,22 @@ class DocTypeAnalyzer:
             if include_reverse
             else ()
         )
+        doctype_warnings = ()
+        if info.is_submittable and info.module in {
+            "Accounts", "Assets", "Buying", "Manufacturing", "Selling",
+            "Stock", "Subcontracting",
+        }:
+            doctype_warnings = (
+                "Submittable ERPNext transactions require a module-specific strategy "
+                "for coherent business data; generic field generation is not sufficient.",
+            )
         return DocTypeInspection(
             info,
             self.classifier.classify(info),
             tuple(diagnostics),
             direct,
             reverse,
+            doctype_warnings,
         )
 
     def inspect_all(self, *, app: str | None = None) -> tuple[DocTypeInspection, ...]:
