@@ -1,10 +1,12 @@
 """Deterministic candidate field generation; document lifecycle remains in Frappe."""
 from __future__ import annotations
+
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
-from typing import Any, Callable
-from demostackkit.seeder.dynamic.metadata import FieldInfo
+from typing import Any
 
+from demostackkit.seeder.dynamic.metadata import FieldInfo
 @dataclass
 class GenerationContext:
     rng: Any
