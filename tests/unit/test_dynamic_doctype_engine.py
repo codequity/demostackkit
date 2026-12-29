@@ -1936,9 +1936,9 @@ def test_erpnext_address_strategy_disables_company_address_unless_explicit():
         "Address",
         fields=(FieldInfo("is_your_company_address", "Check", default=1),),
     )
-    assert registry.generate(
-        "Address", metadata, {"is_your_company_address": 1}, ctx()
-    ) == {"is_your_company_address": 0}
+    assert registry.generate("Address", metadata, {"is_your_company_address": 1}, ctx()) == {
+        "is_your_company_address": 0
+    }
 
 
 def test_erpnext_address_explicit_company_address_requires_company_link_row():
@@ -2008,17 +2008,13 @@ def test_executor_overrides_unsafe_item_metadata_defaults_but_keeps_user_overrid
         }
     )
     gateway = Gateway()
-    executor = DynamicDocumentExecutor(
-        provider, gateway, strategies=default_erpnext_strategies()
-    )
+    executor = DynamicDocumentExecutor(provider, gateway, strategies=default_erpnext_strategies())
     executor.create("Item", ctx())
     assert gateway.documents[0].values["has_variants"] == 0
     assert gateway.documents[0].values["is_stock_item"] == 0
 
     gateway = Gateway()
-    executor = DynamicDocumentExecutor(
-        provider, gateway, strategies=default_erpnext_strategies()
-    )
+    executor = DynamicDocumentExecutor(provider, gateway, strategies=default_erpnext_strategies())
     executor.create(
         "Item",
         ctx(),
@@ -2050,8 +2046,8 @@ def test_executor_disables_unsafe_company_address_metadata_default():
         }
     )
     gateway = Gateway()
-    DynamicDocumentExecutor(
-        provider, gateway, strategies=default_erpnext_strategies()
-    ).create("Address", ctx())
+    DynamicDocumentExecutor(provider, gateway, strategies=default_erpnext_strategies()).create(
+        "Address", ctx()
+    )
     assert gateway.documents[0].values["is_your_company_address"] == 0
     assert gateway.documents[0].values["links"] == []
