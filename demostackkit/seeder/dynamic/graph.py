@@ -1,4 +1,5 @@
 """Dependency graph planning with strongly connected component grouping."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -20,8 +21,10 @@ class DependencyPlan:
     def cyclic_groups(self) -> tuple[tuple[str, ...], ...]:
         return tuple(group for group in self.ordered_groups if len(group) > 1)
 
+
 class DependencyPlanner:
     """Condense cycles and emit dependency groups before their dependants."""
+
     def build(self, roots: list[str], edges: list[Dependency]) -> DependencyPlan:
         nodes = set(roots)
         for edge in edges:
@@ -35,6 +38,7 @@ class DependencyPlanner:
         indices: dict[str, int] = {}
         low: dict[str, int] = {}
         components: list[tuple[str, ...]] = []
+
         def visit(node: str) -> None:
             nonlocal index
             indices[node] = low[node] = index
@@ -56,6 +60,7 @@ class DependencyPlanner:
                     if item == node:
                         break
                 components.append(tuple(sorted(component)))
+
         for node in sorted(nodes):
             if node not in indices:
                 visit(node)

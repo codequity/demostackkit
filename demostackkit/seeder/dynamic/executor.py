@@ -3,6 +3,7 @@
 The engine is adapter-driven: unit tests use an in-memory gateway, while
 production uses FrappeDocumentGateway inside a connected Frappe process.
 """
+
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -18,7 +19,9 @@ class DocumentGateway(Protocol):
     def create(self, doctype: str, values: dict[str, Any]) -> Any: ...
     def save(self, document: Any) -> Any: ...
     def submit(self, document: Any) -> Any: ...
-    def get_values(self, doctype: str, fieldname: str, filters: dict[str, Any] | None = None) -> list[Any]: ...
+    def get_values(
+        self, doctype: str, fieldname: str, filters: dict[str, Any] | None = None
+    ) -> list[Any]: ...
 
 
 class FrappeDocumentGateway:
@@ -42,7 +45,9 @@ class FrappeDocumentGateway:
             document.submit()
         return document
 
-    def get_values(self, doctype: str, fieldname: str, filters: dict[str, Any] | None = None) -> list[Any]:
+    def get_values(
+        self, doctype: str, fieldname: str, filters: dict[str, Any] | None = None
+    ) -> list[Any]:
         return self.frappe.get_all(doctype, filters=filters or {}, pluck=fieldname)
 
 
@@ -76,7 +81,8 @@ class DynamicDocumentExecutor:
         generators: FieldGeneratorRegistry | None = None,
         *,
         policy: ExecutionPolicy | None = None,
-        strategies: dict[str, Callable[[dict[str, Any], GenerationContext], dict[str, Any]]] | None = None,
+        strategies: dict[str, Callable[[dict[str, Any], GenerationContext], dict[str, Any]]]
+        | None = None,
     ):
         self.provider = provider
         self.gateway = gateway
@@ -86,10 +92,14 @@ class DynamicDocumentExecutor:
         self._records: list[ExecutionRecord] = []
         self._resolving: set[str] = set()
 
-    def create(self, doctype: str, context: GenerationContext, overrides: dict[str, Any] | None = None) -> ExecutionRecord:
+    def create(
+        self, doctype: str, context: GenerationContext, overrides: dict[str, Any] | None = None
+    ) -> ExecutionRecord:
         return self._create(doctype, context, overrides or {}, depth=0)
 
-    def _create(self, doctype: str, context: GenerationContext, overrides: dict[str, Any], depth: int) -> ExecutionRecord:
+    def _create(
+        self, doctype: str, context: GenerationContext, overrides: dict[str, Any], depth: int
+    ) -> ExecutionRecord:
         if depth > self.policy.max_depth:
             raise RuntimeError(f"Maximum document dependency depth exceeded at {doctype}")
         meta = self.provider.get_doctype(doctype)
@@ -113,13 +123,20 @@ class DynamicDocumentExecutor:
         self._records.append(record)
         return record
 
-    def _build_values(self, meta: DocTypeInfo, context: GenerationContext, overrides: dict[str, Any], depth: int) -> dict[str, Any]:
+    def _build_values(
+        self, meta: DocTypeInfo, context: GenerationContext, overrides: dict[str, Any], depth: int
+    ) -> dict[str, Any]:
         values: dict[str, Any] = {}
         for info in meta.fields:
             if info.fieldname in overrides:
                 values[info.fieldname] = overrides[info.fieldname]
                 continue
-            if info.hidden or info.read_only or info.fieldtype in {"Section Break", "Column Break", "Tab Break", "HTML", "Button", "Image"}:
+            if (
+                info.hidden
+                or info.read_only
+                or info.fieldtype
+                in {"Section Break", "Column Break", "Tab Break", "HTML", "Button", "Image"}
+            ):
                 continue
             if info.fieldtype in {"Table", "Table MultiSelect"}:
                 values[info.fieldname] = self._child_rows(info, context, depth + 1)
@@ -132,7 +149,9 @@ class DynamicDocumentExecutor:
                 if result.supported:
                     values[info.fieldname] = result.value
                 elif info.required:
-                    raise ValueError(f"Required field {meta.name}.{info.fieldname}: {result.reason}")
+                    raise ValueError(
+                        f"Required field {meta.name}.{info.fieldname}: {result.reason}"
+                    )
         strategy = self.strategies.get(meta.name)
         if strategy:
             values.update(strategy(values, context))
@@ -149,7 +168,9 @@ class DynamicDocumentExecutor:
         key = f"{info.options}:{info.fieldname}"
         if key in self._resolving:
             if info.required:
-                raise ValueError(f"Unresolvable cyclic required Link: {info.options}.{info.fieldname}")
+                raise ValueError(
+                    f"Unresolvable cyclic required Link: {info.options}.{info.fieldname}"
+                )
             return None
         self._resolving.add(key)
         try:
@@ -161,43 +182,67 @@ class DynamicDocumentExecutor:
         finally:
             self._resolving.remove(key)
 
-    def _dynamic_link(self, meta: DocTypeInfo, info: FieldInfo, values: dict[str, Any], context: GenerationContext, depth: int) -> Any:
+    def _dynamic_link(
+        self,
+        meta: DocTypeInfo,
+        info: FieldInfo,
+        values: dict[str, Any],
+        context: GenerationContext,
+        depth: int,
+    ) -> Any:
         controller = values.get(info.options) or context.values.get(info.options)
         if not controller:
             if info.required:
-                raise ValueError(f"Dynamic Link {meta.name}.{info.fieldname} needs controller {info.options}")
+                raise ValueError(
+                    f"Dynamic Link {meta.name}.{info.fieldname} needs controller {info.options}"
+                )
             return None
         target = self.gateway.get_values(str(controller), "name")
         if target:
             return target[0]
         if info.required:
-            raise ValueError(f"Dynamic Link {meta.name}.{info.fieldname} has no record in {controller}")
+            raise ValueError(
+                f"Dynamic Link {meta.name}.{info.fieldname} has no record in {controller}"
+            )
         return None
 
-    def _child_rows(self, info: FieldInfo, context: GenerationContext, depth: int) -> list[dict[str, Any]]:
+    def _child_rows(
+        self, info: FieldInfo, context: GenerationContext, depth: int
+    ) -> list[dict[str, Any]]:
         if depth > self.policy.max_depth:
             raise RuntimeError(f"Maximum child-table depth exceeded at {info.options}")
         child_meta = self.provider.get_doctype(info.options)
         if not child_meta.istable:
-            raise ValueError(f"{info.options} referenced by {info.fieldname} is not a child DocType")
+            raise ValueError(
+                f"{info.options} referenced by {info.fieldname} is not a child DocType"
+            )
         rows: list[dict[str, Any]] = []
         for _ in range(self.policy.max_child_rows):
             row: dict[str, Any] = {}
             for child_field in child_meta.fields:
-                if child_field.hidden or child_field.read_only or child_field.fieldtype in {"Section Break", "Column Break", "Tab Break", "HTML", "Button", "Image"}:
+                if (
+                    child_field.hidden
+                    or child_field.read_only
+                    or child_field.fieldtype
+                    in {"Section Break", "Column Break", "Tab Break", "HTML", "Button", "Image"}
+                ):
                     continue
                 if child_field.fieldtype in {"Table", "Table MultiSelect"}:
                     row[child_field.fieldname] = self._child_rows(child_field, context, depth + 1)
                 elif child_field.fieldtype == "Link":
                     row[child_field.fieldname] = self._link(child_field, context, depth + 1)
                 elif child_field.fieldtype == "Dynamic Link":
-                    row[child_field.fieldname] = self._dynamic_link(child_meta, child_field, row, context, depth + 1)
+                    row[child_field.fieldname] = self._dynamic_link(
+                        child_meta, child_field, row, context, depth + 1
+                    )
                 else:
                     result = self.generators.generate(child_field, context)
                     if result.supported:
                         row[child_field.fieldname] = result.value
                     elif child_field.required:
-                        raise ValueError(f"Required child field {child_meta.name}.{child_field.fieldname}: {result.reason}")
+                        raise ValueError(
+                            f"Required child field {child_meta.name}.{child_field.fieldname}: {result.reason}"
+                        )
             if row:
                 rows.append(row)
         return rows

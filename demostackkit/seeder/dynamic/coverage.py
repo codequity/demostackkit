@@ -1,4 +1,5 @@
 """Auditable field/DocType generation coverage reports."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -24,7 +25,9 @@ class CoverageReport:
     created_doctypes: set[str] = field(default_factory=set)
     errors: list[str] = field(default_factory=list)
 
-    def add_doctype(self, info: DocTypeInfo, generated: dict[str, Any], reasons: dict[str, str] | None = None) -> None:
+    def add_doctype(
+        self, info: DocTypeInfo, generated: dict[str, Any], reasons: dict[str, str] | None = None
+    ) -> None:
         self.discovered_doctypes.add(info.name)
         reasons = reasons or {}
         ignored = {"Section Break", "Column Break", "Tab Break", "HTML", "Button", "Image"}
@@ -32,7 +35,16 @@ class CoverageReport:
             if item.hidden or item.read_only or item.fieldtype in ignored:
                 continue
             covered = item.fieldname in generated
-            self.fields.append(FieldCoverage(info.name, item.fieldname, item.fieldtype, covered, item.required, reasons.get(item.fieldname, "" if covered else "No generated value")))
+            self.fields.append(
+                FieldCoverage(
+                    info.name,
+                    item.fieldname,
+                    item.fieldtype,
+                    covered,
+                    item.required,
+                    reasons.get(item.fieldname, "" if covered else "No generated value"),
+                )
+            )
 
     def mark_created(self, doctype: str) -> None:
         self.created_doctypes.add(doctype)
@@ -55,14 +67,20 @@ class CoverageReport:
 
     @property
     def complete(self) -> bool:
-        return not self.missing_required and not self.errors and self.created_doctypes.issuperset(self.discovered_doctypes)
+        return (
+            not self.missing_required
+            and not self.errors
+            and self.created_doctypes.issuperset(self.discovered_doctypes)
+        )
 
     def as_dict(self) -> dict[str, Any]:
         return {
             "coverage_percent": self.coverage_percent,
             "total_fields": self.total_fields,
             "covered_fields": self.covered_fields,
-            "missing_required": [f"{item.doctype}.{item.fieldname}" for item in self.missing_required],
+            "missing_required": [
+                f"{item.doctype}.{item.fieldname}" for item in self.missing_required
+            ],
             "discovered_doctypes": sorted(self.discovered_doctypes),
             "created_doctypes": sorted(self.created_doctypes),
             "errors": list(self.errors),

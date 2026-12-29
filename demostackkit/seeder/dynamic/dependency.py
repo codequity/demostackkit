@@ -1,4 +1,5 @@
 """Recursive dependency discovery from Frappe DocType metadata."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -15,8 +16,10 @@ class Dependency:
     required: bool
     child: bool = False
 
+
 class DependencyResolver:
     """Resolve Link, Dynamic Link, Table and fetch-from relationships."""
+
     def __init__(self, provider: MetadataProvider):
         self.provider = provider
 
@@ -27,14 +30,22 @@ class DependencyResolver:
             if df.fieldtype == "Link" and df.options:
                 result.append(Dependency(doctype, df.options, df.fieldname, "link", df.required))
             elif df.fieldtype == "Dynamic Link":
-                result.append(Dependency(doctype, df.options, df.fieldname, "dynamic_link", df.required))
+                result.append(
+                    Dependency(doctype, df.options, df.fieldname, "dynamic_link", df.required)
+                )
             elif df.fieldtype in {"Table", "Table MultiSelect"} and df.options:
-                result.append(Dependency(doctype, df.options, df.fieldname, df.fieldtype.lower(), df.required, True))
+                result.append(
+                    Dependency(
+                        doctype, df.options, df.fieldname, df.fieldtype.lower(), df.required, True
+                    )
+                )
             elif df.fetch_from:
                 source_field = df.fetch_from.split(".", 1)[0]
                 source = next((f for f in info.fields if f.fieldname == source_field), None)
                 if source and source.fieldtype == "Link" and source.options:
-                    result.append(Dependency(doctype, source.options, df.fieldname, "fetch_from", False))
+                    result.append(
+                        Dependency(doctype, source.options, df.fieldname, "fetch_from", False)
+                    )
         return result
 
     def recursive(self, roots: list[str], *, include_child_tables: bool = True) -> list[Dependency]:

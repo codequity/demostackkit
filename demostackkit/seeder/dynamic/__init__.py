@@ -1,4 +1,5 @@
 """Metadata-driven DocType discovery, generation and execution."""
+
 from demostackkit.seeder.dynamic.classifier import DocTypeCategory, DocTypeClassifier
 from demostackkit.seeder.dynamic.coverage import CoverageReport, FieldCoverage
 from demostackkit.seeder.dynamic.dependency import Dependency, DependencyResolver
@@ -23,10 +24,26 @@ from demostackkit.seeder.dynamic.metadata import (
 )
 
 __all__ = [
-    "CoverageReport", "Dependency", "DependencyPlan", "DependencyPlanner",
-    "DependencyResolver", "DiscoveryResult", "DocTypeCategory", "DocTypeClassifier",
-    "DocTypeDiscovery", "DocTypeInfo", "DynamicDemoDataEngine",
-    "DynamicDocumentExecutor", "EngineResult", "ExecutionPolicy", "ExecutionRecord",
-    "FieldCoverage", "FieldGeneratorRegistry", "FieldInfo", "FrappeDocumentGateway",
-    "FrappeMetadataProvider", "GenerationContext", "GenerationResult",
+    "CoverageReport",
+    "Dependency",
+    "DependencyPlan",
+    "DependencyPlanner",
+    "DependencyResolver",
+    "DiscoveryResult",
+    "DocTypeCategory",
+    "DocTypeClassifier",
+    "DocTypeDiscovery",
+    "DocTypeInfo",
+    "DynamicDemoDataEngine",
+    "DynamicDocumentExecutor",
+    "EngineResult",
+    "ExecutionPolicy",
+    "ExecutionRecord",
+    "FieldCoverage",
+    "FieldGeneratorRegistry",
+    "FieldInfo",
+    "FrappeDocumentGateway",
+    "FrappeMetadataProvider",
+    "GenerationContext",
+    "GenerationResult",
 ]

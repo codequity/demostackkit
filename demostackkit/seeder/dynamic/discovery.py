@@ -1,4 +1,5 @@
 """High-level DocType discovery and dependency-plan service."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -15,6 +16,7 @@ class DiscoveryResult:
     dependencies: tuple[Dependency, ...]
     plan: DependencyPlan
     categories: dict[str, DocTypeCategory]
+
 
 class DocTypeDiscovery:
     def __init__(self, provider: MetadataProvider, classifier: DocTypeClassifier | None = None):

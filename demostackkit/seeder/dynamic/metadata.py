@@ -1,4 +1,5 @@
 """Runtime Frappe metadata discovery; Frappe is injected for testability."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -20,6 +21,7 @@ class FieldInfo:
     mandatory_depends_on: str = ""
     set_only_once: bool = False
 
+
 @dataclass(frozen=True)
 class DocTypeInfo:
     name: str
@@ -32,12 +34,15 @@ class DocTypeInfo:
     autoname: str = ""
     fields: tuple[FieldInfo, ...] = field(default_factory=tuple)
 
+
 class MetadataProvider(Protocol):
     def list_doctypes(self) -> list[str]: ...
     def get_doctype(self, name: str) -> DocTypeInfo: ...
 
+
 class FrappeMetadataProvider:
     """Discover installed DocTypes using the connected Frappe site."""
+
     def __init__(self, frappe_module: Any):
         self.frappe = frappe_module
         self._cache: dict[str, DocTypeInfo] = {}
@@ -68,13 +73,15 @@ class FrappeMetadataProvider:
             if getattr(df, "fieldname", None)
         )
         info = DocTypeInfo(
-            name=name, module=str(getattr(meta, "module", "") or ""),
+            name=name,
+            module=str(getattr(meta, "module", "") or ""),
             istable=bool(getattr(meta, "istable", 0)),
             issingle=bool(getattr(meta, "issingle", 0)),
             is_submittable=bool(getattr(meta, "is_submittable", 0)),
             is_tree=bool(getattr(meta, "is_tree", 0)),
             is_virtual=bool(getattr(meta, "is_virtual", 0)),
-            autoname=str(getattr(meta, "autoname", "") or ""), fields=fields,
+            autoname=str(getattr(meta, "autoname", "") or ""),
+            fields=fields,
         )
         self._cache[name] = info
         return info

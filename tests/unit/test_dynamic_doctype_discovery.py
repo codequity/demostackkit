@@ -1,4 +1,5 @@
 """Tests for metadata-driven DocType discovery and dependency planning."""
+
 from __future__ import annotations
 
 import random
@@ -16,8 +17,10 @@ from demostackkit.seeder.dynamic.metadata import DocTypeInfo, FieldInfo, FrappeM
 class FakeProvider:
     def __init__(self, infos: dict[str, DocTypeInfo]):
         self.infos = infos
+
     def list_doctypes(self) -> list[str]:
         return list(self.infos)
+
     def get_doctype(self, name: str) -> DocTypeInfo:
         return self.infos[name]
 
@@ -29,6 +32,7 @@ def test_frappe_metadata_provider_extracts_fields_and_caches():
         fieldtype: str
         options: str = ""
         reqd: int = 0
+
     class Meta:
         module = "Selling"
         fields = [DF("customer", "Link", "Customer", 1)]
@@ -38,13 +42,17 @@ def test_frappe_metadata_provider_extracts_fields_and_caches():
         is_tree = 0
         is_virtual = 0
         autoname = "naming_series:"
+
     class Frappe:
         calls = 0
+
         def get_all(self, doctype, pluck=None):
             return ["Sales Order"]
+
         def get_meta(self, doctype):
             self.calls += 1
             return Meta()
+
     frappe = Frappe()
     provider = FrappeMetadataProvider(frappe)
     assert provider.list_doctypes() == ["Sales Order"]
@@ -58,15 +66,22 @@ def test_frappe_metadata_provider_extracts_fields_and_caches():
 
 def test_recursive_discovery_includes_link_and_child_table_dependencies():
     infos = {
-        "Sales Order": DocTypeInfo("Sales Order", fields=(
-            FieldInfo("customer", "Link", options="Customer", required=True),
-            FieldInfo("items", "Table", options="Sales Order Item"),
-        )),
-        "Customer": DocTypeInfo("Customer", fields=(FieldInfo("territory", "Link", options="Territory"),)),
+        "Sales Order": DocTypeInfo(
+            "Sales Order",
+            fields=(
+                FieldInfo("customer", "Link", options="Customer", required=True),
+                FieldInfo("items", "Table", options="Sales Order Item"),
+            ),
+        ),
+        "Customer": DocTypeInfo(
+            "Customer", fields=(FieldInfo("territory", "Link", options="Territory"),)
+        ),
         "Territory": DocTypeInfo("Territory"),
-        "Sales Order Item": DocTypeInfo("Sales Order Item", istable=True, fields=(
-            FieldInfo("item_code", "Link", options="Item", required=True),
-        )),
+        "Sales Order Item": DocTypeInfo(
+            "Sales Order Item",
+            istable=True,
+            fields=(FieldInfo("item_code", "Link", options="Item", required=True),),
+        ),
         "Item": DocTypeInfo("Item"),
     }
     result = DocTypeDiscovery(FakeProvider(infos)).discover(["Sales Order"])
@@ -78,8 +93,12 @@ def test_recursive_discovery_includes_link_and_child_table_dependencies():
 
 def test_cycles_are_grouped_instead_of_dropped():
     infos = {
-        "Company": DocTypeInfo("Company", fields=(FieldInfo("cost_center", "Link", options="Cost Center"),)),
-        "Cost Center": DocTypeInfo("Cost Center", fields=(FieldInfo("company", "Link", options="Company"),)),
+        "Company": DocTypeInfo(
+            "Company", fields=(FieldInfo("cost_center", "Link", options="Cost Center"),)
+        ),
+        "Cost Center": DocTypeInfo(
+            "Cost Center", fields=(FieldInfo("company", "Link", options="Company"),)
+        ),
     }
     result = DocTypeDiscovery(FakeProvider(infos)).discover(["Company"])
     assert ("Company", "Cost Center") in result.plan.cyclic_groups
@@ -110,7 +129,10 @@ def test_classifier_covers_all_categories_and_custom_rules():
     assert classifier.classify(DocTypeInfo("Custom Log")) == DocTypeCategory.SYSTEM
     assert classifier.classify(DocTypeInfo("Country")) == DocTypeCategory.REFERENCE
     assert classifier.classify(DocTypeInfo("Stock Settings")) == DocTypeCategory.CONFIGURATION
-    assert classifier.classify(DocTypeInfo("Sales Invoice", is_submittable=True)) == DocTypeCategory.TRANSACTION
+    assert (
+        classifier.classify(DocTypeInfo("Sales Invoice", is_submittable=True))
+        == DocTypeCategory.TRANSACTION
+    )
     assert classifier.classify(DocTypeInfo("Customer Group")) == DocTypeCategory.MASTER
     assert classifier.classify(DocTypeInfo("Unmapped Thing")) == DocTypeCategory.UNKNOWN
     classifier.register(lambda info: False, DocTypeCategory.UNKNOWN)
@@ -120,23 +142,33 @@ def test_classifier_covers_all_categories_and_custom_rules():
 
 def test_dependency_resolver_handles_fetch_from_dynamic_and_missing_targets():
     infos = {
-        "Source": DocTypeInfo("Source", fields=(
-            FieldInfo("party", "Link", options="Customer", required=True),
-            FieldInfo("party_name", "Data", fetch_from="party.customer_name"),
-            FieldInfo("other_name", "Data", fetch_from="missing.name"),
-            FieldInfo("bad_fetch", "Data", fetch_from="party_name.label"),
-            FieldInfo("dynamic", "Dynamic Link", options="party_type"),
-            FieldInfo("empty_link", "Link"),
-            FieldInfo("missing_target", "Link", options="Not Installed"),
-            FieldInfo("empty_table", "Table"),
-            FieldInfo("rows", "Table MultiSelect", options="Source Row"),
-        )),
-        "Customer": DocTypeInfo("Customer", fields=(FieldInfo("source", "Link", options="Source"),)),
+        "Source": DocTypeInfo(
+            "Source",
+            fields=(
+                FieldInfo("party", "Link", options="Customer", required=True),
+                FieldInfo("party_name", "Data", fetch_from="party.customer_name"),
+                FieldInfo("other_name", "Data", fetch_from="missing.name"),
+                FieldInfo("bad_fetch", "Data", fetch_from="party_name.label"),
+                FieldInfo("dynamic", "Dynamic Link", options="party_type"),
+                FieldInfo("empty_link", "Link"),
+                FieldInfo("missing_target", "Link", options="Not Installed"),
+                FieldInfo("empty_table", "Table"),
+                FieldInfo("rows", "Table MultiSelect", options="Source Row"),
+            ),
+        ),
+        "Customer": DocTypeInfo(
+            "Customer", fields=(FieldInfo("source", "Link", options="Source"),)
+        ),
         "Source Row": DocTypeInfo("Source Row", istable=True),
     }
     resolver = DependencyResolver(FakeProvider(infos))
     direct = resolver.direct("Source")
-    assert {edge.kind for edge in direct} == {"link", "fetch_from", "dynamic_link", "table multiselect"}
+    assert {edge.kind for edge in direct} == {
+        "link",
+        "fetch_from",
+        "dynamic_link",
+        "table multiselect",
+    }
     recursive = resolver.recursive(["Source", "Source"], include_child_tables=False)
     assert all(not edge.child for edge in recursive)
     assert any(edge.target == "Customer" for edge in recursive)
@@ -152,13 +184,17 @@ def test_metadata_provider_invalidate_all_and_missing_optional_metadata():
         is_tree = 0
         is_virtual = 0
         autoname = None
+
     class Frappe:
         calls = 0
+
         def get_all(self, doctype, pluck=None):
             return ["A", "A"]
+
         def get_meta(self, doctype):
             self.calls += 1
             return Meta()
+
     frappe = Frappe()
     provider = FrappeMetadataProvider(frappe)
     assert provider.list_doctypes() == ["A"]
@@ -177,7 +213,9 @@ def test_field_generator_supported_and_unsupported_types():
     context = GenerationContext(random.Random(12), industry="food_processing", scenario="batch_run")
     assert registry.generate(FieldInfo("name", "Data", default="preset"), context).value == "preset"
     assert registry.generate(FieldInfo("active", "Check"), context).value == 1
-    assert registry.generate(FieldInfo("state", "Select", options="Open\nClosed"), context).value in {"Open", "Closed"}
+    assert registry.generate(
+        FieldInfo("state", "Select", options="Open\nClosed"), context
+    ).value in {"Open", "Closed"}
     assert not registry.generate(FieldInfo("state", "Select"), context).supported
     assert isinstance(registry.generate(FieldInfo("count", "Int"), context).value, int)
     assert isinstance(registry.generate(FieldInfo("amount", "Float"), context).value, float)
@@ -190,7 +228,12 @@ def test_field_generator_supported_and_unsupported_types():
     context.link_resolver = lambda doctype, info: None
     assert not registry.generate(FieldInfo("link", "Link", options="Customer"), context).supported
     assert not registry.generate(FieldInfo("ref", "Dynamic Link"), context).supported
-    assert "Food Processing" in registry.generate(FieldInfo("description", "Long Text", label="Description"), context).value
+    assert (
+        "Food Processing"
+        in registry.generate(
+            FieldInfo("description", "Long Text", label="Description"), context
+        ).value
+    )
     assert not registry.generate(FieldInfo("rows", "Table", options="Child"), context).supported
     assert not registry.generate(FieldInfo("layout", "HTML"), context).supported
     assert not registry.generate(FieldInfo("unknown", "Mystery"), context).supported
@@ -213,10 +256,15 @@ def test_metadata_provider_skips_fields_without_fieldname():
     from types import SimpleNamespace
 
     class Meta:
-        fields = [SimpleNamespace(fieldtype="Data"), SimpleNamespace(fieldname="title", fieldtype="Data")]
+        fields = [
+            SimpleNamespace(fieldtype="Data"),
+            SimpleNamespace(fieldname="title", fieldtype="Data"),
+        ]
+
     class Frappe:
         def get_meta(self, doctype):
             return Meta()
+
     info = FrappeMetadataProvider(Frappe()).get_doctype("Custom")
     assert [field.fieldname for field in info.fields] == ["title"]
 
