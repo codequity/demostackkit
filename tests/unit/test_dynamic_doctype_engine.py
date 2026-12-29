@@ -70,6 +70,33 @@ def ctx() -> GenerationContext:
     return GenerationContext(random.Random(10), industry="food_processing", scenario="production")
 
 
+def test_customer_name_and_alias_are_realistic_and_unique_per_record():
+    provider = Provider(
+        {
+            "Customer": DocTypeInfo(
+                "Customer",
+                fields=(
+                    FieldInfo("customer_name", "Data", label="Customer Name"),
+                    FieldInfo("alias", "Data", label="Alias"),
+                ),
+            )
+        }
+    )
+    gateway = Gateway()
+    executor = DynamicDocumentExecutor(provider, gateway)
+    first = executor.create("Customer", ctx())
+    second = executor.create(
+        "Customer", GenerationContext(random.Random(11), industry="general", scenario="demo")
+    )
+    first_values = gateway.documents[0].values
+    second_values = gateway.documents[1].values
+    assert first_values["customer_name"] != "Demo Customer Name"
+    assert first_values["customer_name"] != second_values["customer_name"]
+    assert first_values["alias"] == first_values["customer_name"]
+    assert second_values["alias"] == second_values["customer_name"]
+    assert first.name != second.name
+
+
 def test_gateway_maps_frappe_calls():
     class DB:
         def exists(self, doctype, filters):
