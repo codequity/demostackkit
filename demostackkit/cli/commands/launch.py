@@ -66,6 +66,11 @@ def load_launch_config(path: Path) -> dict[str, Any]:
         count = raw.get("records_per_doctype", 50)
         if isinstance(count, bool) or not isinstance(count, int) or count < 1:
             raise typer.BadParameter("records_per_doctype must be a positive integer")
+    submit_doctypes = raw.get("submit_doctypes", [])
+    if not isinstance(submit_doctypes, list) or any(
+        not isinstance(name, str) or not name.strip() for name in submit_doctypes
+    ):
+        raise typer.BadParameter("submit_doctypes must be a list of DocType names")
     site["name"] = site["name"].strip()
     if not site["name"].endswith(".localhost") or site["name"] == ".localhost":
         raise typer.BadParameter("site.name must end in .localhost for the bundled Traefik router")
