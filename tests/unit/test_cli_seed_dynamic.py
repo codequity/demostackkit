@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from subprocess import CompletedProcess
 from pathlib import Path
+from subprocess import CompletedProcess
 
 import pytest
 from typer.testing import CliRunner
