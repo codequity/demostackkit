@@ -429,8 +429,15 @@ def test_gateway_submit_unsubmitted_document():
             self.called = True
             self.docstatus = 1
 
+    class DB:
+        def commit(self):
+            return None
+
+    class Frappe:
+        db = DB()
+
     doc = Doc()
-    assert FrappeDocumentGateway(object()).submit(doc) is doc
+    assert FrappeDocumentGateway(Frappe()).submit(doc) is doc
     assert doc.called
 
 
@@ -1502,7 +1509,9 @@ def test_builtin_erpnext_strategy_defaults_and_explicit_overrides():
     }
     assert registry.generate("Customer", customer, {
         "customer_type": "Individual", "is_internal_customer": 0
-    }, ctx()) == {"customer_type": "Individual", "is_internal_customer": 0}
+    }, ctx()) == {
+        "customer_type": "Individual", "is_internal_customer": 0, "disabled": 0
+    }
     item = DocTypeInfo("Item", fields=(FieldInfo("is_stock_item", "Check"),))
     assert registry.generate("Item", item, {}, ctx()) == {"is_stock_item": 0}
     other = DocTypeInfo("Sales Order")
