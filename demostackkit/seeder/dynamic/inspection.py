@@ -70,7 +70,10 @@ class DocTypeInspector:
         return {
             "name": info.name,
             "module": info.module,
-            "app": getattr(info, "app", ""),
+            "app": info.app,
+            "custom": info.custom,
+            "allow_rename": info.allow_rename,
+            "track_changes": info.track_changes,
             "category": self.classifier.classify(info).value,
             "is_child_table": info.istable,
             "is_single": info.issingle,
@@ -92,6 +95,10 @@ class DocTypeInspector:
                     "depends_on": field.depends_on,
                     "mandatory_depends_on": field.mandatory_depends_on,
                     "set_only_once": field.set_only_once,
+                    "precision": field.precision,
+                    "length": field.length,
+                    "in_list_view": field.in_list_view,
+                    "unique": field.unique,
                 }
                 for field in info.fields
             ],
