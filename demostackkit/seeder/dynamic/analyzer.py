@@ -45,6 +45,18 @@ class FieldDiagnostic:
             "target": self.target,
             "status": self.status,
             "message": self.message,
+            "label": self.label,
+            "options": self.options,
+            "default": self.default,
+            "read_only": self.read_only,
+            "hidden": self.hidden,
+            "depends_on": self.depends_on,
+            "mandatory_depends_on": self.mandatory_depends_on,
+            "link_filters": self.link_filters,
+            "length": self.length,
+            "precision": self.precision,
+            "set_only_once": self.set_only_once,
+            "ignore_user_permissions": self.ignore_user_permissions,
         }
 
 
@@ -222,7 +234,7 @@ class DocTypeAnalyzer:
         results = []
         for name in self.provider.list_doctypes():
             inspection = self.inspect(name, include_reverse=False)
-            if app and inspection.metadata.app != app:
+            if app and inspection.metadata.app.casefold() != app.casefold():
                 continue
             results.append(inspection)
         return tuple(results)
