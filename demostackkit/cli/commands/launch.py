@@ -99,36 +99,33 @@ def launch(
     # Reuse the existing Frappe site/setup-wizard mechanics, but do not load an
     # industry package or invoke any legacy industry seeder.
     from demostackkit.cli.commands.up import (
+        PRINT_HOST_NAME,
         _create_site_if_needed,
-        _ensure_print_host_name,
         _reload_frappe_services,
     )
-    from demostackkit.core.config import IndustryConfig
+    from demostackkit.core.config import CompanyConfig, SiteBootstrapConfig, SiteConfig
     from demostackkit.erpnext.bench import BenchClient
 
-    slug = site.removesuffix(".localhost")
-    generic_config = IndustryConfig.model_validate({
-        "name": company["name"],
-        "slug": slug,
-        "company": {
-            "name": company["name"],
-            "abbr": company["abbr"],
-            "currency": company.get("currency", "INR"),
-            "country": company.get("country", "India"),
-            "fiscal_year_start": company.get("fiscal_year_start", "04-01"),
-        },
-        "site": {
-            "name": site,
-            "admin_password": settings["site"]["admin_password"],
-            "timezone": settings["site"]["timezone"],
-        },
-        "required_apps": ["frappe", "erpnext"],
-    })
+    generic_config = SiteBootstrapConfig(
+        company=CompanyConfig(
+            name=company["name"],
+            abbr=company["abbr"],
+            currency=company.get("currency", "INR"),
+            country=company.get("country", "India"),
+            fiscal_year_start=company.get("fiscal_year_start", "04-01"),
+        ),
+        site=SiteConfig(
+            name=site,
+            admin_password=settings["site"]["admin_password"],
+            timezone=settings["site"]["timezone"],
+        ),
+        required_apps=["frappe", "erpnext"],
+    )
     created = _create_site_if_needed(generic_config, repo_root)
     if created:
         _reload_frappe_services(runner)
     bench = BenchClient(container="demostackkit-backend-1", site=site)
-    _ensure_print_host_name(bench)
+    bench.set_config("host_name", PRINT_HOST_NAME)
     bench.migrate()
 
     from demostackkit.cli.commands.seed_dynamic import seed_dynamic
