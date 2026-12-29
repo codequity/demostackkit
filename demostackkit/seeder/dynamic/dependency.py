@@ -97,6 +97,32 @@ class DependencyResolver:
                     )
         return sorted(matches.values(), key=lambda edge: (edge.source, edge.fieldname, edge.target))
 
+    def prerequisites(self, roots: list[str]) -> list[Dependency]:
+        """Return only safe, mandatory static Link prerequisites.
+
+        Associations, Dynamic Links, fetch-from fields and embedded child tables
+        remain visible through :meth:`recursive`, but never trigger creation.
+        """
+        result: dict[tuple[str, str, str], Dependency] = {}
+        pending = list(dict.fromkeys(roots))
+        visited: set[str] = set()
+        known = set(self.provider.list_doctypes())
+        while pending:
+            current = pending.pop()
+            if current in visited:
+                continue
+            visited.add(current)
+            for edge in self.direct(current):
+                if edge.kind != "link" or not edge.required or edge.target not in known:
+                    continue
+                target = self.provider.get_doctype(edge.target)
+                if target.istable or target.issingle or target.is_virtual:
+                    continue
+                result[(edge.source, edge.target, edge.fieldname)] = edge
+                if edge.target not in visited:
+                    pending.append(edge.target)
+        return sorted(result.values(), key=lambda edge: (edge.source, edge.target, edge.fieldname))
+
     def recursive(self, roots: list[str], *, include_child_tables: bool = True) -> list[Dependency]:
         visited: set[str] = set()
         edges: dict[tuple[str, str, str], Dependency] = {}
@@ -108,18 +134,7 @@ class DependencyResolver:
                 continue
             visited.add(current)
             for edge in self.direct(current):
-                # Only mandatory static Link fields are prerequisite edges.
-                # Child tables are embedded in their parent; Dynamic Links are
-                # runtime associations; fetch_from is derived data. None should
-                # cause standalone documents to be recursively created.
-                if edge.target not in known:
-                    continue
-                if edge.kind != "link" or not edge.required:
-                    continue
-                if edge.child and not include_child_tables:
-                    continue
-                target = self.provider.get_doctype(edge.target)
-                if target.istable or target.issingle or target.is_virtual:
+                if edge.target not in known or (edge.child and not include_child_tables):
                     continue
                 edges[(edge.source, edge.target, edge.fieldname)] = edge
                 if edge.target not in visited:
