@@ -813,6 +813,10 @@ demostackkit up vanilla --currency EUR   # currency override works as usual
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). All contributions welcome — especially new industry packages!
 
+## Dynamic DocType Engine
+
+For the metadata-driven DocType discovery and demo-data execution engine, see [README.dynamic-testing.md](README.dynamic-testing.md) for setup, unit tests, coverage requirements, and Frappe smoke-test instructions.
+
 ## License
 
 MIT © DemoStackKit Contributors
