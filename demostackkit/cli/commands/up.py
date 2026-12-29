@@ -313,117 +313,80 @@ def _reload_frappe_services(runner: ComposeRunner, timeout_seconds: int = 180) -
 
 
 def _create_site_if_needed(config: object, repo_root: Path) -> bool:
-    """Create the Frappe site if it doesn't already exist, then install ERPNext.
+    """Create and initialize a Frappe site through DemostackKit's BenchClient.
 
-    Returns True if the site was created (or recreated) in this run.
+    Accepts both the legacy IndustryConfig and the generic SiteBootstrapConfig.
+    Returns True if the site was created or recreated in this run.
     """
-    import subprocess
+    import shlex
 
-    from demostackkit.core.config import IndustryConfig
+    from demostackkit.core.config import IndustryConfig, SiteBootstrapConfig
+    from demostackkit.erpnext.bench import BenchClient
 
-    assert isinstance(config, IndustryConfig)
+    if not isinstance(config, (IndustryConfig, SiteBootstrapConfig)):
+        raise TypeError("config must be an IndustryConfig or SiteBootstrapConfig")
+
     site = config.site.name
-    container = "demostackkit-backend-1"
     bench_path = "/home/frappe/frappe-bench"
-
     env_vars = _load_env_file(repo_root / "infra" / ".env")
     db_root_password = env_vars.get("DB_ROOT_PASSWORD", "erpnext")
-    admin_password = env_vars.get("SITE_ADMIN_PASSWORD", "admin")
+    admin_password = env_vars.get("SITE_ADMIN_PASSWORD", config.site.admin_password)
+    bench = BenchClient(container="demostackkit-backend-1", site=site, bench_path=bench_path)
 
-    # Check if site is fully set up by querying the DB for "All Item Groups",
-    # which the ERPNext setup wizard creates. We can't rely on apps.txt (Frappe v15
-    # tracks installs in the DB) or site_config.json (created before install-app runs).
-    setup_check = subprocess.run(
-        [
-            "docker",
-            "exec",
-            "-e",
-            "FRAPPE_STREAM_LOGGING=1",
-            container,
-            f"{bench_path}/env/bin/python",
-            "-c",
-            (
-                "import frappe; "
-                f"frappe.init(site='{site}', sites_path='{bench_path}/sites'); "
-                "frappe.connect(); "
-                "print('ready' if frappe.db.exists('Item Group', 'All Item Groups') else 'not_ready')"
-            ),
-        ],
-        capture_output=True,
-        text=True,
-    )
-    if setup_check.returncode == 0 and "ready" in setup_check.stdout.split():
-        console.print(f"[dim]Site {site} already fully set up, skipping creation.[/dim]")
-        return False
+    # Existing fully configured sites are safe to reuse without touching DB client setup.
+    if bench.site_config_exists():
+        try:
+            if bench.execute("frappe.db.exists('Item Group', 'All Item Groups')"):
+                console.print(f"[dim]Site {site} already fully set up, skipping creation.[/dim]")
+                return False
+        except Exception:
+            # An incomplete site may not have an initialized database yet; it is
+            # dropped below after the database client preflight succeeds.
+            pass
 
-    # Drop any partial site (site_config.json exists but setup is incomplete).
-    drop_check = subprocess.run(
-        ["docker", "exec", container, "test", "-f", f"{bench_path}/sites/{site}/site_config.json"],
-        capture_output=True,
-    )
-    if drop_check.returncode == 0:
+    # Validate the actual MariaDB client defaults before any destructive drop or
+    # site creation. This catches stale containers and missing option-file mounts.
+    bench.verify_database_client_tls()
+
+    if bench.site_config_exists():
         console.print(f"[dim]Dropping incomplete site {site}...[/dim]")
-        drop_cmd = (
-            f"cd {bench_path} && bench drop-site {site} "
-            f"--mariadb-root-password '{db_root_password}' --force"
-        )
-        subprocess.run(["docker", "exec", container, "bash", "-c", drop_cmd])
+        bench.drop_site(db_root_password)
 
     console.print(f"[bold cyan]Creating site {site}...[/bold cyan]")
-    create_cmd = (
-        f"cd {bench_path} && "
-        f"bench new-site {site} "
-        f"--mariadb-root-password '{db_root_password}' "
-        f"--admin-password '{admin_password}' "
-        "--mariadb-user-host-login-scope='%'"
+    apps_to_install = [app for app in config.required_apps if app != "frappe"]
+    apps_to_install.extend(entry.name for entry in config.extra_apps)
+    bench.new_site(
+        admin_password=admin_password,
+        db_root_password=db_root_password,
+        install_apps=apps_to_install,
     )
-    result = subprocess.run(["docker", "exec", container, "bash", "-c", create_cmd])
-    if result.returncode != 0:
-        raise RuntimeError(f"bench new-site failed for {site}")
-
-    apps_to_install = [a for a in config.required_apps if a != "frappe"]
-    apps_to_install += [e.name for e in config.extra_apps]
-    for app_name in apps_to_install:
-        console.print(f"[bold cyan]Installing {app_name} on {site}...[/bold cyan]")
-        result = subprocess.run(
-            [
-                "docker",
-                "exec",
-                container,
-                "bash",
-                "-c",
-                f"cd {bench_path} && bench --site {site} install-app {app_name}",
-            ]
-        )
-        if result.returncode != 0:
-            raise RuntimeError(f"bench install-app {app_name} failed for {site}")
 
     console.print(f"[bold cyan]Running ERPNext setup wizard for {site}...[/bold cyan]")
     company = config.company
-    # ERPNext's install_company() feeds fy_start_date/fy_end_date straight into a
-    # Fiscal Year record. Omit them and getdate(None) resolves both to today, so
-    # FiscalYear.validate_dates() throws InvalidDates and the site ends up with no
-    # Fiscal Year at all. The shared Fiscal Years seeder fills in the remaining years.
     _, fy_start, fy_end = _current_fiscal_year(company.fiscal_year_start)
-    # setup_complete(args) takes a single positional dict — use --args, not --kwargs.
-    wizard_args = (
-        f"[{{'language': 'English', 'country': '{company.country}', "
-        f"'currency': '{company.currency}', 'timezone': '{config.site.timezone}', "
-        f"'chart_of_accounts': 'Standard', "
-        f"'fy_start_date': '{fy_start}', 'fy_end_date': '{fy_end}', "
-        f"'company_name': '{company.name}', "
-        f"'company_abbr': '{company.abbr}'}}]"
+    wizard_args = repr(
+        [
+            {
+                "language": "English",
+                "country": company.country,
+                "currency": company.currency,
+                "timezone": config.site.timezone,
+                "chart_of_accounts": "Standard",
+                "fy_start_date": fy_start,
+                "fy_end_date": fy_end,
+                "company_name": company.name,
+                "company_abbr": company.abbr,
+            }
+        ]
     )
-    wizard_cmd = (
-        f"cd {bench_path} && bench --site {site} execute "
-        f"frappe.desk.page.setup_wizard.setup_wizard.setup_complete "
-        f'--args "{wizard_args}"'
+    wizard_command = (
+        f"cd {shlex.quote(bench_path)} && "
+        f"bench --site {shlex.quote(site)} execute "
+        "frappe.desk.page.setup_wizard.setup_wizard.setup_complete "
+        f"--args {shlex.quote(wizard_args)}"
     )
-    result = subprocess.run(["docker", "exec", container, "bash", "-c", wizard_cmd])
-    if result.returncode != 0:
-        raise RuntimeError(f"ERPNext setup wizard failed for {site}")
+    bench.run_shell(wizard_command, timeout=600)
     return True
-
 
 def _current_fiscal_year(fiscal_year_start: str) -> tuple[str, str, str]:
     """(year_label, start, end) ISO strings for the fiscal year containing today."""
