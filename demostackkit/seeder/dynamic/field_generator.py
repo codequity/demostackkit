@@ -11,6 +11,7 @@ class GenerationContext:
     industry: str = "general"
     scenario: str = "demo"
     company: str = ""
+    reference_date: date = date(2024, 1, 1)
     link_resolver: Callable[[str, FieldInfo], Any] | None = None
     values: dict[str, Any] = field(default_factory=dict)
 
@@ -42,9 +43,10 @@ class FieldGeneratorRegistry:
         if ft in {"Int", "Float", "Currency", "Percent", "Rating"}:
             return GenerationResult(rng.randint(1, 100) if ft == "Int" else round(rng.uniform(1, 100), 2))
         if ft == "Date":
-            return GenerationResult(date.today() - timedelta(days=rng.randint(1, 180)))
+            return GenerationResult(ctx.reference_date - timedelta(days=rng.randint(1, 180)))
         if ft == "Datetime":
-            return GenerationResult(datetime.now().replace(microsecond=0))
+            generated = ctx.reference_date - timedelta(days=rng.randint(1, 180))
+            return GenerationResult(datetime.combine(generated, time(hour=rng.randint(8, 17))))
         if ft == "Time":
             return GenerationResult(time(hour=rng.randint(8, 17)))
         if ft == "Link":
