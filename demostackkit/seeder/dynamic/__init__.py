@@ -23,6 +23,7 @@ from demostackkit.seeder.dynamic.field_generator import (
 )
 from demostackkit.seeder.dynamic.graph import DependencyPlan, DependencyPlanner
 from demostackkit.seeder.dynamic.strategies import DocTypeStrategy, StrategyRegistry
+from demostackkit.seeder.dynamic.inspection import DocTypeInspector, InspectionResult
 from demostackkit.seeder.dynamic.metadata import (
     DocTypeInfo,
     FieldInfo,
@@ -45,6 +46,8 @@ __all__ = [
     "DocTypeClassifier",
     "DocTypeDiscovery",
     "DocTypeInfo",
+    "DocTypeInspector",
+    "InspectionResult",
     "DynamicDemoDataEngine",
     "DynamicDocumentExecutor",
     "EngineResult",
