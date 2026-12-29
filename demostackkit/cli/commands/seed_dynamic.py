@@ -13,7 +13,6 @@ import yaml
 from demostackkit.cli.console import console
 
 
-
 def load_doctype_config(path: Path) -> dict[str, int]:
     """Load and validate a YAML mapping of DocType names to requested counts."""
     try:
