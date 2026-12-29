@@ -1569,8 +1569,17 @@ def test_builtin_erpnext_strategy_defaults_and_explicit_overrides():
         {"customer_type": "Individual", "is_internal_customer": 0},
         explicit_context,
     ) == {"customer_type": "Individual", "is_internal_customer": 0, "disabled": 0}
-    item = DocTypeInfo("Item", fields=(FieldInfo("is_stock_item", "Check"),))
-    assert registry.generate("Item", item, {}, ctx()) == {"is_stock_item": 0}
+    item = DocTypeInfo(
+        "Item",
+        fields=(
+            FieldInfo("is_stock_item", "Check"),
+            FieldInfo("restrict_to_companies", "Check"),
+        ),
+    )
+    assert registry.generate("Item", item, {}, ctx()) == {
+        "is_stock_item": 0,
+        "restrict_to_companies": 0,
+    }
     other = DocTypeInfo("Other")
     assert registry.generate("Other", other, {}, ctx()) == {}
 
@@ -1816,12 +1825,14 @@ def test_builtin_erpnext_supplier_strategy_defaults():
             FieldInfo("supplier_type", "Select", options="Company\\nIndividual"),
             FieldInfo("is_internal_supplier", "Check"),
             FieldInfo("disabled", "Check"),
+            FieldInfo("restrict_to_companies", "Check"),
         ),
     )
     assert registry.generate("Supplier", supplier, {}, ctx()) == {
         "supplier_type": "Company",
         "is_internal_supplier": 0,
         "disabled": 0,
+        "restrict_to_companies": 0,
     }
 
 
