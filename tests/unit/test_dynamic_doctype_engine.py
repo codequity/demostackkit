@@ -2026,6 +2026,29 @@ def test_manufacturing_strategy_rejects_incomplete_documents(doctype, values, me
         ERPNextManufacturingStrategy().validate(DocTypeInfo(doctype), values, ctx())
 
 
+
+def test_execution_policy_can_submit_only_required_prerequisite_doctypes():
+    provider = Provider(
+        {
+            "BOM": DocTypeInfo("BOM", is_submittable=True),
+            "Work Order": DocTypeInfo("Work Order", is_submittable=True),
+        }
+    )
+    gateway = Gateway()
+    executor = DynamicDocumentExecutor(
+        provider,
+        gateway,
+        policy=ExecutionPolicy(submit=False, submit_doctypes={"BOM"}),
+    )
+    bom = executor.create("BOM", ctx())
+    work_order = executor.create("Work Order", ctx())
+    assert bom.submitted is True
+    assert work_order.submitted is False
+    assert gateway.documents[0].docstatus == 1
+    assert gateway.documents[1].docstatus == 0
+
+
+
 def test_executor_honors_explicit_name_for_prompt_named_doctype():
     provider = Provider(
         {
