@@ -284,7 +284,8 @@ def test_child_target_must_be_table():
     provider = Provider(
         {
             "Parent": DocTypeInfo(
-                "Parent", fields=(FieldInfo("rows", "Table", options="Not Child"),)
+                "Parent",
+                fields=(FieldInfo("rows", "Table", options="Not Child", required=True),),
             ),
             "Not Child": DocTypeInfo("Not Child"),
         }
@@ -564,7 +565,9 @@ def test_child_depth_guard_and_required_child_field_error():
             "Parent", ctx()
         )
     gateway = Gateway()
-    DynamicDocumentExecutor(nested, gateway).create("Parent", ctx())
+    DynamicDocumentExecutor(
+        nested, gateway, policy=ExecutionPolicy(max_child_rows=1)
+    ).create("Parent", ctx())
     assert len(gateway.documents[0].values["rows"]) == 1
     assert len(gateway.documents[0].values["rows"][0]["nested"]) == 1
 
