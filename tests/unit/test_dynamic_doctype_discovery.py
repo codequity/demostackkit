@@ -112,6 +112,7 @@ def test_classifier_covers_all_categories_and_custom_rules():
     assert classifier.classify(DocTypeInfo("Sales Invoice", is_submittable=True)) == DocTypeCategory.TRANSACTION
     assert classifier.classify(DocTypeInfo("Customer Group")) == DocTypeCategory.MASTER
     assert classifier.classify(DocTypeInfo("Unmapped Thing")) == DocTypeCategory.UNKNOWN
+    classifier.register(lambda info: False, DocTypeCategory.UNKNOWN)
     classifier.register(lambda info: info.name.startswith("X"), DocTypeCategory.MASTER)
     assert classifier.classify(DocTypeInfo("X Custom")) == DocTypeCategory.MASTER
 
@@ -125,10 +126,11 @@ def test_dependency_resolver_handles_fetch_from_dynamic_and_missing_targets():
             FieldInfo("bad_fetch", "Data", fetch_from="party_name.label"),
             FieldInfo("dynamic", "Dynamic Link", options="party_type"),
             FieldInfo("empty_link", "Link"),
+            FieldInfo("missing_target", "Link", options="Not Installed"),
             FieldInfo("empty_table", "Table"),
             FieldInfo("rows", "Table MultiSelect", options="Source Row"),
         )),
-        "Customer": DocTypeInfo("Customer"),
+        "Customer": DocTypeInfo("Customer", fields=(FieldInfo("source", "Link", options="Source"),)),
         "Source Row": DocTypeInfo("Source Row", istable=True),
     }
     resolver = DependencyResolver(FakeProvider(infos))
@@ -203,3 +205,15 @@ def test_discovery_empty_roots_and_custom_classifier():
     classifier.register(lambda info: True, DocTypeCategory.MASTER)
     result = DocTypeDiscovery(provider, classifier).discover(["X Doc"])
     assert result.categories["X Doc"] == DocTypeCategory.MASTER
+
+
+def test_metadata_provider_skips_fields_without_fieldname():
+    from types import SimpleNamespace
+
+    class Meta:
+        fields = [SimpleNamespace(fieldtype="Data"), SimpleNamespace(fieldname="title", fieldtype="Data")]
+    class Frappe:
+        def get_meta(self, doctype):
+            return Meta()
+    info = FrappeMetadataProvider(Frappe()).get_doctype("Custom")
+    assert [field.fieldname for field in info.fields] == ["title"]
