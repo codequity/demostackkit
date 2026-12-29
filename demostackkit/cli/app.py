@@ -1,5 +1,4 @@
-"""
-Typer CLI application root.
+"""Typer CLI application root.
 
 All sub-commands are registered here and re-exported via the `main` entry point.
 """
@@ -19,7 +18,7 @@ console = Console()
 
 app = typer.Typer(
     name="demostackkit",
-    help="Create, manage and distribute ERPNext demo environments for different industries.",
+    help="Create, manage and distribute ERPNext demo environments.",
     add_completion=True,
     rich_markup_mode="rich",
 )
@@ -55,6 +54,7 @@ from demostackkit.cli.commands import (  # noqa: E402
     down,
     init,
     install_app,
+    launch,
     list_cmd,
     purge,
     reset,
@@ -70,6 +70,7 @@ from demostackkit.cli.commands import (  # noqa: E402
 app.add_typer(init.app, name="init")
 app.command("create")(create.create)
 app.command("up")(up.up)
+app.command("launch")(launch.launch)
 app.command("down")(down.down)
 app.command("reset")(reset.reset)
 app.command("seed")(seed.seed)
