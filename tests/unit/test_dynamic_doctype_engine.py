@@ -287,6 +287,7 @@ def test_link_auto_create_and_reuse_existing():
 def test_dynamic_link_uses_controller_and_required_missing_raises():
     provider = Provider(
         {
+            "Customer": DocTypeInfo("Customer"),
             "Note": DocTypeInfo(
                 "Note",
                 fields=(
@@ -563,6 +564,7 @@ def test_optional_cyclic_link_returns_none_and_invalid_target_rejected():
 def test_optional_dynamic_link_without_controller_is_skipped():
     provider = Provider(
         {
+            "Customer": DocTypeInfo("Customer"),
             "Note": DocTypeInfo(
                 "Note",
                 fields=(FieldInfo("reference_name", "Dynamic Link", options="reference_type"),),
@@ -577,6 +579,7 @@ def test_optional_dynamic_link_without_controller_is_skipped():
 def test_dynamic_link_can_use_context_controller_and_missing_required_target_fails():
     provider = Provider(
         {
+            "Customer": DocTypeInfo("Customer"),
             "Note": DocTypeInfo(
                 "Note",
                 fields=(
@@ -623,6 +626,7 @@ def test_table_multiselect_and_nested_child_table_are_generated():
 def test_child_depth_guard_and_required_child_field_error():
     nested = Provider(
         {
+            "Customer": DocTypeInfo("Customer"),
             "Parent": DocTypeInfo(
                 "Parent", fields=(FieldInfo("rows", "Table", options="Child", required=True),)
             ),
@@ -709,6 +713,7 @@ def test_existing_filter_miss_creates_new_document():
 def test_optional_dynamic_link_with_controller_but_no_target_is_null():
     provider = Provider(
         {
+            "Customer": DocTypeInfo("Customer"),
             "Note": DocTypeInfo(
                 "Note",
                 fields=(FieldInfo("reference_name", "Dynamic Link", options="reference_type"),),
@@ -1263,6 +1268,7 @@ def test_strategy_missing_dependency_fails_before_document_creation():
 def test_executor_does_not_leak_dynamic_link_controller_between_documents():
     provider = Provider(
         {
+            "Customer": DocTypeInfo("Customer"),
             "Note": DocTypeInfo(
                 "Note",
                 fields=(
@@ -1411,6 +1417,7 @@ def test_link_filter_parser_rejects_dynamic_or_unsafe_conditions(raw):
 def test_dynamic_link_uses_overridden_controller_even_when_controller_field_is_later():
     provider = Provider(
         {
+            "Customer": DocTypeInfo("Customer"),
             "Note": DocTypeInfo(
                 "Note",
                 fields=(
@@ -1744,6 +1751,7 @@ def test_inspection_result_serializes_to_plain_dictionary():
 def test_dynamic_link_rejects_uninstalled_controller_doctype():
     provider = Provider(
         {
+            "Customer": DocTypeInfo("Customer"),
             "Note": DocTypeInfo(
                 "Note",
                 fields=(
@@ -1762,6 +1770,7 @@ def test_dynamic_link_rejects_uninstalled_controller_doctype():
 def test_optional_dynamic_link_ignores_uninstalled_controller_doctype():
     provider = Provider(
         {
+            "Customer": DocTypeInfo("Customer"),
             "Note": DocTypeInfo(
                 "Note",
                 fields=(
