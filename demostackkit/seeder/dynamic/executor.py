@@ -5,6 +5,17 @@ production uses FrappeDocumentGateway inside a connected Frappe process.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any, Protocol
+
+from demostackkit.seeder.dynamic.field_generator import FieldGeneratorRegistry, GenerationContext
+from demostackkit.seeder.dynamic.metadata import DocTypeInfo, FieldInfo, MetadataProvider
+The engine is adapter-driven: unit tests use an in-memory gateway, while
+production uses FrappeDocumentGateway inside a connected Frappe process.
+"""
+from __future__ import annotations
+
 from dataclasses import dataclass, field
 from typing import Any, Callable, Protocol
 
