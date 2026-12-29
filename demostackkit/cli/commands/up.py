@@ -6,13 +6,12 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
 
-if TYPE_CHECKING:
-    from demostackkit.docker.compose_runner import ComposeRunner
-
 import typer
 
 from demostackkit.cli.console import console
 
+if TYPE_CHECKING:
+    from demostackkit.docker.compose_runner import ComposeRunner
 
 
 def up(
