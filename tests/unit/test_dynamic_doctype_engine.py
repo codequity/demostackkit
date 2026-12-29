@@ -268,6 +268,7 @@ def test_app_scenario_excludes_child_single_virtual_and_other_app_doctypes():
 
     names = (
         "Customer", "Supplier", "Item", "Warehouse", "Manufacturer", "Mode of Payment",
+        "Operation", "Workstation", "BOM", "Work Order", "Job Card", "Quality Inspection",
         "Opportunity", "Quotation", "Sales Order", "Purchase Order", "Delivery Note",
         "Purchase Receipt", "Project",
     )
