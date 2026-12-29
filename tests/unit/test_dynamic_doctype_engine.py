@@ -1552,8 +1552,16 @@ def test_builtin_erpnext_strategy_defaults_and_explicit_overrides():
         "is_internal_customer": 0,
         "disabled": 0,
     }
+    explicit_context = ctx()
+    explicit_context.explicit_values = {
+        "customer_type": "Individual",
+        "is_internal_customer": 0,
+    }
     assert registry.generate(
-        "Customer", customer, {"customer_type": "Individual", "is_internal_customer": 0}, ctx()
+        "Customer",
+        customer,
+        {"customer_type": "Individual", "is_internal_customer": 0},
+        explicit_context,
     ) == {"customer_type": "Individual", "is_internal_customer": 0, "disabled": 0}
     item = DocTypeInfo("Item", fields=(FieldInfo("is_stock_item", "Check"),))
     assert registry.generate("Item", item, {}, ctx()) == {"is_stock_item": 0}
@@ -1973,3 +1981,58 @@ def test_erpnext_address_explicit_company_address_accepts_company_link_row():
         "links": [{"link_doctype": "Company", "link_name": "Demo Company"}],
     }
     assert registry.generate("Address", metadata, values, context) == values
+
+
+def test_executor_overrides_unsafe_item_metadata_defaults_but_keeps_user_override():
+    from demostackkit.seeder.dynamic.erpnext_strategies import default_erpnext_strategies
+
+    provider = Provider(
+        {
+            "Item": DocTypeInfo(
+                "Item",
+                fields=(
+                    FieldInfo("item_name", "Data"),
+                    FieldInfo("has_variants", "Check", default=1),
+                    FieldInfo("is_stock_item", "Check", default=1),
+                ),
+            )
+        }
+    )
+    gateway = Gateway()
+    executor = DynamicDocumentExecutor(
+        provider, gateway, strategies=default_erpnext_strategies()
+    )
+    executor.create("Item", ctx())
+    assert gateway.documents[0].values["has_variants"] == 0
+    assert gateway.documents[0].values["is_stock_item"] == 0
+
+    gateway = Gateway()
+    executor = DynamicDocumentExecutor(
+        provider, gateway, strategies=default_erpnext_strategies()
+    )
+    executor.create("Item", ctx(), {"has_variants": 1})
+    assert gateway.documents[0].values["has_variants"] == 1
+
+
+def test_executor_disables_unsafe_company_address_metadata_default():
+    from demostackkit.seeder.dynamic.erpnext_strategies import default_erpnext_strategies
+
+    provider = Provider(
+        {
+            "Address": DocTypeInfo(
+                "Address",
+                fields=(
+                    FieldInfo("address_title", "Data"),
+                    FieldInfo("is_your_company_address", "Check", default=1),
+                    FieldInfo("links", "Table", options="Dynamic Link"),
+                ),
+            ),
+            "Dynamic Link": DocTypeInfo("Dynamic Link", istable=True),
+        }
+    )
+    gateway = Gateway()
+    DynamicDocumentExecutor(
+        provider, gateway, strategies=default_erpnext_strategies()
+    ).create("Address", ctx())
+    assert gateway.documents[0].values["is_your_company_address"] == 0
+    assert gateway.documents[0].values["links"] == []
