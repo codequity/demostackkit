@@ -16,6 +16,7 @@ pytestmark = pytest.mark.integration
 SITE = os.environ.get("DSK_SITE", "demostackkit-integration.localhost")
 CONTAINER = os.environ.get("DSK_CONTAINER", "demostackkit-it-backend-1")
 BENCH_PATH = os.environ.get("DSK_BENCH_PATH", "/home/frappe/frappe-bench")
+TEST_DOCTYPE = "DSK Integration Record"
 
 
 def _run(command: list[str], *, timeout: int = 900) -> subprocess.CompletedProcess[str]:
@@ -53,6 +54,47 @@ finally:
     return json.loads(marker.removeprefix("DSK_RESULT="))
 
 
+def _create_test_doctype() -> None:
+    """Create a minimal custom DocType; metadata comes from the live Frappe site."""
+    fields = [
+        {
+            "fieldname": "title",
+            "label": "Title",
+            "fieldtype": "Data",
+            "reqd": 1,
+            "in_list_view": 1,
+        },
+        {"fieldname": "description", "label": "Description", "fieldtype": "Small Text"},
+        {
+            "fieldname": "status",
+            "label": "Status",
+            "fieldtype": "Select",
+            "options": "Open\nIn Progress\nClosed",
+            "default": "Open",
+        },
+    ]
+    expression = (
+        "frappe.get_doc({"
+        "'doctype': 'DocType', 'name': "
+        + repr(TEST_DOCTYPE)
+        + ", 'module': 'Custom', 'custom': 1, 'autoname': 'hash', "
+        + "'fields': "
+        + repr(fields)
+        + ", 'permissions': [{'role': 'System Manager', 'read': 1, 'write': 1, "
+        + "'create': 1, 'delete': 1}]"
+        + "}).insert(ignore_permissions=True).name"
+    )
+    assert _frappe_json(expression) == TEST_DOCTYPE
+
+
+def _delete_test_doctype() -> None:
+    _frappe_json(
+        "frappe.delete_doc('DocType', "
+        + repr(TEST_DOCTYPE)
+        + ", force=True, ignore_permissions=True)"
+    )
+
+
 def _seed(config_path: Path, description: str) -> str:
     result = _run(
         [
@@ -72,9 +114,13 @@ def _seed(config_path: Path, description: str) -> str:
     match = re.search(r"DemoStackKit run ID:\s*(demo-[a-f0-9]+)", result.stdout)
     assert match, f"Seed command did not report a run ID:\n{result.stdout}"
     generated = _frappe_json(
-        "frappe.db.get_value('ToDo', {'description': " + repr(description) + "}, 'name')"
+        "frappe.db.get_value("
+        + repr(TEST_DOCTYPE)
+        + ", {'description': "
+        + repr(description)
+        + "}, 'name')"
     )
-    assert generated, f"Seeded ToDo was not persisted. Output:\n{result.stdout}"
+    assert generated, f"Seeded document was not persisted. Output:\n{result.stdout}"
     return match.group(1)
 
 
@@ -82,6 +128,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
     if os.environ.get("DSK_INTEGRATION") != "1":
         pytest.skip("Set DSK_INTEGRATION=1 to run against an ephemeral ERPNext site")
 
+    _create_test_doctype()
     sentinel_description = "DSK integration sentinel - must survive cleanup"
     sentinel_name = _frappe_json(
         "frappe.get_doc({'doctype': 'ToDo', 'description': "
@@ -96,8 +143,14 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
     run_ids: list[str] = []
     for index, description in enumerate(descriptions):
         config = {
-            "doc_types": {"ToDo": 1},
-            "doctype_overrides": {"ToDo": {"description": description, "status": "Open"}},
+            "doc_types": {TEST_DOCTYPE: 1},
+            "doctype_overrides": {
+                TEST_DOCTYPE: {
+                    "title": f"Integration record {index}",
+                    "description": description,
+                    "status": "Open",
+                }
+            },
         }
         config_path = tmp_path / f"dynamic-{index}.yaml"
         config_path.write_text(yaml.safe_dump(config), encoding="utf-8")
@@ -105,7 +158,11 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
 
     for description in descriptions:
         assert _frappe_json(
-            "frappe.db.get_value('ToDo', {'description': " + repr(description) + "}, 'name')"
+            "frappe.db.get_value("
+            + repr(TEST_DOCTYPE)
+            + ", {'description': "
+            + repr(description)
+            + "}, 'name')"
         )
 
     preview = _run(
@@ -142,14 +199,20 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
     for description in descriptions:
         assert (
             _frappe_json(
-                "frappe.db.get_value('ToDo', {'description': " + repr(description) + "}, 'name')"
+                "frappe.db.get_value("
+                + repr(TEST_DOCTYPE)
+                + ", {'description': "
+                + repr(description)
+                + "}, 'name')"
             )
             is None
         )
 
     assert (
         _frappe_json(
-            "frappe.db.get_value('ToDo', {'name': " + repr(sentinel_name) + "}, 'description')"
+            "frappe.db.get_value('ToDo', {'name': "
+            + repr(sentinel_name)
+            + "}, 'description')"
         )
         == sentinel_description
     )
@@ -160,3 +223,5 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         payload = json.loads(manifest.stdout)
         assert payload["status"] == "cleaned"
         assert all(record["status"] == "deleted" for record in payload["records"])
+
+    _delete_test_doctype()
