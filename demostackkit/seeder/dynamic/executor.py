@@ -150,12 +150,16 @@ class DynamicDocumentExecutor:
                 return record
         document = self.gateway.create(doctype, values)
         saved = self.gateway.save(document)
-        submitted = False
+        # Register the inserted draft immediately. If submission subsequently
+        # fails, the run manifest can still clean up this partially completed
+        # document rather than orphaning it outside the manifest.
+        record = ExecutionRecord(
+            doctype, str(getattr(saved, "name", "")), True, False, values
+        )
+        self._records.append(record)
         if self.policy.submit and meta.is_submittable:
             saved = self.gateway.submit(saved)
-            submitted = True
-        record = ExecutionRecord(doctype, str(getattr(saved, "name", "")), True, submitted, values)
-        self._records.append(record)
+            record.submitted = True
         return record
 
     def _build_values(
