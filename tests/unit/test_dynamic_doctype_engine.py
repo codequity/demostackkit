@@ -1840,7 +1840,14 @@ def test_metadata_provider_uses_module_def_when_module_app_helper_missing():
         fields = []
 
     class Frappe:
-        def get_all(self, doctype, pluck=None, filters=None, fields=None, limit=None):
+        def get_all(
+            self,
+            doctype,
+            pluck=None,
+            filters=None,
+            fields=None,
+            limit_page_length=None,
+        ):
             if doctype == "DocType":
                 return ["Customer"]
             if doctype == "Module Def":
