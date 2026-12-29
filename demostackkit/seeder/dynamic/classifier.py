@@ -5,6 +5,7 @@ from collections.abc import Callable
 from enum import Enum
 
 from demostackkit.seeder.dynamic.metadata import DocTypeInfo
+
 class DocTypeCategory(str, Enum):
     CHILD_TABLE = "child_table"
     SINGLE = "single"
