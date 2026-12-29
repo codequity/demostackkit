@@ -19,12 +19,14 @@ doc_types:
   Lead: 1
   Contact: 1
   Address: 1
+  Warehouse: 1
   Item: 1
   Opportunity: 1
   Quotation: 1
   Sales Order: 1
   Purchase Order: 1
-  Warehouse: 1
+  Delivery Note: 1
+  Purchase Receipt: 1
   Project: 1
   Manufacturer: 1
   Mode of Payment: 1
@@ -39,13 +41,15 @@ doctype_overrides:
     address_type: Billing
     is_your_company_address: 0
   Warehouse:
+    warehouse_name: Main Warehouse
     parent_warehouse: "All Warehouses - DSKIT"
   Item:
     item_code: DSK-INT-ITEM-001
     item_name: DSK Integration Item
     item_group: Products
     stock_uom: Nos
-    is_stock_item: 0
+    default_warehouse: "Main Warehouse - DSKIT"
+    is_stock_item: 1
     is_fixed_asset: 0
     has_variants: 0
     is_sales_item: 1
@@ -73,6 +77,7 @@ doctype_overrides:
         qty: 2
         uom: Nos
         conversion_factor: 1
+        warehouse: "Main Warehouse - DSKIT"
   Purchase Order:
     buying_price_list: Standard Buying
     conversion_rate: 1
@@ -85,3 +90,27 @@ doctype_overrides:
         conversion_factor: 1
         base_rate: 100
         base_amount: 300
+        warehouse: "Main Warehouse - DSKIT"
+  Delivery Note:
+    selling_price_list: Standard Selling
+    conversion_rate: 1
+    plc_conversion_rate: 1
+    items:
+      - item_code: DSK-INT-ITEM-001
+        item_name: DSK Integration Item
+        qty: 2
+        stock_uom: Nos
+        uom: Nos
+        conversion_factor: 1
+        warehouse: "Main Warehouse - DSKIT"
+  Purchase Receipt:
+    conversion_rate: 1
+    items:
+      - item_code: DSK-INT-ITEM-001
+        item_name: DSK Integration Item
+        received_qty: 3
+        stock_uom: Nos
+        uom: Nos
+        conversion_factor: 1
+        base_rate: 100
+        warehouse: "Main Warehouse - DSKIT"
