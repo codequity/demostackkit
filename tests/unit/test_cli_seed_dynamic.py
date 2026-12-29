@@ -220,3 +220,33 @@ def test_inspect_backend_script_compiles_and_contains_read_only_analyzer() -> No
     compile(script, "<inspect-doctype-script>", "exec")
     assert "DocTypeAnalyzer" in script
     assert "frappe.destroy()" in script
+
+
+def test_generated_seed_script_uses_discovery_service_not_discovery_result():
+    script = command._build_script(
+        {
+            "site": "demo.local",
+            "doc_types": {"Customer": 1},
+            "dry_run": True,
+            "submit": False,
+            "seed": 2027,
+            "bench_path": "/home/frappe/frappe-bench",
+        }
+    )
+    compile(script, "<seed-script>", "exec")
+    assert "discovery_service = DocTypeDiscovery(provider)" in script
+    assert "discovery_service.resolver.prerequisites([doctype])" in script
+    assert "discovery.resolver.prerequisites()" not in script
+
+
+def test_inspect_script_reports_available_app_names_and_warning_counts():
+    from demostackkit.cli.commands.inspect_doctypes import _backend_script
+
+    script = _backend_script(
+        "demo.local", "/bench", "doctypes", app_name="erpnext"
+    )
+    compile(script, "<inspect-script>", "exec")
+    assert "all_results = analyzer.inspect_all()" in script
+    assert "item.metadata.app.casefold() == opts[\"app\"].casefold()" in script
+    assert '"available_apps": available_apps' in script
+    assert 'sum(item["warning_count"] for item in serialized)' in script
