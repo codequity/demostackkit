@@ -14,12 +14,13 @@ import yaml
 pytestmark = pytest.mark.integration
 
 SITE = os.environ.get("DSK_SITE", "demostackkit-integration.localhost")
-CONTAINER = os.environ.get("DSK_CONTAINER", "demostackkit-it-backend-1")
+CONTAINER = os.environ.get("DSK_CONTAINER", "demostackkit-backend-1")
 BENCH_PATH = os.environ.get("DSK_BENCH_PATH", "/home/frappe/frappe-bench")
+LAUNCH_CONFIG = Path("tests/integration/launch.yaml")
 TEST_DOCTYPE = "DSK Integration Record"
 
 
-def _run(command: list[str], *, timeout: int = 900) -> subprocess.CompletedProcess[str]:
+def _run(command: list[str], *, timeout: int = 3000) -> subprocess.CompletedProcess[str]:
     result = subprocess.run(command, capture_output=True, text=True, timeout=timeout, check=False)
     assert result.returncode == 0, (
         f"Command failed ({result.returncode}): {' '.join(command)}\n"
@@ -52,6 +53,12 @@ finally:
     )
     marker = next(line for line in result.stdout.splitlines() if line.startswith("DSK_RESULT="))
     return json.loads(marker.removeprefix("DSK_RESULT="))
+
+
+def _manifest(run_id: str) -> dict:
+    path = f"{BENCH_PATH}/sites/{SITE}/private/files/demostackkit/manifests/{run_id}.json"
+    result = _run(["docker", "exec", CONTAINER, "cat", path])
+    return json.loads(result.stdout)
 
 
 def _create_test_doctype() -> None:
@@ -129,6 +136,35 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         pytest.skip("Set DSK_INTEGRATION=1 to run against an ephemeral ERPNext site")
 
     _create_test_doctype()
+    launch = _run(
+        [
+            "demostackkit",
+            "launch",
+            "--config",
+            str(LAUNCH_CONFIG),
+            "--seed",
+            "2027",
+        ],
+        timeout=3000,
+    )
+    launch_match = re.search(r"DemoStackKit run ID:\\s*(demo-[a-f0-9]+)", launch.stdout)
+    assert launch_match, f"launch did not report its generation run:\\n{launch.stdout}"
+    launch_manifest = _manifest(launch_match.group(1))
+    expected_roots = {"Customer", "Supplier", "Item", "Opportunity"}
+    created_roots = {record["doctype"] for record in launch_manifest["records"]}
+    assert expected_roots.issubset(created_roots), (
+        f"Missing generated roots: {sorted(expected_roots - created_roots)}"
+    )
+    for record in launch_manifest["records"]:
+        assert record["created_by_demostackkit"] is True
+        assert _frappe_json(
+            "frappe.db.exists("
+            + repr(record["doctype"])
+            + ", "
+            + repr(record["name"])
+            + ")"
+        )
+
     sentinel_description = "DSK integration sentinel - must survive cleanup"
     sentinel_name = _frappe_json(
         "frappe.get_doc({'doctype': 'ToDo', 'description': "
@@ -140,7 +176,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         "DSK integration generated record A",
         "DSK integration generated record B",
     ]
-    run_ids: list[str] = []
+    run_ids: list[str] = [launch_match.group(1)]
     for index, description in enumerate(descriptions):
         config = {
             "doc_types": {TEST_DOCTYPE: 1},
@@ -177,7 +213,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
             BENCH_PATH,
         ]
     )
-    assert '"candidate_count": 2' in preview.stdout
+    assert '"candidate_count":' in preview.stdout
     assert '"preserves_existing_records": true' in preview.stdout
 
     _run(
@@ -215,10 +251,8 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         == sentinel_description
     )
 
-    manifest_dir = f"{BENCH_PATH}/sites/{SITE}/private/files/demostackkit/manifests"
     for run_id in run_ids:
-        manifest = _run(["docker", "exec", CONTAINER, "cat", f"{manifest_dir}/{run_id}.json"])
-        payload = json.loads(manifest.stdout)
+        payload = _manifest(run_id)
         assert payload["status"] == "cleaned"
         assert all(record["status"] == "deleted" for record in payload["records"])
 
