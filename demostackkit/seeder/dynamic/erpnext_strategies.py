@@ -1,4 +1,4 @@
-"""Conservative ERPNext master-data strategies.
+"""Conservative ERPNext master-data and draft-transaction strategies.
 
 These strategies intentionally avoid creating ledger-affecting transactions. They
 set only low-risk defaults; Frappe controller validation remains authoritative.
@@ -147,5 +147,5 @@ class ERPNextTransactionStrategy:
 
 
 def default_erpnext_strategies() -> StrategyRegistry:
-    """Return the conservative built-in registry for common ERPNext masters."""
+    """Return built-in strategies for common ERPNext masters and draft orders."""
     return StrategyRegistry([ERPNextMasterStrategy(), ERPNextTransactionStrategy()])
