@@ -204,7 +204,7 @@ try:
                 {{"doctype": edge.target, "field": edge.fieldname}}
                 for edge in prerequisite_edges
             ],
-            "inspection": analyzer.inspect(doctype).as_dict(),
+            "inspection": analyzer.inspect(doctype, include_reverse=False).as_dict(),
         }}
 
     if opts["dry_run"]:
