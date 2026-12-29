@@ -7,6 +7,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from demostackkit.seeder.dynamic.metadata import FieldInfo
+
 @dataclass
 class GenerationContext:
     rng: Any
