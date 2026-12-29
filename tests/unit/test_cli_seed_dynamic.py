@@ -276,8 +276,8 @@ def test_cleanup_command_is_registered_and_cleanup_script_is_safe():
 
     result = CliRunner().invoke(app, ["cleanup", "--help"])
     assert result.exit_code == 0, result.output
-    assert "--run-id" in result.output
-    assert "--execute" in result.output
+    assert "Specific DemoStackKit generation" in result.output
+    assert "Preview cleanup" in result.output
     script = _build_script(
         {
             "site": "demo.local",
