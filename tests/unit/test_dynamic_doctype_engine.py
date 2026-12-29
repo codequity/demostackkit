@@ -2027,6 +2027,58 @@ def test_manufacturing_strategy_rejects_incomplete_documents(doctype, values, me
 
 
 
+
+def test_manufacturing_strategy_all_validation_branches_and_defaults():
+    from demostackkit.seeder.dynamic.erpnext_strategies import ERPNextManufacturingStrategy
+
+    strategy = ERPNextManufacturingStrategy()
+    metadata = DocTypeInfo("BOM")
+    assert strategy.dependencies(metadata) == []
+    assert strategy.generate(metadata, {}, ctx()) == {}
+    with pytest.raises(ValueError, match="production Item"):
+        strategy.validate(metadata, {"items": []}, ctx())
+    with pytest.raises(ValueError, match="raw-material"):
+        strategy.validate(
+            metadata,
+            {
+                "item": "FG",
+                "company": "CO",
+                "currency": "INR",
+                "items": [{"item_code": "RM", "qty": 0}],
+            },
+            ctx(),
+        )
+    with pytest.raises(ValueError, match="positive production quantity"):
+        strategy.validate(
+            DocTypeInfo("Work Order"),
+            {"production_item": "FG", "bom_no": "BOM-1", "company": "CO", "qty": 0},
+            ctx(),
+        )
+    with pytest.raises(ValueError, match="inspection_type"):
+        strategy.validate(
+            DocTypeInfo("Quality Inspection"),
+            {
+                "reference_type": "Purchase Receipt",
+                "reference_name": "PR-1",
+                "item_code": "RM",
+                "sample_size": 1,
+            },
+            ctx(),
+        )
+    strategy.validate(
+        DocTypeInfo("Quality Inspection"),
+        {
+            "inspection_type": "Incoming",
+            "reference_type": "Purchase Receipt",
+            "reference_name": "PR-1",
+            "item_code": "RM",
+            "sample_size": 1,
+        },
+        ctx(),
+    )
+
+
+
 def test_execution_policy_can_submit_only_required_prerequisite_doctypes():
     provider = Provider(
         {
