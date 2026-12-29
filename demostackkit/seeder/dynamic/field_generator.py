@@ -16,7 +16,7 @@ class GenerationContext:
     industry: str = "general"
     scenario: str = "demo"
     company: str = ""
-    reference_date: date = date(2024, 1, 1)
+    reference_date: date = field(default_factory=date.today)
     link_resolver: Callable[[str, FieldInfo], Any] | None = None
     values: dict[str, Any] = field(default_factory=dict)
 
@@ -82,6 +82,12 @@ class FieldGeneratorRegistry:
             )
         if ft in {"Data", "Small Text", "Text", "Long Text", "Markdown Editor", "Code"}:
             fieldname = info.fieldname.lower()
+            if "email" in fieldname:
+                return GenerationResult(f"demo{rng.randint(1000, 9999)}@example.com")
+            if any(token in fieldname for token in ("phone", "mobile", "fax")):
+                return GenerationResult(f"+1555{rng.randint(1000000, 9999999)}")
+            if any(token in fieldname for token in ("website", "url", "webhook")):
+                return GenerationResult(f"https://example.com/{rng.randint(1000, 9999)}")
             if fieldname in {"customer_name", "supplier_name", "employee_name", "contact_name"}:
                 first_names = [
                     "Aarav",
