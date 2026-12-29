@@ -111,8 +111,8 @@ def test_generated_frappe_script_builds_and_compiles_with_summary() -> None:
     assert "Dependencies:" in script
     assert "Documents submitted:" in script
     assert "Overall result:" in script
-    assert 'frappe.local.site' in script
-    assert 'frappe.conf.db_name' in script
+    assert "frappe.local.site" in script
+    assert "frappe.conf.db_name" in script
     assert "Customer/document verification:" in script
 
 
@@ -190,7 +190,8 @@ def test_inspect_cli_registers_doctype_subcommands(monkeypatch: pytest.MonkeyPat
 
     monkeypatch.setattr(inspect_doctypes, "_run_backend", fake_run)
     result = CliRunner().invoke(
-        app, ["inspect", "doctype", "Customer", "--site", "demo.local"]
+        app,
+        ["inspect", "doctype", "Customer", "--site", "demo.local"],
     )
     assert result.exit_code == 0, result.output
     assert '"operation": "doctype"' in calls[0][1]
@@ -205,7 +206,8 @@ def test_inspect_doctypes_json_mode(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(inspect_doctypes, "_run_backend", fake_run)
     result = CliRunner().invoke(
-        app, ["inspect", "doctypes", "--site", "demo.local", "--app", "erpnext", "--json"]
+        app,
+        ["inspect", "doctypes", "--site", "demo.local", "--app", "erpnext", "--json"],
     )
     assert result.exit_code == 0, result.output
     assert '"count":1' in result.output
