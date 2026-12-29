@@ -41,6 +41,13 @@ Customer, Supplier, and Item masters. The Item strategy defaults to a non-stock
 item so it does not silently create stock ledger effects. Explicit caller
 overrides take precedence.
 
+By default, the executor refuses to generate submittable ERPNext documents in
+Accounts, Assets, Buying, Manufacturing, Selling, Stock, and Subcontracting
+unless a strategy is registered for that DocType. This prevents a random set of
+mandatory-looking values from being mistaken for a valid transaction. The guard
+can be disabled explicitly through `ExecutionPolicy`, but production seeding
+should normally keep it enabled.
+
 Sales, Purchase, Accounting, Inventory, Asset, and Manufacturing transactions
 must use a domain strategy that declares prerequisites, creates coherent child
 rows, and validates the business invariants before Frappe's own controller
