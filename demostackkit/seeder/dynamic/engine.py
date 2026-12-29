@@ -8,6 +8,8 @@ from typing import Any
 from demostackkit.seeder.dynamic.coverage import CoverageReport
 from demostackkit.seeder.dynamic.discovery import DiscoveryResult, DocTypeDiscovery
 from demostackkit.seeder.dynamic.executor import DynamicDocumentExecutor, ExecutionRecord
+from demostackkit.seeder.dynamic.dependency import Dependency
+from demostackkit.seeder.dynamic.strategies import StrategyRegistry
 from demostackkit.seeder.dynamic.field_generator import GenerationContext
 from demostackkit.seeder.dynamic.metadata import DocTypeInfo, MetadataProvider
 
@@ -42,6 +44,22 @@ class DynamicDemoDataEngine:
         # The discovery graph is intentionally comprehensive for inspection.
         # Only mandatory, static Link prerequisites are executable dependencies.
         execution_edges = self.discovery.resolver.prerequisites(roots)
+        if isinstance(self.executor.strategies, StrategyRegistry):
+            known = set(self.provider.list_doctypes())
+            for info in discovery.doctypes:
+                for target in self.executor.strategies.dependencies(info.name, info):
+                    if target not in known:
+                        raise ValueError(
+                            f"Strategy for {info.name} declares missing dependency {target!r}"
+                        )
+                    target_info = self.provider.get_doctype(target)
+                    if target_info.istable or target_info.issingle or target_info.is_virtual:
+                        raise ValueError(
+                            f"Strategy dependency {target!r} is not a standalone DocType"
+                        )
+                    execution_edges.append(
+                        Dependency(info.name, target, "__strategy__", "strategy", True)
+                    )
         execution_plan = self.discovery.planner.build(roots, execution_edges)
         for group in execution_plan.ordered_groups:
             for doctype in group:
