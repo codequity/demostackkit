@@ -56,8 +56,6 @@ x-erpnext-volumes: &erpnext-volumes
   # service has no TLS certificates. Load skip-ssl system-wide so it applies
   # regardless of which Unix user runs bench/mysql inside the Frappe container.
   - ./frappe-my.cnf:/etc/mysql/conf.d/zz-demostackkit-client.cnf:ro
-  - ./frappe-my.cnf:/home/frappe/.my.cnf:ro
-  - ./frappe-my.cnf:/root/.my.cnf:ro
 
 x-erpnext-depends: &erpnext-depends
   depends_on:
