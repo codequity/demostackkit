@@ -24,7 +24,11 @@ def load_launch_config(path: Path) -> dict[str, Any]:
     site = raw.get("site")
     company = raw.get("company")
     doc_types = raw.get("doc_types")
-    if not isinstance(site, dict) or not isinstance(site.get("name"), str) or not site["name"].strip():
+    if (
+        not isinstance(site, dict)
+        or not isinstance(site.get("name"), str)
+        or not site["name"].strip()
+    ):
         raise typer.BadParameter("Config requires site.name")
     if not isinstance(company, dict) or not isinstance(company.get("name"), str):
         raise typer.BadParameter("Config requires company.name")
@@ -177,7 +181,5 @@ def _wait_for_backend(runner: Any, timeout_seconds: int) -> None:
             return
         except DockerError:
             time.sleep(5)
-    console.print(
-        f"[red]ERPNext backend did not become healthy within {timeout_seconds}s.[/red]"
-    )
+    console.print(f"[red]ERPNext backend did not become healthy within {timeout_seconds}s.[/red]")
     raise typer.Exit(1)
