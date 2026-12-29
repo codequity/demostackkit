@@ -53,7 +53,9 @@ def test_create_site_uses_benchclient_and_checks_database_tls(tmp_path: Path) ->
     from demostackkit.erpnext.bench import BenchClient
 
     (tmp_path / "infra").mkdir()
-    (tmp_path / "infra" / ".env").write_text("DB_ROOT_PASSWORD=erpnext\nSITE_ADMIN_PASSWORD=admin\n", encoding="utf-8")
+    (tmp_path / "infra" / ".env").write_text(
+        "DB_ROOT_PASSWORD=erpnext\nSITE_ADMIN_PASSWORD=admin\n", encoding="utf-8"
+    )
     config = SiteBootstrapConfig(
         company=CompanyConfig(name="Test Co", abbr="TC"),
         site=SiteConfig(name="test.localhost"),
@@ -115,6 +117,8 @@ def test_partial_site_is_dropped_only_after_tls_preflight(tmp_path: Path) -> Non
         created = _create_site_if_needed(config, tmp_path)
 
     assert created is True
-    assert bench.method_calls.index(call.verify_database_client_tls()) < bench.method_calls.index(call.drop_site("erpnext"))
+    assert bench.method_calls.index(call.verify_database_client_tls()) < bench.method_calls.index(
+        call.drop_site("erpnext")
+    )
     bench.drop_site.assert_called_once_with("erpnext")
     bench.new_site.assert_called_once()
