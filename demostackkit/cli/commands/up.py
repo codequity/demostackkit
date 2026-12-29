@@ -386,6 +386,7 @@ def _create_site_if_needed(config: object, repo_root: Path) -> bool:
     bench.run_shell(wizard_command, timeout=600)
     return True
 
+
 def _current_fiscal_year(fiscal_year_start: str) -> tuple[str, str, str]:
     """(year_label, start, end) ISO strings for the fiscal year containing today."""
     from datetime import date
