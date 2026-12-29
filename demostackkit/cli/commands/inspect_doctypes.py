@@ -164,6 +164,8 @@ def inspect_doctypes(
     payload = json.loads(output)
     console.print(f"[bold cyan]Installed DocTypes[/bold cyan] site={site}")
     console.print(f"Count: {payload['count']} | Metadata warnings: {payload['warning_count']}")
+    if payload.get("app_filter_warning"):
+        console.print(f"[yellow]{payload['app_filter_warning']}[/yellow]")
     for item in payload["doctypes"]:
         warnings = item["warning_count"]
         suffix = f" [yellow]({warnings} warnings)[/yellow]" if warnings else ""
