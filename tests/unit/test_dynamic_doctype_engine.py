@@ -1343,3 +1343,64 @@ def test_strategy_registry_merges_generated_values_and_runs_validation():
     assert events == ["yes"]
     assert registry.dependencies("Thing", metadata) == []
     assert registry.resolve("Missing", DocTypeInfo("Missing")) is None
+
+
+def test_link_filter_parser_accepts_static_frappe_conditions():
+    info = FieldInfo(
+        "item_group",
+        "Link",
+        options="Item Group",
+        link_filters='[["Item Group", "is_group", "=", 0]]',
+    )
+    assert DynamicDocumentExecutor._static_link_filters(info) == ({"is_group": 0}, True)
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "not-json",
+        "[]",
+        '[["Other", "disabled", "=", 0]]',
+        '[["Item Group", "disabled", "!=", 0]]',
+        '[["Item Group", "company", "=", "doc.company"]]',
+        '[["Item Group", "disabled"]]',
+    ],
+)
+def test_link_filter_parser_rejects_dynamic_or_unsafe_conditions(raw):
+    info = FieldInfo("item_group", "Link", options="Item Group", link_filters=raw)
+    assert DynamicDocumentExecutor._static_link_filters(info) == ({}, False)
+
+
+def test_dynamic_link_uses_overridden_controller_even_when_controller_field_is_later():
+    provider = Provider(
+        {
+            "Note": DocTypeInfo(
+                "Note",
+                fields=(
+                    FieldInfo("reference_name", "Dynamic Link", options="reference_type", required=True),
+                    FieldInfo("reference_type", "Select", options="Customer\\nSupplier"),
+                ),
+            )
+        }
+    )
+    gateway = Gateway()
+    gateway.available["Customer"] = ["CUST-OVERRIDE"]
+    record = DynamicDocumentExecutor(provider, gateway).create(
+        "Note", ctx(), {"reference_type": "Customer"}
+    )
+    assert record.values["reference_name"] == "CUST-OVERRIDE"
+
+
+def test_data_field_generator_honors_frappe_validation_options_and_length():
+    from demostackkit.seeder.dynamic.field_generator import FieldGeneratorRegistry
+
+    generator = FieldGeneratorRegistry()
+    context = ctx()
+    email = generator.generate(FieldInfo("contact", "Data", options="Email"), context)
+    phone = generator.generate(FieldInfo("contact", "Data", options="Phone"), context)
+    url = generator.generate(FieldInfo("website", "Data", options="URL"), context)
+    short = generator.generate(FieldInfo("description", "Data", length=8), context)
+    assert email.value.endswith("@example.com")
+    assert phone.value.startswith("+1555")
+    assert url.value.startswith("https://")
+    assert len(short.value) == 8
