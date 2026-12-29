@@ -37,13 +37,34 @@ def load_doctype_config(path: Path) -> dict[str, int]:
 
 
 def seed_dynamic(
-    config: Annotated[Path, typer.Option("--config", "-c", exists=True, dir_okay=False, readable=True, help="YAML config containing doc_types and record counts")],
+    config: Annotated[
+        Path,
+        typer.Option(
+            "--config",
+            "-c",
+            exists=True,
+            dir_okay=False,
+            readable=True,
+            help="YAML config containing doc_types and record counts",
+        ),
+    ],
     site: Annotated[str, typer.Option("--site", help="Frappe site name")],
-    dry_run: Annotated[bool, typer.Option("--dry-run", help="Discover dependencies without creating documents")] = False,
-    submit: Annotated[bool, typer.Option("--submit", help="Submit submittable documents; may post stock/accounting ledgers")] = False,
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Discover dependencies without creating documents")
+    ] = False,
+    submit: Annotated[
+        bool,
+        typer.Option(
+            "--submit", help="Submit submittable documents; may post stock/accounting ledgers"
+        ),
+    ] = False,
     seed: Annotated[int, typer.Option("--seed", help="Deterministic random seed")] = 2027,
-    container: Annotated[str, typer.Option("--container", help="Backend Docker container")] = "demostackkit-backend-1",
-    bench_path: Annotated[str, typer.Option("--bench-path", help="Bench path inside container")] = "/home/frappe/frappe-bench",
+    container: Annotated[
+        str, typer.Option("--container", help="Backend Docker container")
+    ] = "demostackkit-backend-1",
+    bench_path: Annotated[
+        str, typer.Option("--bench-path", help="Bench path inside container")
+    ] = "/home/frappe/frappe-bench",
 ) -> None:
     """Create configured DocType counts and recursively create their dependencies."""
     if not site.strip():
@@ -69,19 +90,32 @@ def seed_dynamic(
     try:
         prep = subprocess.run(
             ["docker", "exec", container, "mkdir", "-p", stage_dir],
-            capture_output=True, text=True, check=False, timeout=30,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=30,
         )
         if prep.returncode:
             raise RuntimeError(prep.stderr or "could not prepare backend staging directory")
         copied = subprocess.run(
             ["docker", "cp", str(package_dir), f"{container}:{stage_dir}/"],
-            capture_output=True, text=True, check=False, timeout=120,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=120,
         )
         if copied.returncode:
             raise RuntimeError(copied.stderr or "could not copy DemostackKit package into backend")
         command = [
-            "docker", "exec", "-i", "-e", f"PYTHONPATH={stage_dir}", container,
-            f"{bench_path}/env/bin/python", "-c", _build_script(options),
+            "docker",
+            "exec",
+            "-i",
+            "-e",
+            f"PYTHONPATH={stage_dir}",
+            container,
+            f"{bench_path}/env/bin/python",
+            "-c",
+            _build_script(options),
         ]
         result = subprocess.run(command, capture_output=True, text=True, check=False, timeout=1800)
     except (OSError, subprocess.TimeoutExpired, RuntimeError) as exc:
