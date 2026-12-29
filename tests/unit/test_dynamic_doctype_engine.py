@@ -1619,6 +1619,16 @@ def test_builtin_sales_and_purchase_order_strategies_generate_and_validate():
     assert generated_purchase["schedule_date"] is not None
 
 
+
+def test_transaction_strategy_skips_missing_date_fields():
+    from demostackkit.seeder.dynamic.erpnext_strategies import ERPNextTransactionStrategy
+
+    strategy = ERPNextTransactionStrategy()
+    assert strategy.generate(DocTypeInfo("Sales Order"), {}, ctx()) == {}
+    assert strategy.generate(DocTypeInfo("Purchase Order"), {}, ctx()) == {}
+
+
+
 def test_transaction_strategy_preserves_explicit_dates_and_existing_values():
     from demostackkit.seeder.dynamic.erpnext_strategies import ERPNextTransactionStrategy
 
