@@ -23,6 +23,18 @@ class FieldDiagnostic:
     target: str = ""
     status: str = "ok"
     message: str = ""
+    label: str = ""
+    options: str = ""
+    default: Any = None
+    read_only: bool = False
+    hidden: bool = False
+    depends_on: str = ""
+    mandatory_depends_on: str = ""
+    link_filters: str = ""
+    length: int | None = None
+    precision: int | None = None
+    set_only_once: bool = False
+    ignore_user_permissions: bool = False
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -163,6 +175,18 @@ class DocTypeAnalyzer:
                     target,
                     status,
                     message,
+                    field.label,
+                    field.options,
+                    field.default,
+                    field.read_only,
+                    field.hidden,
+                    field.depends_on,
+                    field.mandatory_depends_on,
+                    field.link_filters,
+                    field.length,
+                    field.precision,
+                    field.set_only_once,
+                    field.ignore_user_permissions,
                 )
             )
         direct = tuple(self.dependencies.direct(doctype))
