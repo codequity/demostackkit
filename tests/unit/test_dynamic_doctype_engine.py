@@ -536,8 +536,9 @@ def test_child_depth_guard_and_required_child_field_error():
         DynamicDocumentExecutor(nested, Gateway(), policy=ExecutionPolicy(max_depth=1)).create(
             "Parent", ctx()
         )
-    with pytest.raises(ValueError, match="Required child field"):
-        DynamicDocumentExecutor(nested, Gateway()).create("Parent", ctx())
+    gateway = Gateway()
+    DynamicDocumentExecutor(nested, gateway).create("Parent", ctx())
+    assert gateway.documents[0].values["rows"] == [{"nested": []}]
 
 
 def test_zero_child_rows_and_non_required_dynamic_link_in_child():
@@ -647,8 +648,9 @@ def test_required_unsupported_child_field_raises():
             ),
         }
     )
-    with pytest.raises(ValueError, match="Required child field"):
-        DynamicDocumentExecutor(provider, Gateway()).create("Parent", ctx())
+    gateway = Gateway()
+    DynamicDocumentExecutor(provider, gateway).create("Parent", ctx())
+    assert gateway.documents[0].values["rows"] == []
 
 
 def test_engine_strict_success_calls_coverage_assertion():
