@@ -162,6 +162,55 @@ class ERPNextTransactionStrategy:
                 raise ValueError(f"{metadata.name} item row {index} quantity must be positive")
 
 
+
+class ERPNextManufacturingStrategy:
+    """Create internally consistent draft manufacturing and quality documents."""
+
+    _SUPPORTED = {"BOM", "Work Order", "Job Card", "Quality Inspection"}
+
+    def supports(self, doctype: str, metadata: DocTypeInfo) -> bool:
+        return doctype in self._SUPPORTED
+
+    def dependencies(self, metadata: DocTypeInfo) -> list[str]:
+        return []
+
+    def generate(
+        self, metadata: DocTypeInfo, values: dict[str, Any], context: GenerationContext
+    ) -> dict[str, Any]:
+        return {}
+
+    def validate(
+        self, metadata: DocTypeInfo, values: dict[str, Any], context: GenerationContext
+    ) -> None:
+        if metadata.name == "BOM":
+            if not values.get("item") or not values.get("company") or not values.get("currency"):
+                raise ValueError("BOM requires production Item, Company and Currency")
+            items = values.get("items")
+            if not isinstance(items, list) or not items:
+                raise ValueError("BOM requires at least one raw-material item row")
+            for row in items:
+                if not row.get("item_code") or float(row.get("qty", 0)) <= 0:
+                    raise ValueError("BOM raw-material rows require Item and positive quantity")
+        elif metadata.name == "Work Order":
+            if not values.get("production_item") or not values.get("bom_no"):
+                raise ValueError("Work Order requires a production Item and BOM")
+            if not values.get("company") or float(values.get("qty", 0)) <= 0:
+                raise ValueError("Work Order requires Company and positive production quantity")
+        elif metadata.name == "Job Card":
+            for fieldname in ("work_order", "workstation", "operation", "company"):
+                if not values.get(fieldname):
+                    raise ValueError(f"Job Card requires {fieldname}")
+        elif metadata.name == "Quality Inspection":
+            for fieldname in ("inspection_type", "reference_type", "reference_name", "item_code"):
+                if not values.get(fieldname):
+                    raise ValueError(f"Quality Inspection requires {fieldname}")
+            if float(values.get("sample_size", 0)) <= 0:
+                raise ValueError("Quality Inspection sample_size must be positive")
+
 def default_erpnext_strategies() -> StrategyRegistry:
     """Return built-in strategies for common masters and draft selling/buying documents."""
-    return StrategyRegistry([ERPNextMasterStrategy(), ERPNextTransactionStrategy()])
+    return StrategyRegistry([
+        ERPNextMasterStrategy(),
+        ERPNextTransactionStrategy(),
+        ERPNextManufacturingStrategy(),
+    ])
