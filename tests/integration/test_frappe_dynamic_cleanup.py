@@ -169,6 +169,12 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         "Project",
         "Manufacturer",
         "Mode of Payment",
+        "Operation",
+        "Workstation",
+        "BOM",
+        "Work Order",
+        "Job Card",
+        "Quality Inspection",
     }
     created_roots = {record["doctype"] for record in launch_manifest["records"]}
     root_names = {
