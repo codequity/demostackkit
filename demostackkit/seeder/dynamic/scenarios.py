@@ -80,11 +80,10 @@ FOOD_MANUFACTURING = ScenarioDefinition(
         "BOM": {
             "item": "FOOD-ITEM-0001",
             "quantity": 100,
-            "company": "Aahar Foods Manufacturing Private Limited",
             "currency": "INR",
             "conversion_rate": 1,
             "is_active": 1,
-            "is_default": 1,
+            "is_default": 0,
             "items": [
                 {
                     "item_code": "FOOD-ITEM-0002",
@@ -112,6 +111,7 @@ FOOD_MANUFACTURING = ScenarioDefinition(
             "reference_type": "Purchase Receipt",
             "item_code": "FOOD-ITEM-0001",
             "sample_size": 5,
+            "inspected_by": "Administrator",
             "status": "Accepted",
         },
         "Opportunity": {"opportunity_from": "Customer"},
@@ -140,6 +140,7 @@ FOOD_MANUFACTURING = ScenarioDefinition(
                     "qty": 10,
                     "uom": "Nos",
                     "conversion_factor": 1,
+                    "warehouse": "Food Plant Warehouse {{last_index:03d}} - {{company_abbr}}",
                     "warehouse": "Food Plant Warehouse {{last_index:03d}} - {{company_abbr}}",
                 }
             ],
