@@ -36,9 +36,7 @@ def test_load_launch_config_applies_generic_defaults(tmp_path: Path) -> None:
         "site:\n  name: demo.localhost\ncompany:\n  name: Demo\n  abbr: D\ndoc_types: {}\n",
     ],
 )
-def test_load_launch_config_rejects_incomplete_or_invalid_config(
-    tmp_path: Path, body: str
-) -> None:
+def test_load_launch_config_rejects_incomplete_or_invalid_config(tmp_path: Path, body: str) -> None:
     path = tmp_path / "bad.yaml"
     path.write_text(body, encoding="utf-8")
     with pytest.raises(Exception):
