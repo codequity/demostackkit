@@ -38,6 +38,10 @@ class FrappeDocumentGateway:
 
     def save(self, document: Any) -> Any:
         document.insert(ignore_permissions=True)
+        # This executor runs in a standalone bench Python process, not a
+        # Frappe request. There is no request lifecycle to commit successful
+        # inserts before frappe.destroy() closes the connection.
+        self.frappe.db.commit()
         return document
 
     def submit(self, document: Any) -> Any:
