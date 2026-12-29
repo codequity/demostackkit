@@ -1098,3 +1098,184 @@ def test_prerequisite_traversal_deduplicates_shared_dependencies():
     )
     edges = DependencyResolver(provider).prerequisites(["Root"])
     assert sum(edge.target == "Shared" for edge in edges) == 2
+
+
+def test_doctype_analyzer_reports_relationships_and_metadata_blockers():
+    from demostackkit.seeder.dynamic.analyzer import DocTypeAnalyzer
+
+    provider = Provider(
+        {
+            "Root": DocTypeInfo(
+                "Root",
+                module="Selling",
+                app="erpnext",
+                fields=(
+                    FieldInfo("bad_link", "Link"),
+                    FieldInfo("missing_link", "Link", options="Missing"),
+                    FieldInfo("child_link", "Link", options="Child"),
+                    FieldInfo("dynamic_missing", "Dynamic Link", options="not_here"),
+                    FieldInfo("dynamic_bad", "Dynamic Link", options="plain"),
+                    FieldInfo("plain", "Data"),
+                    FieldInfo("missing_table", "Table", options="Missing Child"),
+                    FieldInfo("wrong_table", "Table", options="Normal"),
+                    FieldInfo("valid_rows", "Table", options="Child"),
+                    FieldInfo("empty_select", "Select", required=True),
+                    FieldInfo("conditional", "Data", mandatory_depends_on="eval:doc.flag"),
+                    FieldInfo("valid_link", "Link", options="Customer", required=True),
+                    FieldInfo("reference_type", "Link", options="DocType"),
+                    FieldInfo("reference_name", "Dynamic Link", options="reference_type"),
+                ),
+            ),
+            "Child": DocTypeInfo("Child", istable=True, app="frappe"),
+            "Normal": DocTypeInfo("Normal"),
+            "Customer": DocTypeInfo("Customer"),
+            "Address": DocTypeInfo(
+                "Address", fields=(FieldInfo("links", "Table", options="Dynamic Link"),)
+            ),
+            "Dynamic Link": DocTypeInfo(
+                "Dynamic Link",
+                istable=True,
+                fields=(
+                    FieldInfo("link_doctype", "Link", options="DocType"),
+                    FieldInfo("link_name", "Dynamic Link", options="link_doctype"),
+                ),
+            ),
+            "DocType": DocTypeInfo("DocType", istable=True),
+        }
+    )
+    result = DocTypeAnalyzer(provider).inspect("Root")
+    by_name = {field.fieldname: field for field in result.fields}
+    assert by_name["bad_link"].status == "invalid"
+    assert by_name["missing_link"].status == "missing_target"
+    assert by_name["child_link"].status == "non_standalone_target"
+    assert by_name["dynamic_missing"].status == "invalid_controller"
+    assert by_name["dynamic_bad"].status == "invalid_controller"
+    assert by_name["missing_table"].status == "missing_child"
+    assert by_name["wrong_table"].status == "not_child"
+    assert by_name["empty_select"].status == "required_select_without_options"
+    assert by_name["conditional"].conditional
+    assert by_name["valid_link"].status == "ok"
+    assert by_name["reference_name"].status == "ok"
+    assert result.category.value == "unknown"
+    assert result.reverse_associations[0].source == "Address"
+    assert result.as_dict()["warning_count"] == len(result.warnings)
+
+
+def test_doctype_analyzer_can_skip_reverse_scan_and_filter_installed_apps():
+    from demostackkit.seeder.dynamic.analyzer import DocTypeAnalyzer
+
+    provider = Provider(
+        {
+            "Customer": DocTypeInfo("Customer", app="erpnext"),
+            "Custom Doc": DocTypeInfo("Custom Doc", app="my_app"),
+        }
+    )
+    analyzer = DocTypeAnalyzer(provider)
+    assert analyzer.inspect("Customer", include_reverse=False).reverse_associations == ()
+    assert [item.metadata.name for item in analyzer.inspect_all(app="my_app")] == ["Custom Doc"]
+    assert len(analyzer.inspect_all()) == 2
+
+
+def test_strategy_dependencies_are_included_in_engine_execution_plan():
+    from demostackkit.seeder.dynamic.strategies import StrategyRegistry
+
+    class RootStrategy:
+        def supports(self, doctype, metadata):
+            return doctype == "Root"
+
+        def dependencies(self, metadata):
+            return ["Master"]
+
+        def generate(self, metadata, values, context):
+            return {"master_ref": "MASTER-1"}
+
+        def validate(self, metadata, values, context):
+            assert values["master_ref"] == "MASTER-1"
+
+    provider = Provider({"Root": DocTypeInfo("Root"), "Master": DocTypeInfo("Master")})
+    gateway = Gateway()
+    registry = StrategyRegistry([RootStrategy()])
+    executor = DynamicDocumentExecutor(provider, gateway, strategies=registry)
+    result = DynamicDemoDataEngine(provider, executor).run(["Root"], ctx(), strict_coverage=False)
+    assert [doc.doctype for doc in gateway.documents] == ["Master", "Root"]
+    assert result.records[-1].doctype == "Root"
+
+
+def test_strategy_missing_dependency_fails_before_document_creation():
+    from demostackkit.seeder.dynamic.strategies import StrategyRegistry
+
+    class BrokenStrategy:
+        def supports(self, doctype, metadata):
+            return doctype == "Root"
+
+        def dependencies(self, metadata):
+            return ["Not Installed"]
+
+        def generate(self, metadata, values, context):
+            return values
+
+        def validate(self, metadata, values, context):
+            return None
+
+    provider = Provider({"Root": DocTypeInfo("Root")})
+    gateway = Gateway()
+    engine = DynamicDemoDataEngine(
+        provider, DynamicDocumentExecutor(provider, gateway, strategies=StrategyRegistry([BrokenStrategy()]))
+    )
+    with pytest.raises(ValueError, match="missing dependency"):
+        engine.run(["Root"], ctx(), strict_coverage=False)
+    assert gateway.documents == []
+
+
+def test_executor_does_not_leak_dynamic_link_controller_between_documents():
+    provider = Provider(
+        {
+            "Note": DocTypeInfo(
+                "Note",
+                fields=(
+                    FieldInfo("reference_type", "Select", options="Customer\\nSupplier"),
+                    FieldInfo("reference_name", "Dynamic Link", options="reference_type", required=True),
+                ),
+            )
+        }
+    )
+    gateway = Gateway()
+    gateway.available["Customer"] = ["CUST-1"]
+    executor = DynamicDocumentExecutor(provider, gateway)
+    context = ctx()
+    executor.create("Note", context, {"reference_type": "Customer"})
+    with pytest.raises(ValueError, match="needs controller"):
+        executor.create("Note", context)
+
+
+def test_frappe_metadata_provider_captures_link_filters_and_permission_flags():
+    from demostackkit.seeder.dynamic.metadata import FrappeMetadataProvider
+
+    class Meta:
+        module = "Selling"
+        app = "erpnext"
+        fields = [
+            type(
+                "Field",
+                (),
+                {
+                    "fieldname": "customer",
+                    "fieldtype": "Link",
+                    "options": "Customer",
+                    "link_filters": '[["Customer", "disabled", "=", 0]]',
+                    "ignore_user_permissions": 1,
+                },
+            )()
+        ]
+
+    class Frappe:
+        def get_all(self, doctype, pluck):
+            return ["Example"]
+
+        def get_meta(self, doctype):
+            return Meta()
+
+    info = FrappeMetadataProvider(Frappe()).get_doctype("Example")
+    assert info.app == "erpnext"
+    assert info.fields[0].link_filters.startswith("[[")
+    assert info.fields[0].ignore_user_permissions
