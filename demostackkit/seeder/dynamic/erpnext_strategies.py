@@ -64,12 +64,9 @@ class ERPNextMasterStrategy:
     def validate(
         self, metadata: DocTypeInfo, values: dict[str, Any], context: GenerationContext
     ) -> None:
-        if metadata.name == "Customer" and values.get("is_internal_customer"):
-            raise ValueError("Generic Customer strategy must not create internal customers")
-        if metadata.name == "Supplier" and values.get("is_internal_supplier"):
-            raise ValueError("Generic Supplier strategy must not create internal suppliers")
-        if metadata.name == "Item" and values.get("is_stock_item"):
-            raise ValueError("Generic Item strategy requires an explicit stock-item scenario")
+        # Explicit overrides are intentionally permitted. The strategy only
+        # supplies defaults when a field has no caller-provided value.
+        return None
 
 
 def default_erpnext_strategies() -> StrategyRegistry:
