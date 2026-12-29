@@ -1,8 +1,9 @@
 """Dependency graph planning with strongly connected component grouping."""
 from __future__ import annotations
-from dataclasses import dataclass
-from demostackkit.seeder.dynamic.dependency import Dependency
 
+from dataclasses import dataclass
+
+from demostackkit.seeder.dynamic.dependency import Dependency
 @dataclass(frozen=True)
 class DependencyPlan:
     ordered_groups: tuple[tuple[str, ...], ...]
