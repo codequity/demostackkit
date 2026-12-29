@@ -61,7 +61,8 @@ FOOD_MANUFACTURING = ScenarioDefinition(
             "item_name": "Food Manufacturing Item {{index:04d}}",
             "item_group": "Products",
             "stock_uom": "Nos",
-            "is_stock_item": 0,
+            "is_stock_item": 1,
+            "default_warehouse": "Food Plant Warehouse {{last_index:03d}} - {{company_abbr}}",
             "is_fixed_asset": 0,
             "has_variants": 0,
             "is_sales_item": 1,
@@ -80,6 +81,7 @@ FOOD_MANUFACTURING = ScenarioDefinition(
                     "qty": 5,
                     "uom": "Nos",
                     "conversion_factor": 1,
+                    "warehouse": "Food Plant Warehouse {{last_index:03d}} - {{company_abbr}}",
                 }
             ],
         },
