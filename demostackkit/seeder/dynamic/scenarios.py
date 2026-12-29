@@ -162,7 +162,6 @@ FOOD_MANUFACTURING = ScenarioDefinition(
                     "uom": "Nos",
                     "conversion_factor": 1,
                     "warehouse": "Food Plant Warehouse {{last_index:03d}} - {{company_abbr}}",
-                    "warehouse": "Food Plant Warehouse {{last_index:03d}} - {{company_abbr}}",
                 }
             ],
         },
