@@ -1,16 +1,11 @@
-"""Unit tests for site readiness check and extra_apps version resolution in `up.py`."""
+"""Unit tests for site readiness and industry-neutral bootstrap in up.py."""
 
 from __future__ import annotations
 
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-from demostackkit.cli.commands.up import (
-    _create_site_if_needed,
-    _fetch_extra_apps,
-    _resolve_extra_app_entry,
-)
+from demostackkit.cli.commands.up import _create_site_if_needed, _fetch_extra_apps, _resolve_extra_app_entry
 from demostackkit.core.config import AppEntry
 
 
@@ -49,27 +44,73 @@ def test_fetch_extra_apps_refetches_on_branch_mismatch() -> None:
     assert called_entry.branch == "version-16"
 
 
-def test_create_site_if_needed_does_not_treat_not_ready_as_ready(tmp_path: Path) -> None:
-    from demostackkit.core.config import CompanyConfig, IndustryConfig, SiteConfig
+def test_create_site_uses_benchclient_and_checks_database_tls(tmp_path: Path) -> None:
+    from demostackkit.core.config import CompanyConfig, SiteBootstrapConfig, SiteConfig
+    from demostackkit.erpnext.bench import BenchClient
 
     (tmp_path / "infra").mkdir()
     (tmp_path / "infra" / ".env").write_text("DB_ROOT_PASSWORD=erpnext\n", encoding="utf-8")
-
-    config = IndustryConfig(
-        name="Test",
-        slug="test",
+    config = SiteBootstrapConfig(
         company=CompanyConfig(name="Test Co", abbr="TC"),
         site=SiteConfig(name="test.localhost"),
     )
+    bench = MagicMock(spec=BenchClient)
+    bench.site_config_exists.return_value = False
 
-    not_ready = SimpleNamespace(returncode=0, stdout="not_ready\n", stderr="")
-    no_site_cfg = SimpleNamespace(returncode=1, stdout="", stderr="")
-    new_site_fail = SimpleNamespace(returncode=1, stdout="", stderr="boom")
+    with patch("demostackkit.erpnext.bench.BenchClient", return_value=bench):
+        created = _create_site_if_needed(config, tmp_path)
 
-    with patch("subprocess.run", side_effect=[not_ready, no_site_cfg, new_site_fail]):
-        try:
-            _create_site_if_needed(config, tmp_path)
-        except RuntimeError as exc:
-            assert "bench new-site failed" in str(exc)
-        else:
-            raise AssertionError("Expected _create_site_if_needed to attempt site creation")
+    assert created is True
+    bench.verify_database_client_tls.assert_called_once()
+    bench.new_site.assert_called_once_with(
+        admin_password="admin",
+        db_root_password="erpnext",
+        install_apps=["erpnext"],
+    )
+    bench.run_shell.assert_called_once()
+    assert "setup_complete" in bench.run_shell.call_args.args[0]
+
+
+def test_existing_site_skips_creation_when_setup_is_complete(tmp_path: Path) -> None:
+    from demostackkit.core.config import CompanyConfig, SiteBootstrapConfig, SiteConfig
+    from demostackkit.erpnext.bench import BenchClient
+
+    (tmp_path / "infra").mkdir()
+    (tmp_path / "infra" / ".env").write_text("", encoding="utf-8")
+    config = SiteBootstrapConfig(
+        company=CompanyConfig(name="Test Co", abbr="TC"),
+        site=SiteConfig(name="test.localhost"),
+    )
+    bench = MagicMock(spec=BenchClient)
+    bench.site_config_exists.return_value = True
+    bench.execute.return_value = "All Item Groups"
+
+    with patch("demostackkit.erpnext.bench.BenchClient", return_value=bench):
+        created = _create_site_if_needed(config, tmp_path)
+
+    assert created is False
+    bench.verify_database_client_tls.assert_not_called()
+    bench.new_site.assert_not_called()
+
+
+def test_partial_site_is_dropped_only_after_tls_preflight(tmp_path: Path) -> None:
+    from demostackkit.core.config import CompanyConfig, SiteBootstrapConfig, SiteConfig
+    from demostackkit.erpnext.bench import BenchClient
+
+    (tmp_path / "infra").mkdir()
+    (tmp_path / "infra" / ".env").write_text("", encoding="utf-8")
+    config = SiteBootstrapConfig(
+        company=CompanyConfig(name="Test Co", abbr="TC"),
+        site=SiteConfig(name="test.localhost"),
+    )
+    bench = MagicMock(spec=BenchClient)
+    bench.site_config_exists.return_value = True
+    bench.execute.return_value = None
+
+    with patch("demostackkit.erpnext.bench.BenchClient", return_value=bench):
+        created = _create_site_if_needed(config, tmp_path)
+
+    assert created is True
+    assert bench.method_calls.index(bench.verify_database_client_tls.call_args) < len(bench.method_calls)
+    bench.drop_site.assert_called_once_with("erpnext")
+    bench.new_site.assert_called_once()
