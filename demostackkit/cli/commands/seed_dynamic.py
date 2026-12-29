@@ -196,10 +196,6 @@ try:
         plans[doctype] = {{
             "groups": discovery.plan.ordered_groups,
             "dependencies": [info.name for info in discovery.doctypes if info.name != doctype],
-            "reverse_dynamic_link_dependents": [
-                {{"doctype": edge.source, "table_field": edge.fieldname}}
-                for edge in reverse
-            ],
         }}
 
     if opts["dry_run"]:
