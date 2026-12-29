@@ -1,8 +1,9 @@
 """Recursive dependency discovery from Frappe DocType metadata."""
 from __future__ import annotations
-from dataclasses import dataclass
-from demostackkit.seeder.dynamic.metadata import MetadataProvider
 
+from dataclasses import dataclass
+
+from demostackkit.seeder.dynamic.metadata import MetadataProvider
 @dataclass(frozen=True)
 class Dependency:
     source: str
