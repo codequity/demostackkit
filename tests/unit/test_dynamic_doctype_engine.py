@@ -2053,3 +2053,31 @@ def test_executor_disables_unsafe_company_address_metadata_default():
     )
     assert gateway.documents[0].values["is_your_company_address"] == 0
     assert gateway.documents[0].values["links"] == []
+
+
+def test_inserted_draft_is_recorded_before_submission_failure_for_cleanup():
+    class FailingSubmitGateway(Gateway):
+        def submit(self, document):
+            raise RuntimeError("controller submission failed")
+
+    provider = Provider(
+        {
+            "Sales Invoice": DocTypeInfo(
+                "Sales Invoice",
+                module="Accounts",
+                is_submittable=True,
+                fields=(FieldInfo("customer", "Data"),),
+            )
+        }
+    )
+    executor = DynamicDocumentExecutor(
+        provider,
+        FailingSubmitGateway(),
+        policy=ExecutionPolicy(submit=True, require_strategy_for_erpnext_transactions=False),
+    )
+    with pytest.raises(RuntimeError, match="submission failed"):
+        executor.create("Sales Invoice", ctx())
+    assert len(executor.records) == 1
+    assert executor.records[0].created is True
+    assert executor.records[0].submitted is False
+    assert executor.records[0].name == "Sales Invoice-1"
