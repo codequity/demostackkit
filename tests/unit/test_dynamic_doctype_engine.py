@@ -1881,3 +1881,95 @@ def test_metadata_provider_handles_missing_module_def_record():
             return Meta()
 
     assert FrappeMetadataProvider(Frappe()).get_doctype("Unmapped Doc").app == ""
+
+
+def test_erpnext_item_strategy_overrides_unsafe_generated_variant_default():
+    from demostackkit.seeder.dynamic.erpnext_strategies import default_erpnext_strategies
+
+    metadata = DocTypeInfo(
+        "Item",
+        fields=(
+            FieldInfo("has_variants", "Check", default=1),
+            FieldInfo("is_stock_item", "Check", default=1),
+        ),
+    )
+    registry = default_erpnext_strategies()
+    # Simulate unsafe values generated from DocField defaults. Strategy defaults
+    # must win unless the caller explicitly supplied an override.
+    generated = {"has_variants": 1, "is_stock_item": 1}
+    assert registry.generate("Item", metadata, generated, ctx()) == {
+        "has_variants": 0,
+        "is_stock_item": 0,
+    }
+
+
+def test_erpnext_item_strategy_preserves_explicit_variant_and_requires_attributes():
+    from demostackkit.seeder.dynamic.erpnext_strategies import default_erpnext_strategies
+
+    registry = default_erpnext_strategies()
+    context = ctx()
+    context.explicit_values = {"has_variants": 1}
+    metadata = DocTypeInfo(
+        "Item",
+        fields=(
+            FieldInfo("has_variants", "Check"),
+            FieldInfo("attributes", "Table", options="Item Variant Attribute"),
+        ),
+    )
+    with pytest.raises(ValueError, match="require at least one valid Attributes row"):
+        registry.generate("Item", metadata, {"has_variants": 1, "attributes": []}, context)
+
+
+def test_erpnext_address_strategy_disables_company_address_unless_explicit():
+    from demostackkit.seeder.dynamic.erpnext_strategies import default_erpnext_strategies
+
+    registry = default_erpnext_strategies()
+    metadata = DocTypeInfo(
+        "Address",
+        fields=(FieldInfo("is_your_company_address", "Check", default=1),),
+    )
+    assert registry.generate(
+        "Address", metadata, {"is_your_company_address": 1}, ctx()
+    ) == {"is_your_company_address": 0}
+
+
+def test_erpnext_address_explicit_company_address_requires_company_link_row():
+    from demostackkit.seeder.dynamic.erpnext_strategies import default_erpnext_strategies
+
+    registry = default_erpnext_strategies()
+    metadata = DocTypeInfo(
+        "Address",
+        fields=(
+            FieldInfo("is_your_company_address", "Check"),
+            FieldInfo("links", "Table", options="Dynamic Link"),
+        ),
+    )
+    context = ctx()
+    context.explicit_values = {"is_your_company_address": 1}
+    with pytest.raises(ValueError, match="Company Address requires a Links row"):
+        registry.generate(
+            "Address",
+            metadata,
+            {"is_your_company_address": 1, "links": []},
+            context,
+        )
+
+
+def test_erpnext_address_explicit_company_address_accepts_company_link_row():
+    from demostackkit.seeder.dynamic.erpnext_strategies import default_erpnext_strategies
+
+    registry = default_erpnext_strategies()
+    metadata = DocTypeInfo(
+        "Address",
+        fields=(
+            FieldInfo("is_your_company_address", "Check"),
+            FieldInfo("links", "Table", options="Dynamic Link"),
+        ),
+    )
+    context = ctx()
+    context.explicit_values = {"is_your_company_address": 1}
+    values = {
+        "is_your_company_address": 1,
+        "links": [{"link_doctype": "Company", "link_name": "Demo Company"}],
+    }
+    assert registry.generate("Address", metadata, values, context) == values
