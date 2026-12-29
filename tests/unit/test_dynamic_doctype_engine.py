@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 
 from demostackkit.seeder.dynamic.coverage import CoverageReport
+from demostackkit.seeder.dynamic.dependency import DependencyResolver
 from demostackkit.seeder.dynamic.engine import DynamicDemoDataEngine
 from demostackkit.seeder.dynamic.executor import (
     DynamicDocumentExecutor,
@@ -814,3 +815,60 @@ def test_child_row_with_only_hidden_fields_is_not_appended():
         "Parent", ctx()
     )
     assert gateway.documents[0].values["rows"] == []
+
+
+
+def test_reverse_dynamic_link_discovers_address_and_contact_from_child_schema():
+    provider = Provider(
+        {
+            "Customer": DocTypeInfo("Customer", fields=(FieldInfo("customer_name", "Data"),)),
+            "Address": DocTypeInfo(
+                "Address", fields=(FieldInfo("address_title", "Data"),
+                                   FieldInfo("links", "Table", options="Dynamic Link")),
+            ),
+            "Contact": DocTypeInfo(
+                "Contact", fields=(FieldInfo("first_name", "Data"),
+                                   FieldInfo("links", "Table", options="Dynamic Link")),
+            ),
+            "Dynamic Link": DocTypeInfo(
+                "Dynamic Link", istable=True,
+                fields=(FieldInfo("link_doctype", "Link", options="DocType"),
+                        FieldInfo("link_name", "Dynamic Link", options="link_doctype")),
+            ),
+        }
+    )
+    edges = DependencyResolver(provider).reverse_dynamic_link_parents("Customer")
+    assert {(edge.source, edge.fieldname, edge.kind) for edge in edges} == {
+        ("Address", "links", "reverse_dynamic_link"),
+        ("Contact", "links", "reverse_dynamic_link"),
+    }
+
+
+def test_seeded_dynamic_link_child_rows_are_completed_from_child_schema():
+    provider = Provider(
+        {
+            "Address": DocTypeInfo(
+                "Address", fields=(FieldInfo("address_title", "Data"),
+                                   FieldInfo("address_type", "Select", options="Billing\\nShipping"),
+                                   FieldInfo("links", "Table", options="Dynamic Link")),
+            ),
+            "Dynamic Link": DocTypeInfo(
+                "Dynamic Link", istable=True,
+                fields=(FieldInfo("link_doctype", "Link", options="DocType"),
+                        FieldInfo("link_name", "Dynamic Link", options="link_doctype"),
+                        FieldInfo("is_primary", "Check")),
+            ),
+        }
+    )
+    gateway = Gateway()
+    executor = DynamicDocumentExecutor(provider, gateway)
+    executor.create(
+        "Address", ctx(),
+        {"links": [{"link_doctype": "Customer", "link_name": "CUST-0001"}]},
+    )
+    address = gateway.documents[0]
+    assert address.values["links"][0]["link_doctype"] == "Customer"
+    assert address.values["links"][0]["link_name"] == "CUST-0001"
+    assert "is_primary" in address.values["links"][0]
+    assert address.values["address_title"]
+    assert address.values["address_type"] in {"Billing", "Shipping"}
