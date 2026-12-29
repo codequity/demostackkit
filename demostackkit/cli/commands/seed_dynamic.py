@@ -97,6 +97,11 @@ def seed_dynamic(
     apps = payload.get("apps", [])
     scenario = payload.get("scenario", "")
     records_per_doctype = payload.get("records_per_doctype", 50)
+    submit_doctypes = payload.get("submit_doctypes", [])
+    if not isinstance(submit_doctypes, list) or any(
+        not isinstance(name, str) or not name.strip() for name in submit_doctypes
+    ):
+        raise typer.BadParameter("'submit_doctypes' must be a list of DocType names")
     if not counts and (not isinstance(apps, list) or not apps):
         raise typer.BadParameter("Configure either doc_types or apps with a scenario")
     if apps and (
@@ -119,6 +124,7 @@ def seed_dynamic(
         "apps": apps,
         "scenario": scenario,
         "records_per_doctype": records_per_doctype,
+        "submit_doctypes": submit_doctypes,
         "company_abbr": company.get("abbr", "DEMO") if isinstance(company, dict) else "DEMO",
         "doctype_overrides": doctype_overrides,
         "dry_run": dry_run,
@@ -275,7 +281,10 @@ try:
     else:
         executor = DynamicDocumentExecutor(
             provider, FrappeDocumentGateway(frappe),
-            policy=ExecutionPolicy(submit=opts["submit"]),
+            policy=ExecutionPolicy(
+                submit=opts["submit"],
+                submit_doctypes=set(opts.get("submit_doctypes", [])),
+            ),
             strategies=default_erpnext_strategies(),
         )
         failures = []
