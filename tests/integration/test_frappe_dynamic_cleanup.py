@@ -150,7 +150,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
     assert launch_match, f"launch did not report its generation run:\\n{launch.stdout}"
     launch_manifest = _manifest(launch_match.group(1))
     expected_roots = {
-        "Customer", "Supplier", "Item", "Opportunity", "Sales Order", "Purchase Order"
+        "Customer", "Supplier", "Item", "Opportunity", "Sales Order", "Purchase Order", "Warehouse", "Project", "Manufacturer", "Mode of Payment"
     }
     created_roots = {record["doctype"] for record in launch_manifest["records"]}
     assert expected_roots.issubset(created_roots), (
