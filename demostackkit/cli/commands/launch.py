@@ -86,14 +86,15 @@ def launch(
             raise typer.BadParameter(f"Missing Docker environment file: {env_file}")
         shutil.copy(example, env_file)
         console.print("[dim]Created infra/.env from infra/.env.example[/dim]")
+    _set_env_value(env_file, "SITE_ADMIN_PASSWORD", settings["site"]["admin_password"])
 
     runner = ComposeRunner(compose_file=infra / "docker-compose.yml", env_file=env_file)
     console.print("[bold]Starting ERPNext services...[/bold]")
     runner.up(profile=None, detach=True)
     _wait_for_backend("demostackkit-backend-1", timeout_seconds=600)
 
-    # Reuse the established site-creation/setup-wizard implementation without
-    # loading an industry package or invoking any legacy industry seeder.
+    # Reuse the existing Frappe site/setup-wizard mechanics, but do not load an
+    # industry package or invoke any legacy industry seeder.
     from demostackkit.core.config import IndustryConfig
     from demostackkit.cli.commands.up import (
         _create_site_if_needed,
@@ -105,11 +106,6 @@ def launch(
     slug = site.removesuffix(".localhost")
     if not slug or site != f"{slug}.localhost":
         raise typer.BadParameter("site.name must end in .localhost for the bundled Traefik router")
-    site_config = {
-        "name": site,
-        "admin_password": settings["site"].get("admin_password", "admin"),
-        "timezone": settings["site"].get("timezone", "Asia/Kolkata"),
-    }
     generic_config = IndustryConfig.model_validate({
         "name": company["name"],
         "slug": slug,
@@ -120,7 +116,11 @@ def launch(
             "country": company.get("country", "India"),
             "fiscal_year_start": company.get("fiscal_year_start", "04-01"),
         },
-        "site": site_config,
+        "site": {
+            "name": site,
+            "admin_password": settings["site"]["admin_password"],
+            "timezone": settings["site"]["timezone"],
+        },
         "required_apps": ["frappe", "erpnext"],
     })
     created = _create_site_if_needed(generic_config, repo_root)
@@ -143,7 +143,25 @@ def launch(
     )
     console.print("\n[bold green]ERPNext demo site is ready.[/bold green]")
     console.print(f"  URL: http://{site}")
-    console.print(f"  Login: Administrator / {settings['site'].get('admin_password', 'admin')}")
+    console.print(f"  Login: Administrator / {settings['site']['admin_password']}")
+
+
+def _set_env_value(path: Path, key: str, value: str) -> None:
+    """Set one key in the Compose env file without disturbing other settings."""
+    lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+    replacement = f"{key}={value}"
+    found = False
+    updated: list[str] = []
+    for line in lines:
+        if line.strip().startswith(f"{key}="):
+            if not found:
+                updated.append(replacement)
+                found = True
+        else:
+            updated.append(line)
+    if not found:
+        updated.append(replacement)
+    path.write_text("\n".join(updated) + "\n", encoding="utf-8")
 
 
 def _wait_for_backend(container: str, timeout_seconds: int) -> None:
@@ -160,4 +178,5 @@ def _wait_for_backend(container: str, timeout_seconds: int) -> None:
         if result.returncode == 0 and result.stdout.strip() == "healthy":
             return
         time.sleep(5)
-    raise typer.Exit("ERPNext backend did not become healthy before timeout")
+    console.print(f"[red]ERPNext backend did not become healthy within {timeout_seconds}s.[/red]")
+    raise typer.Exit(1)
