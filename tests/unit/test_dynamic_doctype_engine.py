@@ -1685,3 +1685,20 @@ def test_analyzer_warns_for_submittable_erpnext_transactions():
     result = DocTypeAnalyzer(provider).inspect("Sales Order", include_reverse=False)
     assert any("module-specific strategy" in warning for warning in result.doctype_warnings)
     assert result.as_dict()["warning_count"] == 1
+
+
+def test_builtin_strategy_dependencies_and_unsupported_doctype_are_empty():
+    from demostackkit.seeder.dynamic.erpnext_strategies import ERPNextMasterStrategy
+
+    strategy = ERPNextMasterStrategy()
+    metadata = DocTypeInfo("Other")
+    assert strategy.dependencies(metadata) == []
+    assert strategy.generate("Other", metadata, {}, ctx()) == {}
+
+
+def test_inspection_result_serializes_to_plain_dictionary():
+    from demostackkit.seeder.dynamic.inspection import DocTypeInspector
+
+    provider = Provider({"Simple": DocTypeInfo("Simple")})
+    payload = DocTypeInspector(provider).inspect_one("Simple").as_dict()
+    assert payload["doctypes"][0]["name"] == "Simple"
