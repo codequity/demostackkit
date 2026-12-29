@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import shutil
-import subprocess
 import time
 from pathlib import Path
 from typing import Annotated, Any
@@ -65,7 +64,7 @@ def launch(
     seed: Annotated[int, typer.Option("--seed", help="Deterministic random seed")] = 2027,
 ) -> None:
     """Start ERPNext, create the configured site, and seed configured DocTypes."""
-    from demostackkit.core.discovery import get_industries_root
+    from demostackkit.core.discovery import get_repo_root
     from demostackkit.docker.compose_runner import ComposeRunner
 
     settings = load_launch_config(config)
@@ -81,7 +80,7 @@ def launch(
         console.print("[yellow]Dry-run: no containers, site, or documents were created.[/yellow]")
         return
 
-    repo_root = get_industries_root().parent
+    repo_root = get_repo_root()
     infra = repo_root / "infra"
     env_file = infra / ".env"
     if not env_file.exists():
@@ -95,7 +94,7 @@ def launch(
     runner = ComposeRunner(compose_file=infra / "docker-compose.yml", env_file=env_file)
     console.print("[bold]Starting ERPNext services...[/bold]")
     runner.up(profile=None, detach=True)
-    _wait_for_backend("demostackkit-backend-1", timeout_seconds=600)
+    _wait_for_backend(runner, timeout_seconds=600)
 
     # Reuse the existing Frappe site/setup-wizard mechanics, but do not load an
     # industry package or invoke any legacy industry seeder.
@@ -166,19 +165,23 @@ def _set_env_value(path: Path, key: str, value: str) -> None:
     path.write_text("\n".join(updated) + "\n", encoding="utf-8")
 
 
-def _wait_for_backend(container: str, timeout_seconds: int) -> None:
-    """Wait for the Compose backend healthcheck, failing with a useful message."""
+def _wait_for_backend(runner: Any, timeout_seconds: int) -> None:
+    """Wait for the backend HTTP health endpoint through ComposeRunner."""
+    import time
+
+    from demostackkit.core.exceptions import DockerError
+
     deadline = time.monotonic() + timeout_seconds
     while time.monotonic() < deadline:
-        result = subprocess.run(
-            ["docker", "inspect", "--format={{.State.Health.Status}}", container],
-            capture_output=True,
-            text=True,
-            timeout=10,
-            check=False,
-        )
-        if result.returncode == 0 and result.stdout.strip() == "healthy":
+        try:
+            runner.exec(
+                "backend",
+                ["bash", "-lc", "curl --fail --silent http://localhost:8000/api/method/ping"],
+            )
             return
-        time.sleep(5)
-    console.print(f"[red]ERPNext backend did not become healthy within {timeout_seconds}s.[/red]")
+        except DockerError:
+            time.sleep(5)
+    console.print(
+        f"[red]ERPNext backend did not become healthy within {timeout_seconds}s.[/red]"
+    )
     raise typer.Exit(1)
