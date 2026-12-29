@@ -27,8 +27,8 @@ def _load_yaml(path: Path) -> dict[str, Any]:
 def load_doctype_config(path: Path) -> dict[str, int]:
     """Load and validate a YAML mapping of DocType names to requested counts."""
     payload = _load_yaml(path)
-    raw = payload.get("doc_types")
-    if not isinstance(raw, dict) or not raw:
+    raw = payload.get("doc_types", {})
+    if not isinstance(raw, dict):
         raise typer.BadParameter("'doc_types' must contain at least one DocType: count entry")
 
     counts: dict[str, int] = {}
