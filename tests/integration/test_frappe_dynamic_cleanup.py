@@ -157,6 +157,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         "Supplier",
         "Item",
         "Opportunity",
+        "Quotation",
         "Sales Order",
         "Purchase Order",
         "Warehouse",
@@ -173,6 +174,27 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         assert _frappe_json(
             "frappe.db.exists(" + repr(record["doctype"]) + ", " + repr(record["name"]) + ")"
         )
+
+    quotation_names = [
+        record["name"]
+        for record in launch_manifest["records"]
+        if record["doctype"] == "Quotation"
+    ]
+    quotation_rows = _frappe_json(
+        "[(doc.docstatus, doc.party_name, doc.company, "
+        "[(row.item_code, row.qty, row.uom) for row in doc.items]) "
+        "for name in "
+        + repr(quotation_names)
+        + " for doc in [frappe.get_doc('Quotation', name)]]"
+    )
+    assert quotation_rows and all(
+        docstatus == 0
+        and party_name
+        and company
+        and items
+        and all(code and qty > 0 and uom == "Nos" for code, qty, uom in items)
+        for docstatus, party_name, company, items in quotation_rows
+    )
 
     sales_order_names = [
         record["name"]
