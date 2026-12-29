@@ -1638,6 +1638,23 @@ def test_builtin_sales_and_purchase_order_strategies_generate_and_validate():
     )
     assert generated_sales["items"] == sales_values["items"]
 
+    quotation = DocTypeInfo(
+        "Quotation",
+        fields=(
+            FieldInfo("party_name", "Dynamic Link", options="quotation_to", required=True),
+            FieldInfo("company", "Link", options="Company", required=True),
+            FieldInfo("valid_till", "Date"),
+            FieldInfo("items", "Table", options="Quotation Item", required=True),
+        ),
+    )
+    quotation_values = {
+        "party_name": "CUST-1",
+        "company": "COMP-1",
+        "items": [{"item_code": "ITEM-1", "qty": 1}],
+    }
+    generated_quotation = registry.generate("Quotation", quotation, quotation_values, ctx())
+    assert generated_quotation["valid_till"] is not None
+
     purchase_order = DocTypeInfo(
         "Purchase Order",
         fields=(
@@ -1666,6 +1683,7 @@ def test_transaction_strategy_skips_missing_date_fields():
     strategy = ERPNextTransactionStrategy()
     assert strategy.generate(DocTypeInfo("Sales Order"), {}, ctx()) == {}
     assert strategy.generate(DocTypeInfo("Purchase Order"), {}, ctx()) == {}
+    assert strategy.generate(DocTypeInfo("Quotation"), {}, ctx()) == {}
 
 
 def test_transaction_strategy_preserves_explicit_dates_and_existing_values():
@@ -1678,6 +1696,7 @@ def test_transaction_strategy_preserves_explicit_dates_and_existing_values():
     context.explicit_values = {"delivery_date": "2030-01-01"}
     metadata = DocTypeInfo("Sales Order", fields=(FieldInfo("delivery_date", "Date"),))
     assert strategy.supports("Sales Order", metadata)
+    assert strategy.supports("Quotation", DocTypeInfo("Quotation"))
     assert not strategy.supports("Invoice", DocTypeInfo("Invoice"))
     assert strategy.dependencies(metadata) == []
     assert strategy.generate(metadata, {"delivery_date": "2030-01-01"}, context) == {}
