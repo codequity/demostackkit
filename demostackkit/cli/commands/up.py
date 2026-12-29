@@ -321,6 +321,7 @@ def _create_site_if_needed(config: object, repo_root: Path) -> bool:
     import shlex
 
     from demostackkit.core.config import IndustryConfig, SiteBootstrapConfig
+    from demostackkit.core.exceptions import BenchError
     from demostackkit.erpnext.bench import BenchClient
 
     if not isinstance(config, (IndustryConfig, SiteBootstrapConfig)):
@@ -338,7 +339,7 @@ def _create_site_if_needed(config: object, repo_root: Path) -> bool:
             if bench.execute("frappe.db.exists('Item Group', 'All Item Groups')"):
                 console.print(f"[dim]Site {site} already fully set up, skipping creation.[/dim]")
                 return False
-        except Exception:
+        except BenchError:
             # A partially created site may not have a usable DB yet; recreate it below.
             pass
 
