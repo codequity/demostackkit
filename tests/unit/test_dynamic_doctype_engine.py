@@ -193,7 +193,7 @@ def test_link_auto_create_and_reuse_existing():
         {
             "Customer": DocTypeInfo("Customer", fields=(FieldInfo("customer_name", "Data"),)),
             "Order": DocTypeInfo(
-                "Order", fields=(FieldInfo("customer", "Link", options="Customer"),)
+                "Order", fields=(FieldInfo("customer", "Link", options="Customer", required=True),)
             ),
         }
     )
@@ -321,7 +321,7 @@ def test_engine_runs_discovered_graph_in_dependency_order():
     provider = Provider(
         {
             "Order": DocTypeInfo(
-                "Order", fields=(FieldInfo("customer", "Link", options="Customer"),)
+                "Order", fields=(FieldInfo("customer", "Link", options="Customer", required=True),)
             ),
             "Customer": DocTypeInfo("Customer", fields=(FieldInfo("customer_name", "Data"),)),
         }
@@ -387,7 +387,7 @@ def test_optional_link_uses_explicit_resolver_and_skips_arbitrary_existing_candi
             "Doc": DocTypeInfo(
                 "Doc",
                 fields=(
-                    FieldInfo("customer", "Link", options="Customer"),
+                    FieldInfo("customer", "Link", options="Customer", required=True),
                     FieldInfo("supplier", "Link", options="Supplier"),
                 ),
             )
