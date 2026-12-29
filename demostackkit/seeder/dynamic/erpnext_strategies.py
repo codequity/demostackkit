@@ -9,7 +9,7 @@ from typing import Any
 
 from demostackkit.seeder.dynamic.field_generator import GenerationContext
 from demostackkit.seeder.dynamic.metadata import DocTypeInfo
-from demostackkit.seeder.dynamic.strategies import DocTypeStrategy, StrategyRegistry
+from demostackkit.seeder.dynamic.strategies import StrategyRegistry
 
 
 class ERPNextMasterStrategy:
