@@ -110,8 +110,13 @@ def test_company_name_and_standalone_alias_fields_generate_values():
 
 def test_gateway_maps_frappe_calls():
     class DB:
+        committed = False
+
         def exists(self, doctype, filters):
             return "X-1"
+
+        def commit(self):
+            self.committed = True
 
     class Frappe:
         db = DB()
@@ -127,6 +132,7 @@ def test_gateway_maps_frappe_calls():
     assert gateway.create("Item", {"item_name": "A"})["doctype"] == "Item"
     assert gateway.get_values("Item", "name") == ["A"]
     assert gateway.save(type("D", (), {"insert": lambda self, **kwargs: "ok"})()) is not None
+    assert Frappe.db.committed
     assert gateway.submit(type("D", (), {"docstatus": 1})()).docstatus == 1
 
 
