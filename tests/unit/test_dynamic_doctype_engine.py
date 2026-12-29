@@ -16,6 +16,8 @@ from demostackkit.seeder.dynamic.executor import (
 )
 from demostackkit.seeder.dynamic.field_generator import GenerationContext
 from demostackkit.seeder.dynamic.metadata import DocTypeInfo, FieldInfo
+
+
 class Provider:
     def __init__(self, data: dict[str, DocTypeInfo]):
         self.data = data
