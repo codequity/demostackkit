@@ -106,6 +106,9 @@ def test_generated_frappe_script_builds_and_compiles_with_summary() -> None:
     assert "Dependencies:" in script
     assert "Documents submitted:" in script
     assert "Overall result:" in script
+    assert 'frappe.local.site' in script
+    assert 'frappe.conf.db_name' in script
+    assert "Customer/document verification:" in script
 
 
 def test_cli_stages_package_and_invokes_backend(
