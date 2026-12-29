@@ -249,3 +249,48 @@ def test_inspect_script_reports_available_app_names_and_warning_counts():
     assert 'item.metadata.app.casefold() == opts["app"].casefold()' in script
     assert '"available_apps": available_apps' in script
     assert 'sum(item["warning_count"] for item in serialized)' in script
+
+
+def test_seed_script_persists_run_manifest_and_partial_inserted_records():
+    script = command._build_script(
+        {
+            "site": "demo.local",
+            "doc_types": {"Customer": 1},
+            "dry_run": False,
+            "submit": False,
+            "seed": 2027,
+            "bench_path": "/home/frappe/frappe-bench",
+        }
+    )
+    compile(script, "<seed-manifest-script>", "exec")
+    assert "new_manifest" in script
+    assert "record_created(manifest, created_record)" in script
+    assert "os.replace(temporary_path, manifest_path)" in script
+    assert '"created_by_demostackkit"' in script or "record_created" in script
+    assert "manifest_path" in script
+    assert "persist_manifest()" in script
+
+
+def test_cleanup_command_is_registered_and_cleanup_script_is_safe():
+    from demostackkit.cli.commands.cleanup import _build_script
+
+    result = CliRunner().invoke(app, ["cleanup", "--help"])
+    assert result.exit_code == 0, result.output
+    assert "--run-id" in result.output
+    assert "--execute" in result.output
+    script = _build_script(
+        {
+            "site": "demo.local",
+            "run_id": None,
+            "dry_run": False,
+            "bench_path": "/home/frappe/frappe-bench",
+        }
+    )
+    compile(script, "<cleanup-script>", "exec")
+    assert "validate_manifest" in script
+    assert "cleanup_candidates" in script
+    assert "doc.cancel()" in script
+    assert "frappe.delete_doc(doctype, name, ignore_permissions=True)" in script
+    assert "force=True" not in script
+    assert "frappe.destroy()" in script
+    assert "preserves_existing_records" in script
