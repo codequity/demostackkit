@@ -67,8 +67,10 @@ python -m pytest tests/unit/test_dynamic_doctype_discovery.py tests/unit/test_dy
   --cov-fail-under=100
 ```
 
-The 100% command is a release gate, not a claim that it has passed on every
-supported Frappe/ERPNext release. The unit tests use fakes and do not replace
+The 100% command gates statement and branch coverage for the new execution,
+engine orchestration and coverage-report modules. The metadata/discovery
+foundation has its own unit tests but is not included in this strict 100% gate.
+The gate is not a claim that every supported Frappe/ERPNext release has passed. The unit tests use fakes and do not replace
 integration testing against a real Frappe site.
 
 ## Frappe-site smoke test
