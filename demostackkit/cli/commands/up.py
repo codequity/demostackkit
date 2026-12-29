@@ -333,19 +333,16 @@ def _create_site_if_needed(config: object, repo_root: Path) -> bool:
     admin_password = env_vars.get("SITE_ADMIN_PASSWORD", config.site.admin_password)
     bench = BenchClient(container="demostackkit-backend-1", site=site, bench_path=bench_path)
 
-    # Existing fully configured sites are safe to reuse without touching DB client setup.
     if bench.site_config_exists():
         try:
             if bench.execute("frappe.db.exists('Item Group', 'All Item Groups')"):
                 console.print(f"[dim]Site {site} already fully set up, skipping creation.[/dim]")
                 return False
         except Exception:
-            # An incomplete site may not have an initialized database yet; it is
-            # dropped below after the database client preflight succeeds.
+            # A partially created site may not have a usable DB yet; recreate it below.
             pass
 
-    # Validate the actual MariaDB client defaults before any destructive drop or
-    # site creation. This catches stale containers and missing option-file mounts.
+    # Validate the actual client defaults before any destructive drop or new-site call.
     bench.verify_database_client_tls()
 
     if bench.site_config_exists():
