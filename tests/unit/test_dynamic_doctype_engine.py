@@ -226,6 +226,71 @@ def test_link_defaults_and_reference_cache_deduplicate_names():
 
 
 
+
+def test_app_level_food_manufacturing_scenario_selects_app_doctypes_and_fifty_records():
+    from demostackkit.seeder.dynamic.scenarios import resolve_app_doctypes
+
+    provider = Provider(
+        {
+            name: DocTypeInfo(name, app="erpnext")
+            for name in (
+                "Customer",
+                "Supplier",
+                "Item",
+                "Warehouse",
+                "Manufacturer",
+                "Mode of Payment",
+                "Opportunity",
+                "Quotation",
+                "Sales Order",
+                "Purchase Order",
+                "Delivery Note",
+                "Purchase Receipt",
+                "Project",
+            )
+        }
+    )
+    requested, overrides = resolve_app_doctypes(provider, ["erpnext"], "food_manufacturing")
+    assert set(requested) == set(provider.list_doctypes())
+    assert set(requested.values()) == {50}
+    assert overrides["Item"]["item_code"] == "FOOD-ITEM-{{index:04d}}"
+    assert overrides["Sales Order"]["items"][0]["item_code"] == "FOOD-ITEM-{{last_index:04d}}"
+
+
+def test_app_scenario_excludes_child_single_virtual_and_other_app_doctypes():
+    from demostackkit.seeder.dynamic.scenarios import resolve_app_doctypes
+
+    names = (
+        "Customer", "Supplier", "Item", "Warehouse", "Manufacturer", "Mode of Payment",
+        "Opportunity", "Quotation", "Sales Order", "Purchase Order", "Delivery Note",
+        "Purchase Receipt", "Project",
+    )
+    data = {name: DocTypeInfo(name, app="erpnext") for name in names}
+    data["Child"] = DocTypeInfo("Child", app="erpnext", istable=True)
+    data["Single"] = DocTypeInfo("Single", app="erpnext", issingle=True)
+    data["Virtual"] = DocTypeInfo("Virtual", app="erpnext", is_virtual=True)
+    data["Other App"] = DocTypeInfo("Other App", app="frappe")
+    requested, _ = resolve_app_doctypes(Provider(data), ["erpnext"], "food_manufacturing", 75)
+    assert set(requested.values()) == {75}
+    assert not {"Child", "Single", "Virtual", "Other App"}.intersection(requested)
+
+
+@pytest.mark.parametrize(
+    ("apps", "scenario", "count", "message"),
+    [
+        ([], "food_manufacturing", 50, "apps must contain"),
+        (["erpnext"], "unknown", 50, "Unknown scenario"),
+        (["erpnext"], "food_manufacturing", 0, "positive"),
+    ],
+)
+def test_app_scenario_rejects_invalid_selection(apps, scenario, count, message):
+    from demostackkit.seeder.dynamic.scenarios import resolve_app_doctypes
+
+    with pytest.raises(ValueError, match=message):
+        resolve_app_doctypes(Provider({}), apps, scenario, count)
+
+
+
 def test_reference_cache_prefers_current_run_link_candidates():
     provider = Provider(
         {
