@@ -5,7 +5,6 @@ set only low-risk defaults; Frappe controller validation remains authoritative.
 """
 from __future__ import annotations
 
-from collections.abc import Iterable
 from typing import Any
 
 from demostackkit.seeder.dynamic.field_generator import GenerationContext
