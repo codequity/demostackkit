@@ -44,6 +44,7 @@ class ERPNextMasterStrategy:
                 "supplier_type": "Company",
                 "is_internal_supplier": 0,
                 "disabled": 0,
+                "restrict_to_companies": 0,
             }
         elif metadata.name == "Item":
             # A plain item master must not accidentally become a variant
@@ -57,6 +58,7 @@ class ERPNextMasterStrategy:
                 "is_customer_provided_item": 0,
                 "is_sales_item": 1,
                 "is_purchase_item": 1,
+                "restrict_to_companies": 0,
             }
         elif metadata.name == "Address":
             # ERPNext's Address controller requires a Company row in Links
