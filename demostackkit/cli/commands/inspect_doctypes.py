@@ -50,13 +50,30 @@ try:
             opts["doctype"], include_reverse=opts["include_reverse"]
         ).as_dict()
     else:
-        results = analyzer.inspect_all(app=opts["app"] or None)
+        all_results = analyzer.inspect_all()
+        available_apps = sorted({{
+            item.metadata.app for item in all_results if item.metadata.app
+        }})
+        results = tuple(
+            item for item in all_results
+            if not opts["app"]
+            or item.metadata.app.casefold() == opts["app"].casefold()
+        )
+        serialized = [item.as_dict() for item in results]
         payload = {{
             "count": len(results),
             "app_filter": opts["app"] or None,
-            "doctypes": [item.as_dict() for item in results],
-            "warning_count": sum(len(item.warnings) for item in results),
+            "available_apps": available_apps,
+            "doctypes": serialized,
+            "warning_count": sum(item["warning_count"] for item in serialized),
         }}
+        if opts["app"] and not results:
+            payload["app_filter_warning"] = (
+                "No DocTypes matched app filter "
+                + repr(opts["app"])
+                + ". Available app names: "
+                + (", ".join(available_apps) or "<none resolved>")
+            )
     print(json.dumps(payload, default=str, indent=2))
 finally:
     frappe.destroy()
