@@ -179,7 +179,6 @@ try:
         default_erpnext_strategies,
     )
     from demostackkit.seeder.dynamic.manifest import new_manifest, record_created
-    )
     provider = FrappeMetadataProvider(frappe)
     installed = provider.list_doctypes()
     by_lower = {{name.lower(): name for name in installed}}
