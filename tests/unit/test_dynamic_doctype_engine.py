@@ -127,7 +127,6 @@ def test_create_link_and_child_rows_and_submit():
     assert order.values["items"][0]["item_code"] == "ITEM-1"
 
 
-
 def test_check_fields_default_to_safe_disabled_state():
     from demostackkit.seeder.dynamic.field_generator import FieldGeneratorRegistry
 
@@ -142,7 +141,9 @@ def test_child_row_with_required_select_without_options_is_skipped():
             "Customer": DocTypeInfo(
                 "Customer",
                 fields=(
-                    FieldInfo("bank_transaction_mapping", "Table", options="Bank Transaction Mapping"),
+                    FieldInfo(
+                        "bank_transaction_mapping", "Table", options="Bank Transaction Mapping"
+                    ),
                 ),
             ),
             "Bank Transaction Mapping": DocTypeInfo(
@@ -544,7 +545,8 @@ def test_table_multiselect_and_nested_child_table_are_generated():
     provider = Provider(
         {
             "Parent": DocTypeInfo(
-                "Parent", fields=(FieldInfo("tags", "Table MultiSelect", options="Tag Row", required=True),)
+                "Parent",
+                fields=(FieldInfo("tags", "Table MultiSelect", options="Tag Row", required=True),),
             ),
             "Tag Row": DocTypeInfo(
                 "Tag Row",
@@ -569,9 +571,13 @@ def test_table_multiselect_and_nested_child_table_are_generated():
 def test_child_depth_guard_and_required_child_field_error():
     nested = Provider(
         {
-            "Parent": DocTypeInfo("Parent", fields=(FieldInfo("rows", "Table", options="Child", required=True),)),
+            "Parent": DocTypeInfo(
+                "Parent", fields=(FieldInfo("rows", "Table", options="Child", required=True),)
+            ),
             "Child": DocTypeInfo(
-                "Child", istable=True, fields=(FieldInfo("nested", "Table", options="Grandchild", required=True),)
+                "Child",
+                istable=True,
+                fields=(FieldInfo("nested", "Table", options="Grandchild", required=True),),
             ),
             "Grandchild": DocTypeInfo(
                 "Grandchild", istable=True, fields=(FieldInfo("value", "Int", required=True),)
@@ -583,9 +589,9 @@ def test_child_depth_guard_and_required_child_field_error():
             "Parent", ctx()
         )
     gateway = Gateway()
-    DynamicDocumentExecutor(
-        nested, gateway, policy=ExecutionPolicy(max_child_rows=1)
-    ).create("Parent", ctx())
+    DynamicDocumentExecutor(nested, gateway, policy=ExecutionPolicy(max_child_rows=1)).create(
+        "Parent", ctx()
+    )
     assert len(gateway.documents[0].values["rows"]) == 1
     assert len(gateway.documents[0].values["rows"][0]["nested"]) == 1
 
@@ -667,7 +673,9 @@ def test_optional_dynamic_link_with_controller_but_no_target_is_null():
 def test_child_rows_skip_hidden_fields_and_resolve_dynamic_links():
     provider = Provider(
         {
-            "Parent": DocTypeInfo("Parent", fields=(FieldInfo("rows", "Table", options="Child", required=True),)),
+            "Parent": DocTypeInfo(
+                "Parent", fields=(FieldInfo("rows", "Table", options="Child", required=True),)
+            ),
             "Child": DocTypeInfo(
                 "Child",
                 istable=True,
@@ -742,9 +750,9 @@ def test_optional_unsupported_child_field_does_not_block_later_fields():
         }
     )
     gateway = Gateway()
-    DynamicDocumentExecutor(
-        provider, gateway, policy=ExecutionPolicy(max_child_rows=1)
-    ).create("Parent", ctx())
+    DynamicDocumentExecutor(provider, gateway, policy=ExecutionPolicy(max_child_rows=1)).create(
+        "Parent", ctx()
+    )
     assert gateway.documents[0].values["rows"] == [{"description": "Demo description"}]
 
 
