@@ -210,9 +210,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
 
     assert (
         _frappe_json(
-            "frappe.db.get_value('ToDo', {'name': "
-            + repr(sentinel_name)
-            + "}, 'description')"
+            "frappe.db.get_value('ToDo', {'name': " + repr(sentinel_name) + "}, 'description')"
         )
         == sentinel_description
     )
