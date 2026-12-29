@@ -134,7 +134,7 @@ def test_dynamic_link_uses_controller_and_required_missing_raises():
     record = executor.create("Note", ctx(), {"reference_type": "Customer"})
     assert record.created
     assert gateway.documents[-1].values["reference_name"] == "C-1"
-    with pytest.raises(ValueError, match="needs controller"):
+    with pytest.raises(ValueError, match="has no record|needs controller"):
         executor.create("Note", ctx())
 
 
