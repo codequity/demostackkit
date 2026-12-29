@@ -432,6 +432,24 @@ def test_optional_link_uses_explicit_resolver_and_skips_arbitrary_existing_candi
     assert gateway.documents[0].values == {"customer": "CUSTOMER-OVERRIDE", "supplier": None}
 
 
+def test_required_link_resolver_can_fall_back_to_existing_candidate():
+    provider = Provider(
+        {
+            "Order": DocTypeInfo(
+                "Order",
+                fields=(FieldInfo("customer", "Link", options="Customer", required=True),),
+            ),
+            "Customer": DocTypeInfo("Customer", fields=(FieldInfo("customer_name", "Data"),)),
+        }
+    )
+    gateway = Gateway()
+    gateway.available["Customer"] = ["CUST-VALID"]
+    context = ctx()
+    context.link_resolver = lambda doctype, field: None
+    DynamicDocumentExecutor(provider, gateway).create("Order", context)
+    assert gateway.documents[0].values["customer"] == "CUST-VALID"
+
+
 def test_optional_link_does_not_select_first_existing_target_record():
     provider = Provider(
         {
@@ -704,6 +722,30 @@ def test_optional_unsupported_child_field_is_omitted():
         "Parent", ctx()
     )
     assert gateway.documents[0].values["rows"] == []
+
+
+def test_optional_unsupported_child_field_does_not_block_later_fields():
+    provider = Provider(
+        {
+            "Parent": DocTypeInfo(
+                "Parent",
+                fields=(FieldInfo("rows", "Table", options="Child", required=True),),
+            ),
+            "Child": DocTypeInfo(
+                "Child",
+                istable=True,
+                fields=(
+                    FieldInfo("unsupported", "Unknown"),
+                    FieldInfo("description", "Data"),
+                ),
+            ),
+        }
+    )
+    gateway = Gateway()
+    DynamicDocumentExecutor(
+        provider, gateway, policy=ExecutionPolicy(max_child_rows=1)
+    ).create("Parent", ctx())
+    assert gateway.documents[0].values["rows"] == [{"description": "Demo description"}]
 
 
 def test_child_row_with_only_hidden_fields_is_not_appended():
