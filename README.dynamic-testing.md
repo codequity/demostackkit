@@ -113,6 +113,35 @@ print(result.coverage.as_dict())
 6. Test transactions in a disposable site first. Submitted ERPNext documents
    can create stock/accounting ledger effects; do not run against production.
 
+## CLI usage
+
+The dynamic engine is exposed as `demostackkit seed-dynamic`. It executes inside the running backend container, initializes the named Frappe site, and uses that site's installed DocType metadata.
+
+```bash
+# Inspect the dependency plan without writing documents
+demostackkit seed-dynamic food_processing \
+  --site food-processing.local \
+  --scenario procurement_and_production \
+  --all-doctypes --dry-run
+
+# Generate data (submittable documents remain drafts by default)
+demostackkit seed-dynamic food_processing \
+  --site food-processing.local \
+  --scenario procurement_and_production \
+  --all-doctypes \
+  --records-per-doctype 5
+```
+
+Options:
+- `--all-doctypes`: use every installed standalone DocType as a discovery root. Without it, roots default to Customer, Supplier and Item.
+- `--records-per-doctype N`: repeat the root-generation pass N times. This is a pass count, not a guarantee that every DocType creates N records; validation errors are included in the coverage report and linked dependencies may be reused or created.
+- `--dry-run`: discover the dependency graph and print the plan without inserts.
+- `--submit`: opt in to submitting submittable documents. Submission can post stock/accounting ledger entries; use only on a disposable test site.
+- `--seed N`: set the deterministic random seed.
+- `--container NAME` and `--bench-path PATH`: override the backend container and bench location.
+
+The engine is metadata-driven, not a substitute for scenario-specific ERPNext business rules. With `--all-doctypes`, many app DocTypes may require custom strategies, valid company/account/warehouse values, or existing reference records. Review coverage and errors; an attempted run does not prove every DocType has valid business data.
+
 ## Test coverage meaning
 
 The Python coverage gate measures executed statements and branches in the
