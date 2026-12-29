@@ -56,6 +56,40 @@ result = engine.run(
 print(result.coverage.as_dict())
 ```
 
+## Configuring DocType business rules
+
+The generic seeder accepts optional `doctype_overrides` alongside `doc_types`.
+Use exact Frappe fieldnames. Values are passed to the document builder as
+explicit field overrides, so they can set scalar fields or provide complete
+child-table row lists. This is intended for conditional business rules that
+cannot be inferred safely from field types alone.
+
+```yaml
+doc_types:
+  Customer: 1
+
+doctype_overrides:
+  Customer:
+    restrict_to_companies: 1
+    allowed_companies:
+      - company: DemoStackKit Trading Private Limited
+```
+
+If company restriction is not part of the scenario, explicitly disable it
+instead:
+
+```yaml
+doctype_overrides:
+  Customer:
+    restrict_to_companies: 0
+```
+
+Child-table row values must satisfy the target site's DocType schema and
+controller validations. Configure all fields required by the condition; the
+engine still runs normal Frappe validation and will report invalid rows rather
+than bypassing it. The override is per requested root DocType and is applied
+to each generated record of that type.
+
 ## Execution boundaries
 
 The engine does not bypass Frappe controllers. Documents are inserted and,
