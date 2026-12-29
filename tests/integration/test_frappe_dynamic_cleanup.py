@@ -290,7 +290,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
             BENCH_PATH,
         ]
     )
-    preview_match = re.search(r'"candidate_count":\\s*(\\d+)', preview.stdout)
+    preview_match = re.search(r'"candidate_count":\s*(\d+)', preview.stdout)
     assert preview_match and int(preview_match.group(1)) >= len(expected_roots) + 2
     assert '"preserves_existing_records": true' in preview.stdout
 
