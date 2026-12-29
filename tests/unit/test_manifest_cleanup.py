@@ -77,8 +77,10 @@ def test_cleanup_candidates_are_reverse_order_and_only_created_owned_records():
         {"doctype": "Customer", "name": "C-1", "created_by_demostackkit": True, "status": "created"},
         {"doctype": "Supplier", "name": "S-1", "created_by_demostackkit": False, "status": "created"},
         {"doctype": "Item", "name": "I-1", "created_by_demostackkit": True, "status": "deleted"},
+        {"doctype": "Warehouse", "name": "W-1", "created_by_demostackkit": True, "status": "cleanup_failed"},
     ]
     assert [(item["doctype"], item["name"]) for item in cleanup_candidates(manifest)] == [
+        ("Warehouse", "W-1"),
         ("Customer", "C-1"),
         ("Company", "CO-1"),
     ]
