@@ -169,7 +169,7 @@ demostackkit down garment      # Stop stack
 demostackkit reset garment     # Destroy and rebuild (deterministic)
 demostackkit seed garment      # Re-run seeders
 demostackkit seed-dynamic --config examples/dynamic-doctypes.yaml --site demo.localhost
-demostackkit cleanup --site demo.localhost     # Preview latest dynamic generation cleanup
+demostackkit cleanup --site demo.localhost     # Preview all dynamic generation cleanup
 demostackkit cleanup --site demo.localhost --execute --yes
 demostackkit seed garment --phase master       # Master data only
 demostackkit seed garment --phase transactions # Transactions only
@@ -265,7 +265,7 @@ Execute the latest run's cleanup after reviewing the preview:
 demostackkit cleanup --site demo.localhost --execute
 ```
 
-To target a specific run, use the `run_id` printed by `seed-dynamic`:
+To target a specific run instead, use the `run_id` printed by `seed-dynamic`:
 
 ```bash
 demostackkit cleanup --site demo.localhost --run-id demo-<run-id>
