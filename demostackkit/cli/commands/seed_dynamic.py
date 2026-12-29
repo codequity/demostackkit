@@ -88,11 +88,13 @@ def seed_dynamic(
         console.print(f"[red]Dynamic seeding could not run: {exc}[/red]")
         raise typer.Exit(1) from exc
     finally:
-        # Keep the container clean; the package is only needed for this process.
-        subprocess.run(
-            ["docker", "exec", container, "rm", "-rf", stage_dir],
-            capture_output=True, text=True, check=False, timeout=30,
-        )
+        try:
+            subprocess.run(
+                ["docker", "exec", container, "rm", "-rf", stage_dir],
+                capture_output=True, text=True, check=False, timeout=30,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            pass
     if result.stdout:
         console.print(result.stdout.rstrip())
     if result.returncode:
