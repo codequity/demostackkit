@@ -4,13 +4,13 @@
   <img src="logo.png" alt="DemoStackKit" />
 </div>
 
-> Create, manage and distribute ERPNext demo environments for different industries — with a single command.
+> Create ERPNext demo environments from a YAML configuration — one command to provision a site and generate DocType data.
 
 [![DemoStackKit Walkthrough](https://img.youtube.com/vi/m68iyzpLiN4/0.jpg)](https://youtu.be/m68iyzpLiN4)
 
 *Click the thumbnail above to watch the demo walkthrough.*
 
-DemoStackKit is an open-source toolkit for quickly spinning up industry-specific ERPNext demo environments with realistic sample data. It includes ready-to-use demos for Garment Manufacturing, Chemical Manufacturing, Engineering Procurement & Construction (EPC), Solar Manufacturing, Auto Dealerships, Jewellery Manufacturing, and Hobby Shop & TCG Retail.
+DemoStackKit is an open-source toolkit for provisioning ERPNext sites and generating demo data from installed DocType metadata. Configure the site, company, and requested record counts in YAML; the dynamic engine discovers dependencies from the live Frappe site. Existing industry packages remain available as a backward-compatible legacy feature.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
@@ -64,6 +64,28 @@ DemoStackKit is an open-source toolkit for quickly spinning up industry-specific
   - [Vanilla](#vanilla-vanilla)
 - [Contributing](#contributing)
 - [License](#license)
+
+## Recommended: generic config-driven launch
+
+The default workflow does not require an industry name, industry folder, or scenario selection.
+
+1. Edit `examples/dynamic-doctypes.yaml` to configure the site, company, and DocType counts.
+2. Install DemoStackKit in your virtual environment with `pip install -e ".[dev]"`.
+3. Run one command:
+
+```bash
+demostackkit launch --config examples/dynamic-doctypes.yaml
+```
+
+The command starts the shared Docker stack, creates the Frappe site, installs ERPNext, runs the company setup wizard, migrates the site, and seeds the requested DocTypes using live metadata and dependency discovery.
+
+Use `--dry-run` to validate the configuration without starting Docker:
+
+```bash
+demostackkit launch --config examples/dynamic-doctypes.yaml --dry-run
+```
+
+Detailed setup, database compatibility checks, test instructions, and engine limitations are documented in [README.dynamic-testing.md](README.dynamic-testing.md).
 
 ## What is DemoStackKit?
 
