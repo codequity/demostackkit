@@ -2177,6 +2177,8 @@ def test_cleanup_backend_script_compiles_and_never_force_deletes():
     compile(script, "<cleanup-backend-script>", "exec")
     assert "validate_manifest" in script
     assert "cleanup_candidates" in script
+    assert "manifest_paths = sorted(" in script
+    assert "for run in runs:" in script
     assert "doc.cancel()" in script
     assert "frappe.delete_doc(doctype, name, ignore_permissions=True)" in script
     assert "frappe.delete_doc(doctype, name, force=True)" not in script
