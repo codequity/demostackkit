@@ -71,12 +71,21 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          container_id="$(docker compose -p "$COMPOSE_PROJECT_NAME" -f infra/docker-compose.yml ps -q backend)"
           for attempt in $(seq 1 90); do
-            if [ -n "$container_id" ] && docker exec "$container_id" \
-              test -x /home/frappe/frappe-bench/env/bin/bench; then
-              echo "Frappe bench is available (attempt $attempt/90)"
-              exit 0
+            # The container ID is not available until Compose has finished creating
+            # the service, so refresh it on every attempt (not just before the loop).
+            container_id="$(docker compose -p "$COMPOSE_PROJECT_NAME" -f infra/docker-compose.yml ps -q backend)"
+            if [ -n "$container_id" ]; then
+              state="$(docker inspect --format='{{.State.Status}}' "$container_id" 2>/dev/null || true)"
+              if [ "$state" = "exited" ] || [ "$state" = "dead" ]; then
+                echo "Backend container entered state: $state"
+                docker logs "$container_id" || true
+                exit 1
+              fi
+              if docker exec "$container_id" test -x /home/frappe/frappe-bench/env/bin/bench; then
+                echo "Frappe bench is available (attempt $attempt/90)"
+                exit 0
+              fi
             fi
             echo "Waiting for backend container (attempt $attempt/90)"
             sleep 10
