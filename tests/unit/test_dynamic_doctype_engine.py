@@ -730,6 +730,7 @@ def test_optional_dynamic_link_with_controller_but_no_target_is_null():
 def test_child_rows_skip_hidden_fields_and_resolve_dynamic_links():
     provider = Provider(
         {
+            "Customer": DocTypeInfo("Customer"),
             "Parent": DocTypeInfo(
                 "Parent", fields=(FieldInfo("rows", "Table", options="Child", required=True),)
             ),
