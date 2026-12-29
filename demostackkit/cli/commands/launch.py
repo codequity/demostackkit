@@ -154,7 +154,7 @@ def launch(
             admin_password=settings["site"]["admin_password"],
             timezone=settings["site"]["timezone"],
         ),
-        required_apps=["frappe", *settings.get("apps", ["erpnext"])],
+        required_apps=["frappe", *(settings.get("apps") or ["erpnext"])],
     )
 
     stages = [
