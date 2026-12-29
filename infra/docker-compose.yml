@@ -52,9 +52,12 @@ x-erpnext-volumes: &erpnext-volumes
   - env:/home/frappe/frappe-bench/env
   # Shared runtime socket directory for Frappe Flow's flow-server daemon (v16+).
   - flow-server:/home/frappe/frappe-bench/flow-server
-  # MariaDB client 11.8+ (frappe/erpnext >= v16.61) requires TLS by default;
-  # our mariadb:10.6 has none. skip-ssl keeps bench new-site / SQL restore working.
+  # MariaDB client 11.8+ defaults to TLS, while the bundled MariaDB 10.6
+  # service has no TLS certificates. Load skip-ssl system-wide so it applies
+  # regardless of which Unix user runs bench/mysql inside the Frappe container.
+  - ./frappe-my.cnf:/etc/mysql/conf.d/zz-demostackkit-client.cnf:ro
   - ./frappe-my.cnf:/home/frappe/.my.cnf:ro
+  - ./frappe-my.cnf:/root/.my.cnf:ro
 
 x-erpnext-depends: &erpnext-depends
   depends_on:
