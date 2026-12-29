@@ -1075,3 +1075,26 @@ def test_doctype_link_filters_unknown_registry_entries():
     gateway.available["DocType"] = ["Missing DocType"]
     with pytest.raises(ValueError, match="Cannot auto-create linked DocType DocType"):
         DynamicDocumentExecutor(provider, gateway).create("Reference", ctx())
+
+
+def test_prerequisite_traversal_deduplicates_shared_dependencies():
+    provider = Provider(
+        {
+            "Root": DocTypeInfo(
+                "Root",
+                fields=(
+                    FieldInfo("left", "Link", options="Left", required=True),
+                    FieldInfo("right", "Link", options="Right", required=True),
+                ),
+            ),
+            "Left": DocTypeInfo(
+                "Left", fields=(FieldInfo("shared", "Link", options="Shared", required=True),)
+            ),
+            "Right": DocTypeInfo(
+                "Right", fields=(FieldInfo("shared", "Link", options="Shared", required=True),)
+            ),
+            "Shared": DocTypeInfo("Shared"),
+        }
+    )
+    edges = DependencyResolver(provider).prerequisites(["Root"])
+    assert sum(edge.target == "Shared" for edge in edges) == 2
