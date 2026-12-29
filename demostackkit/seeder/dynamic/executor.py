@@ -1,7 +1,7 @@
 """Frappe document creation with reusable links, dynamic links and child rows.
 
-The engine is deliberately adapter-driven: unit tests use an in-memory gateway,
-while production uses FrappeDocumentGateway inside a connected Frappe process.
+The engine is adapter-driven: unit tests use an in-memory gateway, while
+production uses FrappeDocumentGateway inside a connected Frappe process.
 """
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ class FrappeDocumentGateway:
         return document
 
     def submit(self, document: Any) -> Any:
-        if getattr(document, "docstatus", 0) == 0 and getattr(document, "is_submittable", False):
+        if getattr(document, "docstatus", 0) == 0:
             document.submit()
         return document
 
@@ -50,7 +50,6 @@ class ExecutionPolicy:
     """Controls idempotency and lifecycle without bypassing controller validation."""
 
     submit: bool = True
-    ignore_permissions: bool = True
     reuse_existing: bool = True
     max_child_rows: int = 3
     max_depth: int = 12
@@ -63,6 +62,7 @@ class ExecutionRecord:
     name: str
     created: bool
     submitted: bool = False
+    values: dict[str, Any] = field(default_factory=dict)
 
 
 class DynamicDocumentExecutor:
@@ -99,7 +99,7 @@ class DynamicDocumentExecutor:
         if self.policy.reuse_existing and filters:
             existing = self.gateway.exists(doctype, filters)
             if existing:
-                record = ExecutionRecord(doctype, str(existing), False, False)
+                record = ExecutionRecord(doctype, str(existing), False, False, values)
                 self._records.append(record)
                 return record
         document = self.gateway.create(doctype, values)
@@ -108,7 +108,7 @@ class DynamicDocumentExecutor:
         if self.policy.submit and meta.is_submittable:
             saved = self.gateway.submit(saved)
             submitted = True
-        record = ExecutionRecord(doctype, str(getattr(saved, "name", "")), True, submitted)
+        record = ExecutionRecord(doctype, str(getattr(saved, "name", "")), True, submitted, values)
         self._records.append(record)
         return record
 
@@ -169,14 +169,18 @@ class DynamicDocumentExecutor:
         target = self.gateway.get_values(str(controller), "name")
         if target:
             return target[0]
+        if info.required:
+            raise ValueError(f"Dynamic Link {meta.name}.{info.fieldname} has no record in {controller}")
         return None
 
     def _child_rows(self, info: FieldInfo, context: GenerationContext, depth: int) -> list[dict[str, Any]]:
+        if depth > self.policy.max_depth:
+            raise RuntimeError(f"Maximum child-table depth exceeded at {info.options}")
         child_meta = self.provider.get_doctype(info.options)
         if not child_meta.istable:
             raise ValueError(f"{info.options} referenced by {info.fieldname} is not a child DocType")
         rows: list[dict[str, Any]] = []
-        for index in range(self.policy.max_child_rows):
+        for _ in range(self.policy.max_child_rows):
             row: dict[str, Any] = {}
             for child_field in child_meta.fields:
                 if child_field.hidden or child_field.read_only or child_field.fieldtype in {"Section Break", "Column Break", "Tab Break", "HTML", "Button", "Image"}:
