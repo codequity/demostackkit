@@ -405,3 +405,23 @@ def test_engine_strict_success_calls_coverage_assertion():
         ["Item"], ctx(), root_overrides={"Item": {"item_name": "Wheat"}}
     )
     assert result.coverage.complete
+
+
+def test_optional_unsupported_child_field_is_omitted():
+    provider = Provider({
+        "Parent": DocTypeInfo("Parent", fields=(FieldInfo("rows", "Table", options="Child"),)),
+        "Child": DocTypeInfo("Child", istable=True, fields=(FieldInfo("optional", "Unknown"),)),
+    })
+    gateway = Gateway()
+    DynamicDocumentExecutor(provider, gateway, policy=ExecutionPolicy(max_child_rows=1)).create("Parent", ctx())
+    assert gateway.documents[0].values["rows"] == []
+
+
+def test_child_row_with_only_hidden_fields_is_not_appended():
+    provider = Provider({
+        "Parent": DocTypeInfo("Parent", fields=(FieldInfo("rows", "Table", options="Child"),)),
+        "Child": DocTypeInfo("Child", istable=True, fields=(FieldInfo("hidden", "Data", hidden=True),)),
+    })
+    gateway = Gateway()
+    DynamicDocumentExecutor(provider, gateway, policy=ExecutionPolicy(max_child_rows=1)).create("Parent", ctx())
+    assert gateway.documents[0].values["rows"] == []
