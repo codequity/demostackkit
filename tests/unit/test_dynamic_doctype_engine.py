@@ -296,7 +296,7 @@ def test_dynamic_link_uses_controller_and_required_missing_raises():
                         "reference_name", "Dynamic Link", options="reference_type", required=True
                     ),
                 ),
-            )
+            ),
         }
     )
     gateway = Gateway()
@@ -568,7 +568,7 @@ def test_optional_dynamic_link_without_controller_is_skipped():
             "Note": DocTypeInfo(
                 "Note",
                 fields=(FieldInfo("reference_name", "Dynamic Link", options="reference_type"),),
-            )
+            ),
         }
     )
     executor = DynamicDocumentExecutor(provider, Gateway())
@@ -587,7 +587,7 @@ def test_dynamic_link_can_use_context_controller_and_missing_required_target_fai
                         "reference_name", "Dynamic Link", options="reference_type", required=True
                     ),
                 ),
-            )
+            ),
         }
     )
     context = ctx()
@@ -717,7 +717,7 @@ def test_optional_dynamic_link_with_controller_but_no_target_is_null():
             "Note": DocTypeInfo(
                 "Note",
                 fields=(FieldInfo("reference_name", "Dynamic Link", options="reference_type"),),
-            )
+            ),
         }
     )
     context = ctx()
@@ -1280,7 +1280,7 @@ def test_executor_does_not_leak_dynamic_link_controller_between_documents():
                         "reference_name", "Dynamic Link", options="reference_type", required=True
                     ),
                 ),
-            )
+            ),
         }
     )
     gateway = Gateway()
@@ -1427,7 +1427,7 @@ def test_dynamic_link_uses_overridden_controller_even_when_controller_field_is_l
                     ),
                     FieldInfo("reference_type", "Select", options="Customer\\nSupplier"),
                 ),
-            )
+            ),
         }
     )
     gateway = Gateway()
@@ -1757,9 +1757,11 @@ def test_dynamic_link_rejects_uninstalled_controller_doctype():
                 "Note",
                 fields=(
                     FieldInfo("reference_type", "Data"),
-                    FieldInfo("reference_name", "Dynamic Link", options="reference_type", required=True),
+                    FieldInfo(
+                        "reference_name", "Dynamic Link", options="reference_type", required=True
+                    ),
                 ),
-            )
+            ),
         }
     )
     with pytest.raises(ValueError, match="targets unknown DocType"):
@@ -1778,7 +1780,7 @@ def test_optional_dynamic_link_ignores_uninstalled_controller_doctype():
                     FieldInfo("reference_type", "Data"),
                     FieldInfo("reference_name", "Dynamic Link", options="reference_type"),
                 ),
-            )
+            ),
         }
     )
     gateway = Gateway()
