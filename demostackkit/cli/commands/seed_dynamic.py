@@ -125,7 +125,10 @@ def seed_dynamic(
         try:
             subprocess.run(
                 ["docker", "exec", container, "rm", "-rf", stage_dir],
-                capture_output=True, text=True, check=False, timeout=30,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=30,
             )
         except (OSError, subprocess.TimeoutExpired):
             pass
