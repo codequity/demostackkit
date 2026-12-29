@@ -2127,9 +2127,7 @@ def test_run_manifest_validation_rejects_invalid_version_site_and_records():
     manifest["records"] = "not-a-list"
     with pytest.raises(ValueError, match="records must be a list"):
         validate_manifest(manifest, site="demo.local")
-    manifest["records"] = [
-        {"doctype": "Customer", "name": "C-1", "created_by_demostackkit": False}
-    ]
+    manifest["records"] = [{"doctype": "Customer", "name": "C-1", "created_by_demostackkit": False}]
     with pytest.raises(ValueError, match="invalid or unowned"):
         validate_manifest(manifest, site="demo.local")
 
