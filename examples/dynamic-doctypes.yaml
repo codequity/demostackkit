@@ -1,5 +1,17 @@
-# Configure the exact number of root documents to generate per DocType.
-# Link and child-table dependencies are discovered from the connected Frappe site.
+# Generic ERPNext site and company settings. No industry/scenario selection.
+site:
+  name: demostackkit-demo.localhost
+  timezone: Asia/Kolkata
+  admin_password: admin
+
+company:
+  name: DemoStackKit Trading Private Limited
+  abbr: DSK
+  currency: INR
+  country: India
+  fiscal_year_start: "04-01"
+
+# Exact root document counts. Linked dependencies are discovered from site metadata.
 doc_types:
   Customer: 30
   Supplier: 12
