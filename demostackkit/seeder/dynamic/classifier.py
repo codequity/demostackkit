@@ -1,9 +1,10 @@
 """Extensible structural DocType classification."""
 from __future__ import annotations
-from enum import Enum
-from typing import Callable
-from demostackkit.seeder.dynamic.metadata import DocTypeInfo
 
+from collections.abc import Callable
+from enum import Enum
+
+from demostackkit.seeder.dynamic.metadata import DocTypeInfo
 class DocTypeCategory(str, Enum):
     CHILD_TABLE = "child_table"
     SINGLE = "single"
