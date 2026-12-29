@@ -18,16 +18,24 @@ app = typer.Typer(
 )
 
 
-def _backend_script(site: str, bench_path: str, operation: str, doctype: str = "",
-                   app_name: str = "", include_reverse: bool = True) -> str:
-    options = json.dumps({
-        "site": site,
-        "bench_path": bench_path,
-        "operation": operation,
-        "doctype": doctype,
-        "app": app_name,
-        "include_reverse": include_reverse,
-    })
+def _backend_script(
+    site: str,
+    bench_path: str,
+    operation: str,
+    doctype: str = "",
+    app_name: str = "",
+    include_reverse: bool = True,
+) -> str:
+    options = json.dumps(
+        {
+            "site": site,
+            "bench_path": bench_path,
+            "operation": operation,
+            "doctype": doctype,
+            "app": app_name,
+            "include_reverse": include_reverse,
+        }
+    )
     return f"""
 import json, frappe
 opts = json.loads({options!r})
@@ -63,22 +71,38 @@ def _run_backend(site: str, script: str, container: str, bench_path: str) -> str
     try:
         prep = subprocess.run(
             ["docker", "exec", container, "mkdir", "-p", stage_dir],
-            capture_output=True, text=True, check=False, timeout=30,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=30,
         )
         if prep.returncode:
             raise RuntimeError(prep.stderr or "could not prepare backend staging directory")
         copied = subprocess.run(
             ["docker", "cp", str(package_dir), f"{container}:{stage_dir}/"],
-            capture_output=True, text=True, check=False, timeout=120,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=120,
         )
         if copied.returncode:
             raise RuntimeError(copied.stderr or "could not copy DemostackKit package")
         result = subprocess.run(
             [
-                "docker", "exec", "-i", "-e", f"PYTHONPATH={stage_dir}", container,
-                f"{bench_path}/env/bin/python", "-c", script,
+                "docker",
+                "exec",
+                "-i",
+                "-e",
+                f"PYTHONPATH={stage_dir}",
+                container,
+                f"{bench_path}/env/bin/python",
+                "-c",
+                script,
             ],
-            capture_output=True, text=True, check=False, timeout=600,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=600,
         )
         if result.returncode:
             raise RuntimeError(result.stderr or result.stdout or "Frappe inspection failed")
@@ -87,7 +111,10 @@ def _run_backend(site: str, script: str, container: str, bench_path: str) -> str
         try:
             subprocess.run(
                 ["docker", "exec", container, "rm", "-rf", stage_dir],
-                capture_output=True, text=True, check=False, timeout=30,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=30,
             )
         except (OSError, subprocess.TimeoutExpired):
             pass
@@ -106,8 +133,10 @@ def inspect_doctypes(
         raise typer.BadParameter("--site must be non-empty")
     try:
         output = _run_backend(
-            site, _backend_script(site, bench_path, "doctypes", app_name=app_name),
-            container, bench_path,
+            site,
+            _backend_script(site, bench_path, "doctypes", app_name=app_name),
+            container,
+            bench_path,
         )
     except (OSError, subprocess.TimeoutExpired, RuntimeError) as exc:
         console.print(f"[red]DocType inspection failed: {exc}[/red]")
@@ -134,7 +163,11 @@ def inspect_doctype(
     container: Annotated[str, typer.Option("--container")] = "demostackkit-backend-1",
     bench_path: Annotated[str, typer.Option("--bench-path")] = "/home/frappe/frappe-bench",
     include_reverse: Annotated[
-        bool, typer.Option("--include-reverse/--no-reverse", help="Scan reverse Dynamic Link associations")
+        bool,
+        typer.Option(
+            "--include-reverse/--no-reverse",
+            help="Scan reverse Dynamic Link associations",
+        ),
     ] = True,
 ) -> None:
     """Inspect one DocType's fields, constraints, dependencies and associations."""
@@ -146,7 +179,10 @@ def inspect_doctype(
         output = _run_backend(
             site,
             _backend_script(
-                site, bench_path, "doctype", doctype=doctype,
+                site,
+                bench_path,
+                "doctype",
+                doctype=doctype,
                 include_reverse=include_reverse,
             ),
             container, bench_path,
