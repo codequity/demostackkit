@@ -67,19 +67,18 @@ jobs:
           docker compose -p "$COMPOSE_PROJECT_NAME" -f infra/docker-compose.yml up -d \
             db redis-cache redis-queue backend
 
-      - name: Wait for Frappe backend health
+      - name: Wait for Frappe backend container
         shell: bash
         run: |
           set -euo pipefail
+          container_id="$(docker compose -p "$COMPOSE_PROJECT_NAME" -f infra/docker-compose.yml ps -q backend)"
           for attempt in $(seq 1 90); do
-            container_id="$(docker compose -p "$COMPOSE_PROJECT_NAME" -f infra/docker-compose.yml ps -q backend)"
-            if [ -n "$container_id" ]; then
-              health="$(docker inspect --format='{{.State.Health.Status}}' "$container_id" 2>/dev/null || true)"
-              echo "Backend health: ${health:-starting} (attempt $attempt/90)"
-              if [ "$health" = "healthy" ]; then
-                exit 0
-              fi
+            if [ -n "$container_id" ] && docker exec "$container_id" \
+              test -x /home/frappe/frappe-bench/env/bin/bench; then
+              echo "Frappe bench is available (attempt $attempt/90)"
+              exit 0
             fi
+            echo "Waiting for backend container (attempt $attempt/90)"
             sleep 10
           done
           docker compose -p "$COMPOSE_PROJECT_NAME" -f infra/docker-compose.yml logs --no-color backend
