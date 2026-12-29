@@ -176,9 +176,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
     created_roots = {record["doctype"] for record in launch_manifest["records"]}
     root_names = {
         doctype: {
-            record["name"]
-            for record in launch_manifest["records"]
-            if record["doctype"] == doctype
+            record["name"] for record in launch_manifest["records"] if record["doctype"] == doctype
         }
         for doctype in expected_roots
     }
@@ -220,13 +218,12 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
     )
 
     work_order_names = [
-        record["name"]
-        for record in launch_manifest["records"]
-        if record["doctype"] == "Work Order"
+        record["name"] for record in launch_manifest["records"] if record["doctype"] == "Work Order"
     ]
     work_order_rows = _frappe_json(
         "[(doc.production_item, doc.bom_no, doc.company, doc.qty, doc.docstatus) "
-        "for name in " + repr(work_order_names)
+        "for name in "
+        + repr(work_order_names)
         + " for doc in [frappe.get_doc('Work Order', name)]]"
     )
     assert work_order_rows and all(
@@ -239,14 +236,11 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
     )
 
     job_card_names = [
-        record["name"]
-        for record in launch_manifest["records"]
-        if record["doctype"] == "Job Card"
+        record["name"] for record in launch_manifest["records"] if record["doctype"] == "Job Card"
     ]
     job_card_rows = _frappe_json(
         "[(doc.work_order, doc.workstation, doc.operation, doc.company, doc.docstatus) "
-        "for name in " + repr(job_card_names)
-        + " for doc in [frappe.get_doc('Job Card', name)]]"
+        "for name in " + repr(job_card_names) + " for doc in [frappe.get_doc('Job Card', name)]]"
     )
     assert job_card_rows and all(
         work_order in root_names["Work Order"]
@@ -265,7 +259,8 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
     quality_rows = _frappe_json(
         "[(doc.reference_type, doc.reference_name, doc.item_code, "
         "doc.sample_size, doc.docstatus) "
-        "for name in " + repr(quality_names)
+        "for name in "
+        + repr(quality_names)
         + " for doc in [frappe.get_doc('Quality Inspection', name)]]"
     )
     assert quality_rows and all(
@@ -294,26 +289,19 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
     )
 
     quotation_names = [
-        record["name"]
-        for record in launch_manifest["records"]
-        if record["doctype"] == "Quotation"
+        record["name"] for record in launch_manifest["records"] if record["doctype"] == "Quotation"
     ]
     quotation_rows = _frappe_json(
         "[(doc.docstatus, doc.party_name, doc.company, "
         "[(row.item_code, row.qty, row.uom) for row in doc.items]) "
-        "for name in "
-        + repr(quotation_names)
-        + " for doc in [frappe.get_doc('Quotation', name)]]"
+        "for name in " + repr(quotation_names) + " for doc in [frappe.get_doc('Quotation', name)]]"
     )
     assert quotation_rows and all(
         docstatus == 0
         and party_name in root_names["Customer"]
         and company
         and items
-        and all(
-            code in root_names["Item"] and qty > 0 and uom == "Nos"
-            for code, qty, uom in items
-        )
+        and all(code in root_names["Item"] and qty > 0 and uom == "Nos" for code, qty, uom in items)
         for docstatus, party_name, company, items in quotation_rows
     )
 
@@ -393,10 +381,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         and customer == root_names["Customer"]
         and company
         and items
-        and all(
-            code == root_names["Item"] and qty > 0 and uom == "Nos"
-            for code, qty, uom in items
-        )
+        and all(code == root_names["Item"] and qty > 0 and uom == "Nos" for code, qty, uom in items)
         for docstatus, customer, company, items in sales_rows
     )
     assert purchase_rows and all(
