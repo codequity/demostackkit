@@ -50,7 +50,11 @@ class FieldGeneratorRegistry:
             # app-specific flags can impose accounting and inventory invariants.
             return GenerationResult(0)
         if ft == "Select":
-            choices = [v.strip() for v in info.options.splitlines() if v.strip()]
+            choices = [
+                value.strip()
+                for value in info.options.replace("\\n", "\n").splitlines()
+                if value.strip()
+            ]
             return (
                 GenerationResult(rng.choice(choices))
                 if choices
