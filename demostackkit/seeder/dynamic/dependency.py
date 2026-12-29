@@ -108,7 +108,18 @@ class DependencyResolver:
                 continue
             visited.add(current)
             for edge in self.direct(current):
-                if edge.target not in known or (edge.child and not include_child_tables):
+                # Only mandatory static Link fields are prerequisite edges.
+                # Child tables are embedded in their parent; Dynamic Links are
+                # runtime associations; fetch_from is derived data. None should
+                # cause standalone documents to be recursively created.
+                if edge.target not in known:
+                    continue
+                if edge.kind != "link" or not edge.required:
+                    continue
+                if edge.child and not include_child_tables:
+                    continue
+                target = self.provider.get_doctype(edge.target)
+                if target.istable or target.issingle or target.is_virtual:
                     continue
                 edges[(edge.source, edge.target, edge.fieldname)] = edge
                 if edge.target not in visited:
