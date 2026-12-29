@@ -165,4 +165,4 @@ print(result.coverage.as_dict())
 
 ## Test coverage meaning
 
-The Python coverage gate measures executed statements and branches in the dynamic engine package. It does not prove every installed app's DocTypes, custom fields, workflows, accounting rules or stock invariants are valid. Use the Frappe-site smoke test and scenario-specific integration tests for those guarantees.
+The Python coverage gate measures executed statements and branches in the dynamic engine package. It does not prove every installed app's DocTypes, custom fields, workflows, accounting rules or stock invariants are valid. Use the Frappe-site smoke test and app-specific integration tests for those guarantees.
