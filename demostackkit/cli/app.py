@@ -60,6 +60,7 @@ from demostackkit.cli.commands import (  # noqa: E402
     reset,
     restore,
     seed,
+    seed_dynamic,
     status,
     up,
     use,
@@ -72,6 +73,7 @@ app.command("up")(up.up)
 app.command("down")(down.down)
 app.command("reset")(reset.reset)
 app.command("seed")(seed.seed)
+app.command("seed-dynamic")(seed_dynamic.seed_dynamic)
 app.command("backup")(backup.backup)
 app.command("restore")(restore.restore)
 app.command("validate")(validate.validate)
