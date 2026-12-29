@@ -39,7 +39,11 @@ class DynamicDemoDataEngine:
         coverage = CoverageReport()
         created: list[ExecutionRecord] = []
         overrides = root_overrides or {}
-        for group in discovery.plan.ordered_groups:
+        # The discovery graph is intentionally comprehensive for inspection.
+        # Only mandatory, static Link prerequisites are executable dependencies.
+        execution_edges = self.discovery.resolver.prerequisites(roots)
+        execution_plan = self.discovery.planner.build(roots, execution_edges)
+        for group in execution_plan.ordered_groups:
             for doctype in group:
                 info: DocTypeInfo = self.provider.get_doctype(doctype)
                 if info.istable or info.issingle or info.is_virtual:
