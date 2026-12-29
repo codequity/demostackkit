@@ -31,6 +31,7 @@ def load_launch_config(path: Path) -> dict[str, Any]:
     site = raw.get("site")
     company = raw.get("company")
     doc_types = raw.get("doc_types")
+    apps = raw.get("apps")
     if (
         not isinstance(site, dict)
         or not isinstance(site.get("name"), str)
@@ -41,13 +42,30 @@ def load_launch_config(path: Path) -> dict[str, Any]:
         raise typer.BadParameter("Config requires company.name")
     if not isinstance(company.get("abbr"), str) or not company["abbr"].strip():
         raise typer.BadParameter("Config requires company.abbr")
-    if not isinstance(doc_types, dict) or not doc_types:
-        raise typer.BadParameter("Config requires a non-empty doc_types mapping")
-    for name, count in doc_types.items():
-        if not isinstance(name, str) or not name.strip():
-            raise typer.BadParameter("DocType names must be non-empty strings")
+    if doc_types is not None:
+        if not isinstance(doc_types, dict) or not doc_types:
+            raise typer.BadParameter("doc_types must be a non-empty mapping when supplied")
+        for name, count in doc_types.items():
+            if not isinstance(name, str) or not name.strip():
+                raise typer.BadParameter("DocType names must be non-empty strings")
+            if isinstance(count, bool) or not isinstance(count, int) or count < 1:
+                raise typer.BadParameter(f"Count for {name!r} must be a positive integer")
+    elif (
+        not isinstance(apps, list)
+        or not apps
+        or any(not isinstance(app, str) or not app.strip() for app in apps)
+    ):
+        raise typer.BadParameter("Config requires either doc_types or a non-empty apps list")
+    if apps is not None:
+        if not isinstance(apps, list) or not apps or any(
+            not isinstance(app, str) or not app.strip() for app in apps
+        ):
+            raise typer.BadParameter("apps must be a non-empty list of Frappe app names")
+        if not isinstance(raw.get("scenario"), str) or not raw["scenario"].strip():
+            raise typer.BadParameter("App-level config requires a named scenario")
+        count = raw.get("records_per_doctype", 50)
         if isinstance(count, bool) or not isinstance(count, int) or count < 1:
-            raise typer.BadParameter(f"Count for {name!r} must be a positive integer")
+            raise typer.BadParameter("records_per_doctype must be a positive integer")
     site["name"] = site["name"].strip()
     if not site["name"].endswith(".localhost") or site["name"] == ".localhost":
         raise typer.BadParameter("site.name must end in .localhost for the bundled Traefik router")
@@ -80,12 +98,15 @@ def launch(
     settings = load_launch_config(config)
     site = settings["site"]["name"]
     company = settings["company"]
-    counts = settings["doc_types"]
-
     console.print(f"[bold cyan]DemoStackKit launch[/bold cyan] site={site}")
     console.print(f"  Company: {company['name']}")
-    for doctype, count in counts.items():
-        console.print(f"  {doctype}: {count}")
+    if settings.get("apps"):
+        console.print(f"  Apps: {', '.join(settings['apps'])}")
+        console.print(f"  Scenario: {settings['scenario']}")
+        console.print(f"  Records per DocType: {settings.get('records_per_doctype', 50)}")
+    else:
+        for doctype, count in settings["doc_types"].items():
+            console.print(f"  {doctype}: {count}")
     if dry_run:
         console.print("[yellow]Dry-run: no containers, site, or documents were created.[/yellow]")
         return
