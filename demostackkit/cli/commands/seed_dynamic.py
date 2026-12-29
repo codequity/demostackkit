@@ -93,9 +93,33 @@ def seed_dynamic(
         raise typer.BadParameter("--site must be non-empty")
     counts = load_doctype_config(config)
     doctype_overrides = load_doctype_overrides(config)
+    payload = _load_yaml(config)
+    apps = payload.get("apps", [])
+    scenario = payload.get("scenario", "")
+    records_per_doctype = payload.get("records_per_doctype", 50)
+    if not counts and (not isinstance(apps, list) or not apps):
+        raise typer.BadParameter("Configure either doc_types or apps with a scenario")
+    if apps and (
+        not isinstance(apps, list)
+        or any(not isinstance(app, str) or not app.strip() for app in apps)
+    ):
+        raise typer.BadParameter("'apps' must be a list of non-empty Frappe app names")
+    if apps and (not isinstance(scenario, str) or not scenario.strip()):
+        raise typer.BadParameter("'scenario' must be a non-empty scenario name when apps is set")
+    if (
+        isinstance(records_per_doctype, bool)
+        or not isinstance(records_per_doctype, int)
+        or records_per_doctype < 1
+    ):
+        raise typer.BadParameter("'records_per_doctype' must be a positive integer")
+    company = payload.get("company", {})
     options = {
         "site": site,
         "doc_types": counts,
+        "apps": apps,
+        "scenario": scenario,
+        "records_per_doctype": records_per_doctype,
+        "company_abbr": company.get("abbr", "DEMO") if isinstance(company, dict) else "DEMO",
         "doctype_overrides": doctype_overrides,
         "dry_run": dry_run,
         "submit": submit,
@@ -103,8 +127,13 @@ def seed_dynamic(
         "bench_path": bench_path,
     }
     console.print(f"[bold cyan]Dynamic DocType seeding[/bold cyan] site={site}")
-    for doctype, count in counts.items():
-        console.print(f"  {doctype}: {count}")
+    if apps:
+        console.print(f"  Apps: {', '.join(apps)}")
+        console.print(f"  Scenario: {scenario}")
+        console.print(f"  Records per DocType: {records_per_doctype}")
+    else:
+        for doctype, count in counts.items():
+            console.print(f"  {doctype}: {count}")
 
     package_dir = Path(__file__).resolve().parents[2]
     if not (package_dir / "__init__.py").is_file():
