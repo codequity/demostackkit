@@ -48,6 +48,52 @@ class DependencyResolver:
                     )
         return result
 
+    def reverse_dynamic_link_parents(self, target_doctype: str) -> list[Dependency]:
+        """Find standalone DocTypes that link to *target_doctype* through a Dynamic Link child table.
+
+        Frappe patterns such as Address.links and Contact.links store the
+        referenced DocType and document name in a child table. Those links
+        cannot be discovered by walking fields on the target DocType, so scan
+        installed DocType metadata and inspect each parent table's child schema.
+        """
+        known = set(self.provider.list_doctypes())
+        if target_doctype not in known:
+            raise ValueError(f"Unknown DocType: {target_doctype}")
+        matches: dict[tuple[str, str, str], Dependency] = {}
+        for parent_name in sorted(known):
+            parent = self.provider.get_doctype(parent_name)
+            if parent.istable or parent.issingle or parent.is_virtual:
+                continue
+            for parent_field in parent.fields:
+                if parent_field.fieldtype not in {"Table", "Table MultiSelect"} or not parent_field.options:
+                    continue
+                if parent_field.options not in known:
+                    continue
+                child = self.provider.get_doctype(parent_field.options)
+                if not child.istable:
+                    continue
+                for dynamic_field in child.fields:
+                    if dynamic_field.fieldtype != "Dynamic Link" or not dynamic_field.options:
+                        continue
+                    controller = next(
+                        (field for field in child.fields if field.fieldname == dynamic_field.options),
+                        None,
+                    )
+                    if controller is None:
+                        continue
+                    # Dynamic Link's controller stores the referenced DocType.
+                    # A Data, Select, or Link controller is valid; the actual
+                    # target document name is written into the Dynamic Link field.
+                    matches[(parent_name, parent_field.fieldname, child.name)] = Dependency(
+                        parent_name,
+                        target_doctype,
+                        parent_field.fieldname,
+                        "reverse_dynamic_link",
+                        parent_field.required,
+                        True,
+                    )
+        return sorted(matches.values(), key=lambda edge: (edge.source, edge.fieldname, edge.target))
+
     def recursive(self, roots: list[str], *, include_child_tables: bool = True) -> list[Dependency]:
         visited: set[str] = set()
         edges: dict[tuple[str, str, str], Dependency] = {}
