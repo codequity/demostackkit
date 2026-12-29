@@ -207,6 +207,35 @@ try:
             "failures": failures,
         }}
         print(json.dumps(output, default=str, indent=2))
+
+        # Print a concise, human-readable summary after the detailed JSON report.
+        print("\\n" + "=" * 68)
+        print("GENERATED DOCUMENTS SUMMARY")
+        print("=" * 68)
+        print(f'{"DocType":<32} {"Requested":>9} {"Created":>9} {"Failed":>8}')
+        print("-" * 68)
+        for doctype, requested_count in requested.items():
+            created_count = len(created_roots.get(doctype, []))
+            failed_count = sum(1 for item in failures if item["doctype"] == doctype)
+            print(f'{doctype:<32} {requested_count:>9} {created_count:>9} {failed_count:>8}')
+        total_requested = sum(requested.values())
+        total_created = sum(len(names) for names in created_roots.values())
+        print("-" * 68)
+        print(f'{"ROOT TOTAL":<32} {total_requested:>9} {total_created:>9} {len(failures):>8}')
+
+        dependency_records = [
+            record for record in executor.records
+            if record.doctype not in requested
+        ]
+        dependency_created = sum(1 for record in dependency_records if record.created)
+        dependency_reused = sum(1 for record in dependency_records if not record.created)
+        submitted_count = sum(1 for record in executor.records if record.submitted)
+        print(f"Dependencies: {len(dependency_records)} processed "
+              f"({dependency_created} created, {dependency_reused} reused)")
+        print(f"Documents submitted: {submitted_count}")
+        print(f"Overall result: {'FAILED' if failures else 'SUCCESS'}")
+        print("=" * 68)
+
         if failures:
             raise SystemExit(1)
 finally:
