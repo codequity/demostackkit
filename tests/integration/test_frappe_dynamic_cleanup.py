@@ -148,7 +148,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
             ],
             timeout=3000,
         )
-        launch_match = re.search(r"DemoStackKit run ID:\\s*(demo-[a-f0-9]+)", launch.stdout)
+        launch_match = re.search(r"DemoStackKit run ID:\s*(demo-[a-f0-9]+)", launch.stdout)
         assert launch_match, f"launch did not report its generation run:\\n{launch.stdout}"
         launch_run_id = launch_match.group(1)
     launch_manifest = _manifest(launch_run_id)
