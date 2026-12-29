@@ -105,9 +105,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
 
     for description in descriptions:
         assert _frappe_json(
-            "frappe.db.get_value('ToDo', {'description': "
-            + repr(description)
-            + "}, 'name')"
+            "frappe.db.get_value('ToDo', {'description': " + repr(description) + "}, 'name')"
         )
 
     preview = _run(
@@ -142,17 +140,19 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
     )
 
     for description in descriptions:
-        assert _frappe_json(
-            "frappe.db.get_value('ToDo', {'description': "
-            + repr(description)
-            + "}, 'name')"
-        ) is None
+        assert (
+            _frappe_json(
+                "frappe.db.get_value('ToDo', {'description': " + repr(description) + "}, 'name')"
+            )
+            is None
+        )
 
-    assert _frappe_json(
-        "frappe.db.get_value('ToDo', {'name': "
-        + repr(sentinel_name)
-        + "}, 'description')"
-    ) == sentinel_description
+    assert (
+        _frappe_json(
+            "frappe.db.get_value('ToDo', {'name': " + repr(sentinel_name) + "}, 'description')"
+        )
+        == sentinel_description
+    )
 
     manifest_dir = f"{BENCH_PATH}/sites/{SITE}/private/files/demostackkit/manifests"
     for run_id in run_ids:
