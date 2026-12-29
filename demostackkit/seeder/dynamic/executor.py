@@ -147,6 +147,7 @@ class DynamicDocumentExecutor:
             if existing:
                 record = ExecutionRecord(doctype, str(existing), False, False, values)
                 self._records.append(record)
+                self._remember_reference(context, doctype, record.name)
                 return record
         document = self.gateway.create(doctype, values)
         saved = self.gateway.save(document)
@@ -155,10 +156,21 @@ class DynamicDocumentExecutor:
         # document rather than orphaning it outside the manifest.
         record = ExecutionRecord(doctype, str(getattr(saved, "name", "")), True, False, values)
         self._records.append(record)
+        self._remember_reference(context, doctype, record.name)
         if self.policy.submit and meta.is_submittable:
             saved = self.gateway.submit(saved)
             record.submitted = True
         return record
+
+
+    @staticmethod
+    def _remember_reference(context: GenerationContext, doctype: str, name: str) -> None:
+        """Cache persisted document names for later Link and Dynamic Link resolution."""
+        if name:
+            names = context.reference_cache.setdefault(doctype, [])
+            if name not in names:
+                names.append(name)
+
 
     def _build_values(
         self, meta: DocTypeInfo, context: GenerationContext, overrides: dict[str, Any], depth: int
@@ -252,6 +264,10 @@ class DynamicDocumentExecutor:
             # standalone document type (for example accounting dimensions).
             candidates = [name for name in candidates if self._is_standalone_doctype(str(name))]
         if candidates:
+            cached_names = context.reference_cache.get(info.options, [])
+            for cached_name in reversed(cached_names):
+                if cached_name in candidates:
+                    return cached_name
             return candidates[0]
         key = f"{info.options}:{info.fieldname}"
         if key in self._resolving:
@@ -327,6 +343,9 @@ class DynamicDocumentExecutor:
                     f"Dynamic Link {meta.name}.{info.fieldname} targets unknown DocType {controller!r}"
                 )
             return None
+        cached_names = context.reference_cache.get(str(controller), [])
+        if cached_names:
+            return cached_names[-1]
         target = self.gateway.get_values(str(controller), "name")
         if target:
             return target[0]
