@@ -381,7 +381,7 @@ def test_executor_skips_non_persisted_and_optional_unsupported_fields():
     assert gateway.documents[0].values == {}
 
 
-def test_link_resolver_and_existing_link_candidates_are_preferred():
+def test_optional_link_uses_explicit_resolver_and_skips_arbitrary_existing_candidate():
     provider = Provider(
         {
             "Doc": DocTypeInfo(
@@ -401,7 +401,46 @@ def test_link_resolver_and_existing_link_candidates_are_preferred():
     )
     executor = DynamicDocumentExecutor(provider, gateway)
     executor.create("Doc", context)
-    assert gateway.documents[0].values == {"customer": "CUSTOMER-OVERRIDE", "supplier": "SUP-1"}
+    assert gateway.documents[0].values == {"customer": "CUSTOMER-OVERRIDE", "supplier": None}
+
+
+def test_optional_link_does_not_select_first_existing_target_record():
+    provider = Provider(
+        {
+            "Customer": DocTypeInfo(
+                "Customer",
+                fields=(FieldInfo("default_bank_account", "Link", options="Account"),),
+            ),
+            "Account": DocTypeInfo("Account", fields=(FieldInfo("account_name", "Data"),)),
+        }
+    )
+    gateway = Gateway()
+    gateway.available["Account"] = ["Application of Funds (Assets) - DSK"]
+    executor = DynamicDocumentExecutor(provider, gateway)
+    executor.create("Customer", ctx())
+    assert gateway.documents[0].values["default_bank_account"] is None
+    assert len(gateway.documents) == 1
+
+
+def test_optional_link_respects_doctype_default():
+    provider = Provider(
+        {
+            "Customer": DocTypeInfo(
+                "Customer",
+                fields=(
+                    FieldInfo(
+                        "default_bank_account",
+                        "Link",
+                        options="Account",
+                        default="Configured Bank - DSK",
+                    ),
+                ),
+            )
+        }
+    )
+    gateway = Gateway()
+    DynamicDocumentExecutor(provider, gateway).create("Customer", ctx())
+    assert gateway.documents[0].values["default_bank_account"] == "Configured Bank - DSK"
 
 
 def test_optional_cyclic_link_returns_none_and_invalid_target_rejected():
@@ -410,7 +449,9 @@ def test_optional_cyclic_link_returns_none_and_invalid_target_rejected():
             "A": DocTypeInfo("A", fields=(FieldInfo("b", "Link", options="B"),)),
             "B": DocTypeInfo("B", fields=(FieldInfo("a", "Link", options="A"),)),
             "Child": DocTypeInfo("Child", istable=True),
-            "Parent": DocTypeInfo("Parent", fields=(FieldInfo("child", "Link", options="Child"),)),
+            "Parent": DocTypeInfo(
+                "Parent", fields=(FieldInfo("child", "Link", options="Child", required=True),)
+            ),
         }
     )
     gateway = Gateway()
