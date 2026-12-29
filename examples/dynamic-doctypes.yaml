@@ -14,3 +14,10 @@ company:
 # Exact root document counts. Linked dependencies are discovered from site metadata.
 doc_types:
   Customer: 1
+
+# Explicit business-rule overrides. Keys are Frappe fieldnames; values may
+# also contain complete child-table row lists when a condition requires them.
+doctype_overrides:
+  Customer:
+    # Do not enable company restriction unless Allowed Companies rows are supplied.
+    restrict_to_companies: 0
