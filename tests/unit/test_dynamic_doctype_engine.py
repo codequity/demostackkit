@@ -1903,6 +1903,92 @@ def test_builtin_sales_and_purchase_order_strategies_generate_and_validate():
     assert generated_purchase["schedule_date"] is not None
 
 
+
+def test_manufacturing_strategy_validates_bom_work_order_job_card_and_quality():
+    from demostackkit.seeder.dynamic.erpnext_strategies import (
+        ERPNextManufacturingStrategy,
+        default_erpnext_strategies,
+    )
+
+    strategy = ERPNextManufacturingStrategy()
+    registry = default_erpnext_strategies()
+    assert strategy.supports("BOM", DocTypeInfo("BOM"))
+    assert strategy.supports("Work Order", DocTypeInfo("Work Order"))
+    assert strategy.supports("Job Card", DocTypeInfo("Job Card"))
+    assert strategy.supports("Quality Inspection", DocTypeInfo("Quality Inspection"))
+    assert not strategy.supports("Stock Entry", DocTypeInfo("Stock Entry"))
+    bom = {
+        "item": "FOOD-ITEM-0001",
+        "company": "AAHAR",
+        "currency": "INR",
+        "items": [{"item_code": "FOOD-ITEM-0002", "qty": 25, "uom": "Nos", "rate": 100}],
+    }
+    assert registry.generate("BOM", DocTypeInfo("BOM"), bom, ctx()) == bom
+    work_order = {
+        "production_item": "FOOD-ITEM-0001",
+        "bom_no": "BOM-0001",
+        "company": "AAHAR",
+        "qty": 100,
+    }
+    assert registry.generate("Work Order", DocTypeInfo("Work Order"), work_order, ctx()) == work_order
+    job_card = {
+        "work_order": "WO-0001",
+        "workstation": "LINE-01",
+        "operation": "Mixing",
+        "company": "AAHAR",
+    }
+    assert registry.generate("Job Card", DocTypeInfo("Job Card"), job_card, ctx()) == job_card
+    inspection = {
+        "inspection_type": "Incoming",
+        "reference_type": "Purchase Receipt",
+        "reference_name": "PR-0001",
+        "item_code": "FOOD-ITEM-0002",
+        "sample_size": 5,
+    }
+    assert (
+        registry.generate("Quality Inspection", DocTypeInfo("Quality Inspection"), inspection, ctx())
+        == inspection
+    )
+
+
+@pytest.mark.parametrize(
+    ("doctype", "values", "message"),
+    [
+        ("BOM", {"item": "ITEM", "company": "CO", "currency": "INR", "items": []}, "raw-material"),
+        ("Work Order", {"production_item": "ITEM", "company": "CO", "qty": 10}, "BOM"),
+        ("Job Card", {"work_order": "WO", "workstation": "LINE", "company": "CO"}, "operation"),
+        (
+            "Quality Inspection",
+            {
+                "inspection_type": "Incoming",
+                "reference_type": "Purchase Receipt",
+                "reference_name": "PR",
+                "item_code": "ITEM",
+                "sample_size": 0,
+            },
+            "sample_size",
+        ),
+    ],
+)
+def test_manufacturing_strategy_rejects_incomplete_documents(doctype, values, message):
+    from demostackkit.seeder.dynamic.erpnext_strategies import ERPNextManufacturingStrategy
+
+    with pytest.raises(ValueError, match=message):
+        ERPNextManufacturingStrategy().validate(DocTypeInfo(doctype), values, ctx())
+
+
+def test_executor_honors_explicit_name_for_prompt_named_doctype():
+    provider = Provider(
+        {"Operation": DocTypeInfo("Operation", app="erpnext", fields=(FieldInfo("description", "Text"),))}
+    )
+    gateway = Gateway()
+    record = DynamicDocumentExecutor(provider, gateway).create(
+        "Operation", ctx(), {"name": "Food Mixing 001", "description": "Mixing"}
+    )
+    assert record.name == "Operation-1"
+    assert gateway.documents[0].values["name"] == "Food Mixing 001"
+
+
 def test_transaction_strategy_skips_missing_date_fields():
     from demostackkit.seeder.dynamic.erpnext_strategies import ERPNextTransactionStrategy
 
