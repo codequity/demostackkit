@@ -547,6 +547,7 @@ def test_optional_link_uses_explicit_resolver_and_skips_arbitrary_existing_candi
     executor = DynamicDocumentExecutor(provider, gateway)
     executor.create("Doc", context)
     assert gateway.documents[0].values == {"customer": "CUSTOMER-OVERRIDE", "supplier": None}
+    assert context.reference_cache["Customer"] == ["CUSTOMER-OVERRIDE"]
 
 
 def test_required_link_resolver_can_fall_back_to_existing_candidate():
@@ -565,6 +566,7 @@ def test_required_link_resolver_can_fall_back_to_existing_candidate():
     context.link_resolver = lambda doctype, field: None
     DynamicDocumentExecutor(provider, gateway).create("Order", context)
     assert gateway.documents[0].values["customer"] == "CUST-VALID"
+    assert context.reference_cache["Customer"] == ["CUST-VALID"]
 
 
 def test_optional_link_does_not_select_first_existing_target_record():
@@ -814,6 +816,7 @@ def test_child_rows_skip_hidden_fields_and_resolve_dynamic_links():
     executor.create("Parent", ctx())
     row = gateway.documents[0].values["rows"][0]
     assert row["reference"] == "CUST-CHILD"
+    assert context.reference_cache["Customer"] == ["CUST-CHILD"]
     assert "hidden" not in row
 
 
