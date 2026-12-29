@@ -5,14 +5,14 @@ build-backend = "hatchling.build"
 [project]
 name = "demostackkit"
 version = "0.1.0"
-description = "Create, manage and distribute ERPNext demo environments for different industries"
+description = "Provision ERPNext demo environments and generate DocType data from live Frappe metadata"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
 authors = [
     { name = "DemoStackKit Contributors" },
 ]
-keywords = ["erpnext", "frappe", "demo", "docker", "erp"]
+keywords = ["erpnext", "frappe", "demo", "docker", "erp", "doctype", "metadata"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
