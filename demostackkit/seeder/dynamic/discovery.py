@@ -8,6 +8,7 @@ from demostackkit.seeder.dynamic.dependency import Dependency, DependencyResolve
 from demostackkit.seeder.dynamic.graph import DependencyPlan, DependencyPlanner
 from demostackkit.seeder.dynamic.metadata import DocTypeInfo, MetadataProvider
 
+
 @dataclass(frozen=True)
 class DiscoveryResult:
     doctypes: tuple[DocTypeInfo, ...]
