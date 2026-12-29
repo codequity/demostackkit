@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from demostackkit.docker.compose_runner import ComposeRunner
 
 import typer
+
 from demostackkit.cli.console import console
 
 
