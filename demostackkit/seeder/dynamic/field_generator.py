@@ -19,6 +19,9 @@ class GenerationContext:
     reference_date: date = field(default_factory=date.today)
     link_resolver: Callable[[str, FieldInfo], Any] | None = None
     values: dict[str, Any] = field(default_factory=dict)
+    # Caller-supplied values are kept separate from generated candidates so
+    # domain strategies can safely override unsafe metadata defaults.
+    explicit_values: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
