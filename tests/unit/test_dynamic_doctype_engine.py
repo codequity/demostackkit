@@ -2081,3 +2081,90 @@ def test_inserted_draft_is_recorded_before_submission_failure_for_cleanup():
     assert executor.records[0].created is True
     assert executor.records[0].submitted is False
     assert executor.records[0].name == "Sales Invoice-1"
+
+
+def test_run_manifest_helpers_track_only_created_owned_documents():
+    from types import SimpleNamespace
+
+    from demostackkit.seeder.dynamic.manifest import (
+        cleanup_candidates,
+        new_manifest,
+        record_created,
+        validate_manifest,
+    )
+
+    manifest = new_manifest("demo.local", "db-demo", "demo-run-1")
+    record_created(
+        manifest,
+        SimpleNamespace(doctype="Customer", name="C-0", created=False, submitted=False),
+    )
+    record_created(
+        manifest,
+        SimpleNamespace(doctype="Customer", name="", created=True, submitted=False),
+    )
+    created = SimpleNamespace(doctype="Customer", name="C-1", created=True, submitted=True)
+    record_created(manifest, created)
+    record_created(manifest, created)
+    assert manifest["manifest_version"] == 1
+    assert manifest["site"] == "demo.local"
+    assert manifest["database"] == "db-demo"
+    assert len(manifest["records"]) == 1
+    assert manifest["records"][0]["created_by_demostackkit"] is True
+    assert manifest["records"][0]["submitted"] is True
+    validate_manifest(manifest, site="demo.local")
+    assert cleanup_candidates(manifest) == manifest["records"]
+
+
+def test_run_manifest_validation_rejects_invalid_version_site_and_records():
+    from demostackkit.seeder.dynamic.manifest import new_manifest, validate_manifest
+
+    with pytest.raises(ValueError, match="Unsupported"):
+        validate_manifest({}, site="demo.local")
+    manifest = new_manifest("other.local", "db-demo", "demo-run-1")
+    with pytest.raises(ValueError, match="belongs to site"):
+        validate_manifest(manifest, site="demo.local")
+    manifest["site"] = "demo.local"
+    manifest["records"] = "not-a-list"
+    with pytest.raises(ValueError, match="records must be a list"):
+        validate_manifest(manifest, site="demo.local")
+    manifest["records"] = [
+        {"doctype": "Customer", "name": "C-1", "created_by_demostackkit": False}
+    ]
+    with pytest.raises(ValueError, match="invalid or unowned"):
+        validate_manifest(manifest, site="demo.local")
+
+
+def test_cleanup_candidates_retry_failed_but_skip_deleted_and_unowned():
+    from demostackkit.seeder.dynamic.manifest import cleanup_candidates, new_manifest
+
+    manifest = new_manifest("demo.local", "db-demo", "demo-run-1")
+    manifest["records"] = [
+        {"doctype": "Company", "name": "CO-1", "created_by_demostackkit": True, "status": "created"},
+        {"doctype": "Customer", "name": "C-1", "created_by_demostackkit": True, "status": "cleanup_failed"},
+        {"doctype": "Supplier", "name": "S-1", "created_by_demostackkit": False, "status": "created"},
+        {"doctype": "Item", "name": "I-1", "created_by_demostackkit": True, "status": "deleted"},
+    ]
+    assert [(item["doctype"], item["name"]) for item in cleanup_candidates(manifest)] == [
+        ("Customer", "C-1"),
+        ("Company", "CO-1"),
+    ]
+
+
+def test_cleanup_backend_script_compiles_and_never_force_deletes():
+    from demostackkit.cli.commands.cleanup import _build_script
+
+    script = _build_script(
+        {
+            "site": "demo.local",
+            "run_id": None,
+            "dry_run": False,
+            "bench_path": "/home/frappe/frappe-bench",
+        }
+    )
+    compile(script, "<cleanup-backend-script>", "exec")
+    assert "validate_manifest" in script
+    assert "cleanup_candidates" in script
+    assert "doc.cancel()" in script
+    assert "frappe.delete_doc(doctype, name, ignore_permissions=True)" in script
+    assert "force=True" not in script
+    assert "frappe.destroy()" in script
