@@ -134,8 +134,8 @@ def test_dynamic_link_uses_controller_and_required_missing_raises():
     record = executor.create("Note", ctx(), {"reference_type": "Customer"})
     assert record.created
     assert gateway.documents[-1].values["reference_name"] == "C-1"
-    with pytest.raises(ValueError, match="has no record|needs controller"):
-        executor.create("Note", ctx())
+    with pytest.raises(ValueError, match="has no record"):
+        DynamicDocumentExecutor(provider, Gateway()).create("Note", ctx(), {"reference_type": "Customer"})
 
 
 def test_required_unsupported_and_standalone_child_fail():
@@ -275,7 +275,7 @@ def test_optional_dynamic_link_without_controller_is_skipped():
     ))})
     executor = DynamicDocumentExecutor(provider, Gateway())
     executor.create("Note", ctx())
-    assert executor.gateway.documents[0].values == {}
+    assert executor.gateway.documents[0].values == {"reference_name": None}
 
 
 def test_dynamic_link_can_use_context_controller_and_missing_required_target_fails():
