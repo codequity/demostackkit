@@ -1788,3 +1788,68 @@ def test_optional_dynamic_link_ignores_uninstalled_controller_doctype():
         "Note", ctx(), {"reference_type": "Not Installed"}
     )
     assert gateway.documents[0].values["reference_name"] is None
+
+
+def test_inspect_all_app_filter_is_case_insensitive():
+    from demostackkit.seeder.dynamic.analyzer import DocTypeAnalyzer
+
+    provider = Provider(
+        {
+            "Customer": DocTypeInfo("Customer", app="ERPNext", module="Selling"),
+            "Custom Doc": DocTypeInfo("Custom Doc", app="custom_app", module="Custom"),
+        }
+    )
+    results = DocTypeAnalyzer(provider).inspect_all(app="erpnext")
+    assert [item.metadata.name for item in results] == ["Customer"]
+
+
+def test_field_diagnostic_serializes_extended_metadata():
+    from demostackkit.seeder.dynamic.analyzer import DocTypeAnalyzer
+
+    provider = Provider(
+        {
+            "Customer": DocTypeInfo(
+                "Customer",
+                fields=(
+                    FieldInfo(
+                        "customer_name",
+                        "Data",
+                        label="Customer Name",
+                        default="Demo",
+                        length=140,
+                        hidden=True,
+                        depends_on="eval:doc.customer_type",
+                    ),
+                ),
+            )
+        }
+    )
+    field = DocTypeAnalyzer(provider).inspect("Customer").as_dict()["fields"][0]
+    assert field["label"] == "Customer Name"
+    assert field["default"] == "Demo"
+    assert field["length"] == 140
+    assert field["hidden"] is True
+    assert field["depends_on"] == "eval:doc.customer_type"
+
+
+def test_metadata_provider_uses_module_def_when_module_app_helper_missing():
+    from demostackkit.seeder.dynamic.metadata import FrappeMetadataProvider
+
+    class Meta:
+        module = "Selling"
+        fields = []
+
+    class Frappe:
+        def get_all(self, doctype, pluck=None, filters=None, fields=None, limit=None):
+            if doctype == "DocType":
+                return ["Customer"]
+            if doctype == "Module Def":
+                assert filters == {"module_name": "Selling"}
+                assert fields == ["app_name"]
+                return [{"app_name": "ERPNext"}]
+            return []
+
+        def get_meta(self, doctype):
+            return Meta()
+
+    assert FrappeMetadataProvider(Frappe()).get_doctype("Customer").app == "ERPNext"
