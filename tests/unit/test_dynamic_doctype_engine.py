@@ -1,0 +1,215 @@
+"""Unit tests for dynamic document execution, child rows and coverage."""
+from __future__ import annotations
+
+import random
+from dataclasses import dataclass
+from typing import Any
+
+import pytest
+
+from demostackkit.seeder.dynamic.coverage import CoverageReport
+from demostackkit.seeder.dynamic.engine import DynamicDemoDataEngine
+from demostackkit.seeder.dynamic.executor import DynamicDocumentExecutor, ExecutionPolicy, FrappeDocumentGateway
+from demostackkit.seeder.dynamic.field_generator import GenerationContext
+from demostackkit.seeder.dynamic.metadata import DocTypeInfo, FieldInfo
+
+
+class Provider:
+    def __init__(self, data: dict[str, DocTypeInfo]):
+        self.data = data
+
+    def list_doctypes(self) -> list[str]:
+        return list(self.data)
+
+    def get_doctype(self, name: str) -> DocTypeInfo:
+        return self.data[name]
+
+
+@dataclass
+class Document:
+    doctype: str
+    values: dict[str, Any]
+    name: str = ""
+    docstatus: int = 0
+    is_submittable: bool = False
+
+
+class Gateway:
+    def __init__(self):
+        self.documents: list[Document] = []
+        self.available: dict[str, list[str]] = {}
+        self.existing: dict[tuple[str, str], str] = {}
+
+    def exists(self, doctype: str, filters: dict[str, Any]) -> str | None:
+        return self.existing.get((doctype, repr(sorted(filters.items()))))
+
+    def create(self, doctype: str, values: dict[str, Any]) -> Document:
+        return Document(doctype, values)
+
+    def save(self, document: Document) -> Document:
+        document.name = f"{document.doctype}-{len(self.documents) + 1}"
+        self.documents.append(document)
+        return document
+
+    def submit(self, document: Document) -> Document:
+        document.docstatus = 1
+        return document
+
+    def get_values(self, doctype: str, fieldname: str, filters: dict[str, Any] | None = None) -> list[Any]:
+        return self.available.get(doctype, [])
+
+
+def ctx() -> GenerationContext:
+    return GenerationContext(random.Random(10), industry="food_processing", scenario="production")
+
+
+def test_gateway_maps_frappe_calls():
+    class DB:
+        def exists(self, doctype, filters):
+            return "X-1"
+    class Frappe:
+        db = DB()
+        def get_doc(self, values):
+            return values
+        def get_all(self, doctype, filters, pluck):
+            return ["A"]
+    gateway = FrappeDocumentGateway(Frappe())
+    assert gateway.exists("Item", {"item_code": "A"}) == "X-1"
+    assert gateway.create("Item", {"item_name": "A"})["doctype"] == "Item"
+    assert gateway.get_values("Item", "name") == ["A"]
+    assert gateway.save(type("D", (), {"insert": lambda self, **kwargs: "ok"})()) is not None
+    assert gateway.submit(type("D", (), {"docstatus": 1})()).docstatus == 1
+
+
+def test_create_link_and_child_rows_and_submit():
+    provider = Provider({
+        "Order": DocTypeInfo("Order", is_submittable=True, fields=(
+            FieldInfo("customer", "Link", options="Customer", required=True),
+            FieldInfo("items", "Table", options="Order Item"),
+        )),
+        "Customer": DocTypeInfo("Customer", fields=(FieldInfo("customer_name", "Data"),)),
+        "Order Item": DocTypeInfo("Order Item", istable=True, fields=(
+            FieldInfo("item_code", "Link", options="Item", required=True),
+            FieldInfo("qty", "Int", required=True),
+        )),
+        "Item": DocTypeInfo("Item", fields=(FieldInfo("item_name", "Data"),)),
+    })
+    gateway = Gateway()
+    gateway.available["Customer"] = ["CUST-1"]
+    gateway.available["Item"] = ["ITEM-1"]
+    executor = DynamicDocumentExecutor(provider, gateway, policy=ExecutionPolicy(max_child_rows=2))
+    record = executor.create("Order", ctx())
+    assert record.created and record.submitted
+    order = gateway.documents[-1]
+    assert order.values["customer"] == "CUST-1"
+    assert len(order.values["items"]) == 2
+    assert order.values["items"][0]["item_code"] == "ITEM-1"
+
+
+def test_link_auto_create_and_reuse_existing():
+    provider = Provider({
+        "Customer": DocTypeInfo("Customer", fields=(FieldInfo("customer_name", "Data"),)),
+        "Order": DocTypeInfo("Order", fields=(FieldInfo("customer", "Link", options="Customer"),)),
+    })
+    gateway = Gateway()
+    executor = DynamicDocumentExecutor(provider, gateway)
+    record = executor.create("Order", ctx())
+    assert record.created
+    assert any(doc.doctype == "Customer" for doc in gateway.documents)
+    filters = {"name": "CUSTOMER-EXISTING"}
+    gateway.existing[("Order", repr(sorted(filters.items())))] = "ORDER-EXISTING"
+    executor = DynamicDocumentExecutor(provider, gateway, policy=ExecutionPolicy(existing_filters={"Order": filters}))
+    reused = executor.create("Order", ctx())
+    assert not reused.created and reused.name == "ORDER-EXISTING"
+
+
+def test_dynamic_link_uses_controller_and_required_missing_raises():
+    provider = Provider({"Note": DocTypeInfo("Note", fields=(
+        FieldInfo("reference_type", "Select", options="Customer\nSupplier"),
+        FieldInfo("reference_name", "Dynamic Link", options="reference_type", required=True),
+    ))})
+    gateway = Gateway()
+    gateway.available["Customer"] = ["C-1"]
+    executor = DynamicDocumentExecutor(provider, gateway)
+    record = executor.create("Note", ctx(), {"reference_type": "Customer"})
+    assert record.created
+    assert gateway.documents[-1].values["reference_name"] == "C-1"
+    with pytest.raises(ValueError, match="needs controller"):
+        executor.create("Note", ctx())
+
+
+def test_required_unsupported_and_standalone_child_fail():
+    provider = Provider({
+        "Broken": DocTypeInfo("Broken", fields=(FieldInfo("ref", "Dynamic Link", required=True),)),
+        "Child": DocTypeInfo("Child", istable=True),
+    })
+    executor = DynamicDocumentExecutor(provider, Gateway())
+    with pytest.raises(ValueError, match="controlling DocType"):
+        executor.create("Broken", ctx())
+    with pytest.raises(ValueError, match="standalone"):
+        executor.create("Child", ctx())
+
+
+def test_child_target_must_be_table():
+    provider = Provider({"Parent": DocTypeInfo("Parent", fields=(FieldInfo("rows", "Table", options="Not Child"),)),
+                         "Not Child": DocTypeInfo("Not Child")})
+    with pytest.raises(ValueError, match="not a child DocType"):
+        DynamicDocumentExecutor(provider, Gateway()).create("Parent", ctx())
+
+
+def test_depth_guard_and_cyclic_link_guard():
+    provider = Provider({
+        "A": DocTypeInfo("A", fields=(FieldInfo("b", "Link", options="B", required=True),)),
+        "B": DocTypeInfo("B", fields=(FieldInfo("a", "Link", options="A", required=True),)),
+    })
+    with pytest.raises(ValueError, match="cyclic required Link"):
+        DynamicDocumentExecutor(provider, Gateway()).create("A", ctx())
+    with pytest.raises(RuntimeError, match="depth"):
+        DynamicDocumentExecutor(provider, Gateway(), policy=ExecutionPolicy(max_depth=0)).create("A", ctx())
+
+
+def test_scenario_strategy_and_override_are_applied():
+    provider = Provider({"Item": DocTypeInfo("Item", fields=(FieldInfo("item_name", "Data"),))})
+    executor = DynamicDocumentExecutor(provider, Gateway(), strategies={
+        "Item": lambda values, context: {"item_group": "Raw Material"}
+    })
+    executor.create("Item", ctx(), {"item_name": "Wheat"})
+    assert executor.records[0].created
+    assert executor.gateway.documents[0].values == {"item_name": "Wheat", "item_group": "Raw Material"}
+
+
+def test_coverage_report_and_strict_failure():
+    report = CoverageReport()
+    info = DocTypeInfo("Item", fields=(FieldInfo("item_code", "Data", required=True),
+                                      FieldInfo("hidden", "Data", hidden=True),
+                                      FieldInfo("label", "Section Break")))
+    report.add_doctype(info, {})
+    assert report.coverage_percent == 0
+    assert len(report.missing_required) == 1
+    report.mark_created("Item")
+    with pytest.raises(RuntimeError, match="incomplete"):
+        report.assert_complete()
+    report.add_doctype(info, {"item_code": "WHEAT"})
+    assert report.coverage_percent == 50
+    assert report.as_dict()["created_doctypes"] == ["Item"]
+
+
+def test_engine_runs_discovered_graph_in_dependency_order():
+    provider = Provider({
+        "Order": DocTypeInfo("Order", fields=(FieldInfo("customer", "Link", options="Customer"),)),
+        "Customer": DocTypeInfo("Customer", fields=(FieldInfo("customer_name", "Data"),)),
+    })
+    gateway = Gateway()
+    gateway.available["Customer"] = ["C-1"]
+    executor = DynamicDocumentExecutor(provider, gateway)
+    result = DynamicDemoDataEngine(provider, executor).run(["Order"], ctx(), strict_coverage=False)
+    assert result.discovery.plan.doctypes.index("Customer") < result.discovery.plan.doctypes.index("Order")
+    assert result.coverage.created_doctypes == {"Customer", "Order"}
+    assert len(result.records) == 2
+
+
+def test_engine_strict_mode_propagates_execution_error():
+    provider = Provider({"Broken": DocTypeInfo("Broken", fields=(FieldInfo("x", "Unknown", required=True),))})
+    engine = DynamicDemoDataEngine(provider, DynamicDocumentExecutor(provider, Gateway()))
+    with pytest.raises(ValueError, match="No generator"):
+        engine.run(["Broken"], ctx())
