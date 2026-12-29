@@ -83,6 +83,10 @@ def test_build_script_uses_requested_doctype_counts_and_recursive_executor() -> 
     assert '"Item": 12' in script
     assert "executor.create(doctype, context, configured_values)" in script
     assert "DocTypeDiscovery(provider).discover([doctype])" in script
+    # Reverse Dynamic Link tables are optional associations, not dependencies
+    # of every document that happens to be referenced by them.
+    assert "reverse_dynamic_link_parents" not in script
+    assert "reverse_dynamic_link_dependents" not in script
     assert "industry" not in script
     assert "scenario" not in script
 
