@@ -36,9 +36,7 @@ def test_load_doctype_config_rejects_invalid_counts(tmp_path: Path, yaml_text: s
 def test_example_config_starts_with_one_customer_only() -> None:
     config_path = Path(__file__).resolve().parents[2] / "examples" / "dynamic-doctypes.yaml"
     assert command.load_doctype_config(config_path) == {"Customer": 1}
-    assert command.load_doctype_overrides(config_path) == {
-        "Customer": {"restrict_to_companies": 0}
-    }
+    assert command.load_doctype_overrides(config_path) == {"Customer": {"restrict_to_companies": 0}}
 
 
 def test_load_doctype_overrides_accepts_scalar_and_child_table_values(tmp_path: Path) -> None:
@@ -59,9 +57,7 @@ def test_load_doctype_overrides_accepts_scalar_and_child_table_values(tmp_path: 
 
 
 @pytest.mark.parametrize("override_text", ["[]", "Customer: []", "Customer: value"])
-def test_load_doctype_overrides_rejects_invalid_shapes(
-    tmp_path: Path, override_text: str
-) -> None:
+def test_load_doctype_overrides_rejects_invalid_shapes(tmp_path: Path, override_text: str) -> None:
     config = tmp_path / "bad.yaml"
     config.write_text(
         f"doc_types:\n  Customer: 1\ndoctype_overrides:\n{override_text}\n",
