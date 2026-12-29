@@ -34,6 +34,10 @@ doctype_overrides:
   Warehouse:
     parent_warehouse: "All Warehouses - DSKIT"
   Item:
+    item_code: DSK-INT-ITEM-001
+    item_name: DSK Integration Item
+    item_group: Products
+    stock_uom: Nos
     is_stock_item: 0
     is_fixed_asset: 0
     has_variants: 0
@@ -41,3 +45,27 @@ doctype_overrides:
     is_purchase_item: 1
   Opportunity:
     opportunity_from: Customer
+  Sales Order:
+    selling_price_list: Standard Selling
+    conversion_rate: 1
+    plc_conversion_rate: 1
+    items:
+      - item_code: DSK-INT-ITEM-001
+        item_name: DSK Integration Item
+        qty: 2
+        uom: Nos
+        conversion_factor: 1
+        delivery_date: "2027-01-15"
+  Purchase Order:
+    buying_price_list: Standard Buying
+    conversion_rate: 1
+    items:
+      - item_code: DSK-INT-ITEM-001
+        item_name: DSK Integration Item
+        qty: 3
+        uom: Nos
+        stock_uom: Nos
+        conversion_factor: 1
+        base_rate: 100
+        base_amount: 300
+        schedule_date: "2027-01-15"
