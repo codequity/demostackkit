@@ -1689,6 +1689,8 @@ def test_transaction_strategy_skips_missing_date_fields():
     assert strategy.generate(DocTypeInfo("Sales Order"), {}, ctx()) == {}
     assert strategy.generate(DocTypeInfo("Purchase Order"), {}, ctx()) == {}
     assert strategy.generate(DocTypeInfo("Quotation"), {}, ctx()) == {}
+    assert strategy.generate(DocTypeInfo("Delivery Note"), {}, ctx()) == {}
+    assert strategy.generate(DocTypeInfo("Purchase Receipt"), {}, ctx()) == {}
 
 
 def test_transaction_strategy_preserves_explicit_dates_and_existing_values():
@@ -1702,6 +1704,8 @@ def test_transaction_strategy_preserves_explicit_dates_and_existing_values():
     metadata = DocTypeInfo("Sales Order", fields=(FieldInfo("delivery_date", "Date"),))
     assert strategy.supports("Sales Order", metadata)
     assert strategy.supports("Quotation", DocTypeInfo("Quotation"))
+    assert strategy.supports("Delivery Note", DocTypeInfo("Delivery Note"))
+    assert strategy.supports("Purchase Receipt", DocTypeInfo("Purchase Receipt"))
     assert not strategy.supports("Invoice", DocTypeInfo("Invoice"))
     assert strategy.dependencies(metadata) == []
     assert strategy.generate(metadata, {"delivery_date": "2030-01-01"}, context) == {}
@@ -1772,6 +1776,23 @@ def test_transaction_strategy_rejects_incomplete_business_documents(doctype, val
     metadata = DocTypeInfo(doctype)
     with pytest.raises(ValueError, match=message):
         ERPNextTransactionStrategy().validate(metadata, values, ctx())
+
+
+
+def test_purchase_receipt_strategy_accepts_received_quantity():
+    from demostackkit.seeder.dynamic.erpnext_strategies import ERPNextTransactionStrategy
+
+    strategy = ERPNextTransactionStrategy()
+    strategy.validate(
+        DocTypeInfo("Purchase Receipt"),
+        {
+            "supplier": "SUP-1",
+            "company": "COMP-1",
+            "items": [{"item_code": "ITEM-1", "received_qty": 2}],
+        },
+        ctx(),
+    )
+
 
 
 def test_inspection_service_reports_full_graph_and_structural_warnings():
