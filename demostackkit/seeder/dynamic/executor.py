@@ -156,6 +156,7 @@ class DynamicDocumentExecutor:
                 result = self.generators.generate(info, context)
                 if result.supported:
                     values[info.fieldname] = result.value
+                    context.values[info.fieldname] = result.value
                 elif info.required:
                     raise ValueError(
                         f"Required field {meta.name}.{info.fieldname}: {result.reason}"
