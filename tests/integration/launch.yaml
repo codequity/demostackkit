@@ -109,6 +109,8 @@ doctype_overrides:
       - item_code: DSK-INT-ITEM-001
         item_name: DSK Integration Item
         received_qty: 3
+        qty: 3
+        rejected_qty: 0
         stock_uom: Nos
         uom: Nos
         conversion_factor: 1
