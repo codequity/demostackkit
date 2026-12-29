@@ -1,5 +1,6 @@
 """Metadata-driven DocType discovery, generation and execution."""
 
+from demostackkit.seeder.dynamic.analyzer import DocTypeAnalyzer, DocTypeInspection, FieldDiagnostic
 from demostackkit.seeder.dynamic.classifier import DocTypeCategory, DocTypeClassifier
 from demostackkit.seeder.dynamic.coverage import CoverageReport, FieldCoverage
 from demostackkit.seeder.dynamic.dependency import Dependency, DependencyResolver
@@ -17,6 +18,7 @@ from demostackkit.seeder.dynamic.field_generator import (
     GenerationResult,
 )
 from demostackkit.seeder.dynamic.graph import DependencyPlan, DependencyPlanner
+from demostackkit.seeder.dynamic.strategies import DocTypeStrategy, StrategyRegistry
 from demostackkit.seeder.dynamic.metadata import (
     DocTypeInfo,
     FieldInfo,
@@ -30,6 +32,11 @@ __all__ = [
     "DependencyPlanner",
     "DependencyResolver",
     "DiscoveryResult",
+    "DocTypeAnalyzer",
+    "DocTypeInspection",
+    "DocTypeStrategy",
+    "FieldDiagnostic",
+    "StrategyRegistry",
     "DocTypeCategory",
     "DocTypeClassifier",
     "DocTypeDiscovery",
