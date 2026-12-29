@@ -194,6 +194,14 @@ class DynamicDocumentExecutor:
         if not info.required:
             return None
         candidates = self.gateway.get_values(info.options, "name")
+        if info.options == "DocType":
+            # The DocType table also contains child tables, Singles and virtual
+            # DocTypes. Frappe validators reject those in places that require a
+            # standalone document type (for example accounting dimensions).
+            candidates = [
+                name for name in candidates
+                if self._is_standalone_doctype(str(name))
+            ]
         if candidates:
             return candidates[0]
         key = f"{info.options}:{info.fieldname}"
@@ -208,6 +216,13 @@ class DynamicDocumentExecutor:
             return record.name
         finally:
             self._resolving.remove(key)
+
+    def _is_standalone_doctype(self, name: str) -> bool:
+        try:
+            target = self.provider.get_doctype(name)
+        except (KeyError, LookupError):
+            return False
+        return not (target.istable or target.issingle or target.is_virtual)
 
     def _dynamic_link(
         self,
