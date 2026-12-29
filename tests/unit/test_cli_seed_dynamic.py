@@ -44,10 +44,10 @@ def test_example_config_starts_with_one_customer_only() -> None:
 def test_load_doctype_overrides_accepts_scalar_and_child_table_values(tmp_path: Path) -> None:
     config = tmp_path / "demo.yaml"
     config.write_text(
-        "doc_types:\\n  Customer: 1\\n"
-        "doctype_overrides:\\n  Customer:\\n"
-        "    restrict_to_companies: 0\\n"
-        "    allowed_companies:\\n      - company: Example Company\\n",
+        "doc_types:\n  Customer: 1\n"
+        "doctype_overrides:\n  Customer:\n"
+        "    restrict_to_companies: 0\n"
+        "    allowed_companies:\n      - company: Example Company\n",
         encoding="utf-8",
     )
     assert command.load_doctype_overrides(config) == {
@@ -63,8 +63,10 @@ def test_load_doctype_overrides_rejects_invalid_shapes(
     tmp_path: Path, override_text: str
 ) -> None:
     config = tmp_path / "bad.yaml"
-    config.write_text(f"doc_types:\\n  Customer: 1\\ndoctype_overrides:\\n{override_text}\\n",
-                      encoding="utf-8")
+    config.write_text(
+        f"doc_types:\n  Customer: 1\ndoctype_overrides:\n{override_text}\n",
+        encoding="utf-8",
+    )
     with pytest.raises(Exception):
         command.load_doctype_overrides(config)
 
