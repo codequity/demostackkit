@@ -1,0 +1,202 @@
+"""Frappe document creation with reusable links, dynamic links and child rows.
+
+The engine is deliberately adapter-driven: unit tests use an in-memory gateway,
+while production uses FrappeDocumentGateway inside a connected Frappe process.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any, Callable, Protocol
+
+from demostackkit.seeder.dynamic.field_generator import FieldGeneratorRegistry, GenerationContext
+from demostackkit.seeder.dynamic.metadata import DocTypeInfo, FieldInfo, MetadataProvider
+
+
+class DocumentGateway(Protocol):
+    def exists(self, doctype: str, filters: dict[str, Any]) -> str | None: ...
+    def create(self, doctype: str, values: dict[str, Any]) -> Any: ...
+    def save(self, document: Any) -> Any: ...
+    def submit(self, document: Any) -> Any: ...
+    def get_values(self, doctype: str, fieldname: str, filters: dict[str, Any] | None = None) -> list[Any]: ...
+
+
+class FrappeDocumentGateway:
+    """Thin adapter over Frappe APIs; instantiate only after frappe.connect()."""
+
+    def __init__(self, frappe_module: Any):
+        self.frappe = frappe_module
+
+    def exists(self, doctype: str, filters: dict[str, Any]) -> str | None:
+        return self.frappe.db.exists(doctype, filters)
+
+    def create(self, doctype: str, values: dict[str, Any]) -> Any:
+        return self.frappe.get_doc({"doctype": doctype, **values})
+
+    def save(self, document: Any) -> Any:
+        document.insert(ignore_permissions=True)
+        return document
+
+    def submit(self, document: Any) -> Any:
+        if getattr(document, "docstatus", 0) == 0 and getattr(document, "is_submittable", False):
+            document.submit()
+        return document
+
+    def get_values(self, doctype: str, fieldname: str, filters: dict[str, Any] | None = None) -> list[Any]:
+        return self.frappe.get_all(doctype, filters=filters or {}, pluck=fieldname)
+
+
+@dataclass
+class ExecutionPolicy:
+    """Controls idempotency and lifecycle without bypassing controller validation."""
+
+    submit: bool = True
+    ignore_permissions: bool = True
+    reuse_existing: bool = True
+    max_child_rows: int = 3
+    max_depth: int = 12
+    existing_filters: dict[str, dict[str, Any]] = field(default_factory=dict)
+
+
+@dataclass
+class ExecutionRecord:
+    doctype: str
+    name: str
+    created: bool
+    submitted: bool = False
+
+
+class DynamicDocumentExecutor:
+    """Build documents recursively while respecting Frappe's document lifecycle."""
+
+    def __init__(
+        self,
+        provider: MetadataProvider,
+        gateway: DocumentGateway,
+        generators: FieldGeneratorRegistry | None = None,
+        *,
+        policy: ExecutionPolicy | None = None,
+        strategies: dict[str, Callable[[dict[str, Any], GenerationContext], dict[str, Any]]] | None = None,
+    ):
+        self.provider = provider
+        self.gateway = gateway
+        self.generators = generators or FieldGeneratorRegistry()
+        self.policy = policy or ExecutionPolicy()
+        self.strategies = strategies or {}
+        self._records: list[ExecutionRecord] = []
+        self._resolving: set[str] = set()
+
+    def create(self, doctype: str, context: GenerationContext, overrides: dict[str, Any] | None = None) -> ExecutionRecord:
+        return self._create(doctype, context, overrides or {}, depth=0)
+
+    def _create(self, doctype: str, context: GenerationContext, overrides: dict[str, Any], depth: int) -> ExecutionRecord:
+        if depth > self.policy.max_depth:
+            raise RuntimeError(f"Maximum document dependency depth exceeded at {doctype}")
+        meta = self.provider.get_doctype(doctype)
+        if meta.istable or meta.issingle or meta.is_virtual:
+            raise ValueError(f"{doctype} cannot be inserted as a standalone document")
+        values = self._build_values(meta, context, overrides, depth)
+        filters = self.policy.existing_filters.get(doctype, {})
+        if self.policy.reuse_existing and filters:
+            existing = self.gateway.exists(doctype, filters)
+            if existing:
+                record = ExecutionRecord(doctype, str(existing), False, False)
+                self._records.append(record)
+                return record
+        document = self.gateway.create(doctype, values)
+        saved = self.gateway.save(document)
+        submitted = False
+        if self.policy.submit and meta.is_submittable:
+            saved = self.gateway.submit(saved)
+            submitted = True
+        record = ExecutionRecord(doctype, str(getattr(saved, "name", "")), True, submitted)
+        self._records.append(record)
+        return record
+
+    def _build_values(self, meta: DocTypeInfo, context: GenerationContext, overrides: dict[str, Any], depth: int) -> dict[str, Any]:
+        values: dict[str, Any] = {}
+        for info in meta.fields:
+            if info.fieldname in overrides:
+                values[info.fieldname] = overrides[info.fieldname]
+                continue
+            if info.hidden or info.read_only or info.fieldtype in {"Section Break", "Column Break", "Tab Break", "HTML", "Button", "Image"}:
+                continue
+            if info.fieldtype in {"Table", "Table MultiSelect"}:
+                values[info.fieldname] = self._child_rows(info, context, depth + 1)
+            elif info.fieldtype == "Dynamic Link":
+                values[info.fieldname] = self._dynamic_link(meta, info, values, context, depth + 1)
+            elif info.fieldtype == "Link":
+                values[info.fieldname] = self._link(info, context, depth + 1)
+            else:
+                result = self.generators.generate(info, context)
+                if result.supported:
+                    values[info.fieldname] = result.value
+                elif info.required:
+                    raise ValueError(f"Required field {meta.name}.{info.fieldname}: {result.reason}")
+        strategy = self.strategies.get(meta.name)
+        if strategy:
+            values.update(strategy(values, context))
+        return values
+
+    def _link(self, info: FieldInfo, context: GenerationContext, depth: int) -> Any:
+        if context.link_resolver:
+            resolved = context.link_resolver(info.options, info)
+            if resolved:
+                return resolved
+        candidates = self.gateway.get_values(info.options, "name")
+        if candidates:
+            return candidates[0]
+        key = f"{info.options}:{info.fieldname}"
+        if key in self._resolving:
+            if info.required:
+                raise ValueError(f"Unresolvable cyclic required Link: {info.options}.{info.fieldname}")
+            return None
+        self._resolving.add(key)
+        try:
+            target = self.provider.get_doctype(info.options)
+            if target.istable or target.issingle or target.is_virtual:
+                raise ValueError(f"Cannot auto-create linked DocType {info.options}")
+            record = self._create(info.options, context, {}, depth)
+            return record.name
+        finally:
+            self._resolving.remove(key)
+
+    def _dynamic_link(self, meta: DocTypeInfo, info: FieldInfo, values: dict[str, Any], context: GenerationContext, depth: int) -> Any:
+        controller = values.get(info.options) or context.values.get(info.options)
+        if not controller:
+            if info.required:
+                raise ValueError(f"Dynamic Link {meta.name}.{info.fieldname} needs controller {info.options}")
+            return None
+        target = self.gateway.get_values(str(controller), "name")
+        if target:
+            return target[0]
+        return None
+
+    def _child_rows(self, info: FieldInfo, context: GenerationContext, depth: int) -> list[dict[str, Any]]:
+        child_meta = self.provider.get_doctype(info.options)
+        if not child_meta.istable:
+            raise ValueError(f"{info.options} referenced by {info.fieldname} is not a child DocType")
+        rows: list[dict[str, Any]] = []
+        for index in range(self.policy.max_child_rows):
+            row: dict[str, Any] = {}
+            for child_field in child_meta.fields:
+                if child_field.hidden or child_field.read_only or child_field.fieldtype in {"Section Break", "Column Break", "Tab Break", "HTML", "Button", "Image"}:
+                    continue
+                if child_field.fieldtype in {"Table", "Table MultiSelect"}:
+                    row[child_field.fieldname] = self._child_rows(child_field, context, depth + 1)
+                elif child_field.fieldtype == "Link":
+                    row[child_field.fieldname] = self._link(child_field, context, depth + 1)
+                elif child_field.fieldtype == "Dynamic Link":
+                    row[child_field.fieldname] = self._dynamic_link(child_meta, child_field, row, context, depth + 1)
+                else:
+                    result = self.generators.generate(child_field, context)
+                    if result.supported:
+                        row[child_field.fieldname] = result.value
+                    elif child_field.required:
+                        raise ValueError(f"Required child field {child_meta.name}.{child_field.fieldname}: {result.reason}")
+            if row:
+                rows.append(row)
+        return rows
+
+    @property
+    def records(self) -> tuple[ExecutionRecord, ...]:
+        return tuple(self._records)
