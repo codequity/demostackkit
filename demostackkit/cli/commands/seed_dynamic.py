@@ -9,9 +9,8 @@ from typing import Annotated, Any
 
 import typer
 import yaml
-from rich.console import Console
+from demostackkit.cli.console import console
 
-console = Console()
 
 
 def load_doctype_config(path: Path) -> dict[str, int]:

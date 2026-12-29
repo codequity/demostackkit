@@ -8,10 +8,9 @@ from typing import Annotated, Any
 
 import typer
 import yaml
-from rich.console import Console
+from demostackkit.cli.console import console
 from rich.progress import BarColumn, Progress, SpinnerColumn, TaskProgressColumn, TextColumn, TimeElapsedColumn
 
-console = Console()
 
 
 def load_launch_config(path: Path) -> dict[str, Any]:

@@ -10,9 +10,8 @@ if TYPE_CHECKING:
     from demostackkit.docker.compose_runner import ComposeRunner
 
 import typer
-from rich.console import Console
+from demostackkit.cli.console import console
 
-console = Console()
 
 
 def up(
