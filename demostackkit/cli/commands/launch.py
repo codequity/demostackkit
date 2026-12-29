@@ -8,8 +8,16 @@ from typing import Annotated, Any
 
 import typer
 import yaml
+from rich.progress import (
+    BarColumn,
+    Progress,
+    SpinnerColumn,
+    TaskProgressColumn,
+    TextColumn,
+    TimeElapsedColumn,
+)
+
 from demostackkit.cli.console import console
-from rich.progress import BarColumn, Progress, SpinnerColumn, TaskProgressColumn, TextColumn, TimeElapsedColumn
 
 
 
@@ -98,6 +106,7 @@ def launch(
 
     # Reuse the existing Frappe site/setup-wizard mechanics, but do not load an
     # industry package or invoke any legacy industry seeder.
+    from demostackkit.cli.commands.seed_dynamic import seed_dynamic
     from demostackkit.cli.commands.up import (
         PRINT_HOST_NAME,
         _create_site_if_needed,
@@ -106,7 +115,6 @@ def launch(
     )
     from demostackkit.core.config import CompanyConfig, SiteBootstrapConfig, SiteConfig
     from demostackkit.erpnext.bench import BenchClient
-    from demostackkit.cli.commands.seed_dynamic import seed_dynamic
 
     generic_config = SiteBootstrapConfig(
         company=CompanyConfig(
