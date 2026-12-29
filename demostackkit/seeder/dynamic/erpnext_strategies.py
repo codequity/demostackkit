@@ -52,6 +52,7 @@ class ERPNextMasterStrategy:
                 "is_stock_item": 0,
                 "is_fixed_asset": 0,
                 "has_variants": 0,
+                "variant_of": "",
                 "is_customer_provided_item": 0,
                 "is_sales_item": 1,
                 "is_purchase_item": 1,
