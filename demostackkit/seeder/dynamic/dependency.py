@@ -81,9 +81,12 @@ class DependencyResolver:
                     )
                     if controller is None:
                         continue
-                    # Dynamic Link's controller stores the referenced DocType.
-                    # A Data, Select, or Link controller is valid; the actual
-                    # target document name is written into the Dynamic Link field.
+                    # Reverse document links should be controlled by a Link to
+                    # the DocType registry. Other Dynamic Link controllers may
+                    # point at arbitrary business fields and are not a generic
+                    # parent-to-document association.
+                    if controller.fieldtype != "Link" or controller.options != "DocType":
+                        continue
                     matches[(parent_name, parent_field.fieldname, child.name)] = Dependency(
                         parent_name,
                         target_doctype,
