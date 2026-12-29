@@ -103,6 +103,7 @@ def launch(
         PRINT_HOST_NAME,
         _create_site_if_needed,
         _reload_frappe_services,
+        _wait_for_backend,
     )
     from demostackkit.core.config import CompanyConfig, SiteBootstrapConfig, SiteConfig
     from demostackkit.erpnext.bench import BenchClient
@@ -199,23 +200,3 @@ def _set_env_value(path: Path, key: str, value: str) -> None:
     if not found:
         updated.append(replacement)
     path.write_text("\n".join(updated) + "\n", encoding="utf-8")
-
-
-def _wait_for_backend(runner: Any, timeout_seconds: int) -> None:
-    """Wait for the backend HTTP health endpoint through ComposeRunner."""
-    import time
-
-    from demostackkit.core.exceptions import DockerError
-
-    deadline = time.monotonic() + timeout_seconds
-    while time.monotonic() < deadline:
-        try:
-            runner.exec(
-                "backend",
-                ["bash", "-lc", "curl --fail --silent http://localhost:8000/api/method/ping"],
-            )
-            return
-        except DockerError:
-            time.sleep(5)
-    console.print(f"[red]ERPNext backend did not become healthy within {timeout_seconds}s.[/red]")
-    raise typer.Exit(1)
