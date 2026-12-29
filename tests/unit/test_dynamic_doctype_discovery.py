@@ -168,6 +168,7 @@ def test_metadata_provider_invalidate_all_and_missing_optional_metadata():
 
 def test_field_generator_supported_and_unsupported_types():
     from datetime import date, datetime, time
+
     from demostackkit.seeder.dynamic.field_generator import GenerationResult
 
     registry = FieldGeneratorRegistry()
