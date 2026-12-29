@@ -174,7 +174,7 @@ frappe.init(site=opts["site"], sites_path=opts["bench_path"] + "/sites")
 frappe.connect()
 try:
     from demostackkit.seeder.dynamic import (
-        DependencyResolver, DocTypeDiscovery, DynamicDocumentExecutor, ExecutionPolicy,
+        DocTypeDiscovery, DynamicDocumentExecutor, ExecutionPolicy,
         FrappeDocumentGateway, FrappeMetadataProvider, GenerationContext,
     )
     provider = FrappeMetadataProvider(frappe)
@@ -191,10 +191,8 @@ try:
         requested[actual_name] = count
 
     plans = {{}}
-    dependency_resolver = DependencyResolver(provider)
     for doctype in requested:
         discovery = DocTypeDiscovery(provider).discover([doctype])
-        reverse = dependency_resolver.reverse_dynamic_link_parents(doctype)
         plans[doctype] = {{
             "groups": discovery.plan.ordered_groups,
             "dependencies": [info.name for info in discovery.doctypes if info.name != doctype],
@@ -222,35 +220,6 @@ try:
                     configured_values = opts.get("doctype_overrides", {{}}).get(doctype, {{}})
                     record = executor.create(doctype, context, configured_values)
                     created_roots[doctype].append(record.name)
-                    # Create reverse-linked parent documents (for example
-                    # Address and Contact) using their discovered Dynamic Link
-                    # child-table schemas. No ERPNext DocType names are hard-coded.
-                    for edge in dependency_resolver.reverse_dynamic_link_parents(doctype):
-                        try:
-                            parent_meta = provider.get_doctype(edge.source)
-                            table_field = next(
-                                field for field in parent_meta.fields
-                                if field.fieldname == edge.fieldname
-                            )
-                            child_meta = provider.get_doctype(table_field.options)
-                            dynamic_field = next(
-                                field for field in child_meta.fields
-                                if field.fieldtype == "Dynamic Link" and field.options
-                            )
-                            link_row = {{dynamic_field.options: doctype,
-                                         dynamic_field.fieldname: record.name}}
-                            dependent = executor.create(
-                                edge.source, context, {{edge.fieldname: [link_row]}}
-                            )
-                            print(f"Created dependent {{edge.source}}: {{dependent.name}}")
-                        except Exception as dependent_exc:
-                            failures.append({{
-                                "doctype": edge.source,
-                                "parent_doctype": doctype,
-                                "parent_name": record.name,
-                                "record_index": index + 1,
-                                "error": str(dependent_exc),
-                            }})
                 except Exception as exc:
                     failures.append({{"doctype": doctype, "record_index": index + 1,
                                      "error": str(exc)}})
