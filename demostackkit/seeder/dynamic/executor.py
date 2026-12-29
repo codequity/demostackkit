@@ -344,7 +344,8 @@ class DynamicDocumentExecutor:
         if str(controller) not in set(self.provider.list_doctypes()):
             if info.required:
                 raise ValueError(
-                    f"Dynamic Link {meta.name}.{info.fieldname} targets unknown DocType {controller!r}"
+                    f"Dynamic Link {meta.name}.{info.fieldname} targets unknown "
+                    f"DocType {controller!r}"
                 )
             return None
         cached_names = context.reference_cache.get(str(controller), [])
