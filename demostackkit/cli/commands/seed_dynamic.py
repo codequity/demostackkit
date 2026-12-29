@@ -212,20 +212,20 @@ try:
         print("\\n" + "=" * 68)
         print("GENERATED DOCUMENTS SUMMARY")
         print("=" * 68)
-        print(f'{"DocType":<32} {"Requested":>9} {"Created":>9} {"Failed":>8}')
+        print(f'{{"DocType":<32}} {{"Requested":>9}} {{"Created":>9}} {{"Failed":>8}}')
         print("-" * 68)
         for doctype, requested_count in requested.items():
             created_count = len(created_roots.get(doctype, []))
             failed_count = sum(1 for item in failures if item["doctype"] == doctype)
-            print(f'{doctype:<32} {requested_count:>9} {created_count:>9} {failed_count:>8}')
+            print(f'{{doctype:<32}} {{requested_count:>9}} {{created_count:>9}} {{failed_count:>8}}')
         total_requested = sum(requested.values())
         total_created = sum(len(names) for names in created_roots.values())
         print("-" * 68)
-        print(f'{"ROOT TOTAL":<32} {total_requested:>9} {total_created:>9} {len(failures):>8}')
+        print(f'{{"ROOT TOTAL":<32}} {{total_requested:>9}} {{total_created:>9}} {{len(failures):>8}}')
 
-        root_record_names = {
+        root_record_names = {{
             name for names in created_roots.values() for name in names
-        }
+        }}
         dependency_records = [
             record for record in executor.records
             if record.name not in root_record_names
@@ -236,7 +236,7 @@ try:
         print(f"Dependencies: {len(dependency_records)} processed "
               f"({dependency_created} created, {dependency_reused} reused)")
         print(f"Documents submitted: {submitted_count}")
-        print(f"Overall result: {'FAILED' if failures else 'SUCCESS'}")
+        print(f"Overall result: {{'FAILED' if failures else 'SUCCESS'}}")
         print("=" * 68)
 
         if failures:
