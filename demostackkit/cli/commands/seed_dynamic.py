@@ -194,9 +194,10 @@ try:
     plans = {{}}
     analyzer = DocTypeAnalyzer(provider)
     for doctype in requested:
-        discovery = DocTypeDiscovery(provider).discover([doctype])
-        prerequisite_edges = discovery.resolver.prerequisites([doctype])
-        execution_plan = discovery.planner.build([doctype], prerequisite_edges)
+        discovery_service = DocTypeDiscovery(provider)
+        discovery = discovery_service.discover([doctype])
+        prerequisite_edges = discovery_service.resolver.prerequisites([doctype])
+        execution_plan = discovery_service.planner.build([doctype], prerequisite_edges)
         plans[doctype] = {{
             "discovered_doctypes": [info.name for info in discovery.doctypes],
             "execution_groups": execution_plan.ordered_groups,
