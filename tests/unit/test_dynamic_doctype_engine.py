@@ -924,7 +924,7 @@ def test_recursive_dependencies_include_only_required_static_links():
             "Sales Order Item": DocTypeInfo("Sales Order Item", istable=True),
         }
     )
-    edges = DependencyResolver(provider).recursive(["Sales Order"])
+    edges = DependencyResolver(provider).prerequisites(["Sales Order"])
     assert {(edge.source, edge.target, edge.kind) for edge in edges} == {
         ("Sales Order", "Customer", "link")
     }
@@ -944,3 +944,31 @@ def test_field_generator_uses_current_reference_date_and_valid_email():
     generated_date = generator.generate(FieldInfo("posting_date", "Date"), context)
     assert generated_date.supported
     assert generated_date.value <= date.today()
+
+
+
+def test_prerequisite_traversal_skips_optional_dynamic_child_and_non_persisted_links():
+    provider = Provider(
+        {
+            "Root": DocTypeInfo(
+                "Root",
+                fields=(
+                    FieldInfo("required_ref", "Link", options="Master", required=True),
+                    FieldInfo("optional_ref", "Link", options="Optional"),
+                    FieldInfo("dynamic_ref", "Dynamic Link", options="ref_type", required=True),
+                    FieldInfo("rows", "Table", options="Child", required=True),
+                    FieldInfo("missing", "Link", options="Not Installed", required=True),
+                ),
+            ),
+            "Master": DocTypeInfo(
+                "Master", fields=(FieldInfo("parent", "Link", options="Root", required=True),)
+            ),
+            "Optional": DocTypeInfo("Optional"),
+            "Child": DocTypeInfo("Child", istable=True),
+        }
+    )
+    edges = DependencyResolver(provider).prerequisites(["Root"])
+    assert {(edge.source, edge.target) for edge in edges} == {
+        ("Root", "Master"),
+        ("Master", "Root"),
+    }
