@@ -350,3 +350,58 @@ def test_engine_non_strict_collects_errors_and_skips_virtual_doctypes():
     assert result.coverage.errors
     assert "Virtual" in result.coverage.created_doctypes
     assert not result.records
+
+
+def test_existing_filter_miss_creates_new_document():
+    provider = Provider({"Item": DocTypeInfo("Item", fields=(FieldInfo("item_name", "Data"),))})
+    executor = DynamicDocumentExecutor(
+        provider, Gateway(), policy=ExecutionPolicy(existing_filters={"Item": {"item_name": "Wheat"}})
+    )
+    record = executor.create("Item", ctx())
+    assert record.created
+
+
+def test_optional_dynamic_link_with_controller_but_no_target_is_null():
+    provider = Provider({"Note": DocTypeInfo("Note", fields=(
+        FieldInfo("reference_name", "Dynamic Link", options="reference_type"),
+    ))})
+    context = ctx()
+    context.values["reference_type"] = "Customer"
+    executor = DynamicDocumentExecutor(provider, Gateway())
+    executor.create("Note", context)
+    assert executor.gateway.documents[0].values["reference_name"] is None
+
+
+def test_child_rows_skip_hidden_fields_and_resolve_dynamic_links():
+    provider = Provider({
+        "Parent": DocTypeInfo("Parent", fields=(FieldInfo("rows", "Table", options="Child"),)),
+        "Child": DocTypeInfo("Child", istable=True, fields=(
+            FieldInfo("kind", "Data", default="Customer"),
+            FieldInfo("reference", "Dynamic Link", options="kind"),
+            FieldInfo("hidden", "Data", hidden=True),
+        )),
+    })
+    gateway = Gateway()
+    gateway.available["Customer"] = ["CUST-CHILD"]
+    executor = DynamicDocumentExecutor(provider, gateway, policy=ExecutionPolicy(max_child_rows=1))
+    executor.create("Parent", ctx())
+    row = gateway.documents[0].values["rows"][0]
+    assert row["reference"] == "CUST-CHILD"
+    assert "hidden" not in row
+
+
+def test_required_unsupported_child_field_raises():
+    provider = Provider({
+        "Parent": DocTypeInfo("Parent", fields=(FieldInfo("rows", "Table", options="Child"),)),
+        "Child": DocTypeInfo("Child", istable=True, fields=(FieldInfo("required", "Unknown", required=True),)),
+    })
+    with pytest.raises(ValueError, match="Required child field"):
+        DynamicDocumentExecutor(provider, Gateway()).create("Parent", ctx())
+
+
+def test_engine_strict_success_calls_coverage_assertion():
+    provider = Provider({"Item": DocTypeInfo("Item", fields=(FieldInfo("item_name", "Data"),))})
+    result = DynamicDemoDataEngine(provider, DynamicDocumentExecutor(provider, Gateway())).run(
+        ["Item"], ctx(), root_overrides={"Item": {"item_name": "Wheat"}}
+    )
+    assert result.coverage.complete
