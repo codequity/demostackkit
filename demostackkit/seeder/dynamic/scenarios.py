@@ -69,6 +69,51 @@ FOOD_MANUFACTURING = ScenarioDefinition(
             "is_purchase_item": 1,
             "restrict_to_companies": 0,
         },
+        "Operation": {
+            "name": "Food Mixing {{index:03d}}",
+            "description": "Mixing operation for food production line {{index:03d}}",
+        },
+        "Workstation": {
+            "workstation_name": "Food Production Line {{index:03d}}",
+            "production_capacity": 100,
+        },
+        "BOM": {
+            "item": "FOOD-ITEM-0001",
+            "quantity": 100,
+            "company": "Aahar Foods Manufacturing Private Limited",
+            "currency": "INR",
+            "conversion_rate": 1,
+            "is_active": 1,
+            "is_default": 1,
+            "items": [
+                {
+                    "item_code": "FOOD-ITEM-0002",
+                    "qty": 25,
+                    "uom": "Nos",
+                    "rate": 100,
+                }
+            ],
+            "operations": [
+                {
+                    "operation": "Food Mixing 050",
+                    "time_in_mins": 30,
+                }
+            ],
+        },
+        "Work Order": {
+            "production_item": "FOOD-ITEM-0001",
+            "qty": 100,
+            "wip_warehouse": "Food Plant Warehouse 050 - {{company_abbr}}",
+            "fg_warehouse": "Food Plant Warehouse 050 - {{company_abbr}}",
+        },
+        "Job Card": {},
+        "Quality Inspection": {
+            "inspection_type": "Incoming",
+            "reference_type": "Purchase Receipt",
+            "item_code": "FOOD-ITEM-0001",
+            "sample_size": 5,
+            "status": "Accepted",
+        },
         "Opportunity": {"opportunity_from": "Customer"},
         "Quotation": {
             "quotation_to": "Customer",
