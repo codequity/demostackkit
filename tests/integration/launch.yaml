@@ -55,7 +55,6 @@ doctype_overrides:
         qty: 2
         uom: Nos
         conversion_factor: 1
-        delivery_date: "2027-01-15"
   Purchase Order:
     buying_price_list: Standard Buying
     conversion_rate: 1
@@ -68,4 +67,3 @@ doctype_overrides:
         conversion_factor: 1
         base_rate: 100
         base_amount: 300
-        schedule_date: "2027-01-15"
