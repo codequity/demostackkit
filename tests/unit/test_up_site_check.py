@@ -5,7 +5,11 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import MagicMock, call, patch
 
-from demostackkit.cli.commands.up import _create_site_if_needed, _fetch_extra_apps, _resolve_extra_app_entry
+from demostackkit.cli.commands.up import (
+    _create_site_if_needed,
+    _fetch_extra_apps,
+    _resolve_extra_app_entry,
+)
 from demostackkit.core.config import AppEntry
 
 
