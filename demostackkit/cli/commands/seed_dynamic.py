@@ -174,7 +174,7 @@ frappe.init(site=opts["site"], sites_path=opts["bench_path"] + "/sites")
 frappe.connect()
 try:
     from demostackkit.seeder.dynamic import (
-        DocTypeDiscovery, DynamicDocumentExecutor, ExecutionPolicy,
+        DocTypeAnalyzer, DocTypeDiscovery, DynamicDocumentExecutor, ExecutionPolicy,
         FrappeDocumentGateway, FrappeMetadataProvider, GenerationContext,
     )
     provider = FrappeMetadataProvider(frappe)
@@ -191,11 +191,19 @@ try:
         requested[actual_name] = count
 
     plans = {{}}
+    analyzer = DocTypeAnalyzer(provider)
     for doctype in requested:
         discovery = DocTypeDiscovery(provider).discover([doctype])
+        prerequisite_edges = discovery.resolver.prerequisites([doctype])
+        execution_plan = discovery.planner.build([doctype], prerequisite_edges)
         plans[doctype] = {{
-            "groups": discovery.plan.ordered_groups,
-            "dependencies": [info.name for info in discovery.doctypes if info.name != doctype],
+            "discovered_doctypes": [info.name for info in discovery.doctypes],
+            "execution_groups": execution_plan.ordered_groups,
+            "prerequisites": [
+                {{"doctype": edge.target, "field": edge.fieldname}}
+                for edge in prerequisite_edges
+            ],
+            "inspection": analyzer.inspect(doctype).as_dict(),
         }}
 
     if opts["dry_run"]:
