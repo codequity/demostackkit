@@ -68,6 +68,7 @@ class ExecutionPolicy:
     max_depth: int = 12
     existing_filters: dict[str, dict[str, Any]] = field(default_factory=dict)
     require_strategy_for_erpnext_transactions: bool = True
+    submit_doctypes: set[str] = field(default_factory=set)
 
 
 @dataclass
@@ -157,7 +158,8 @@ class DynamicDocumentExecutor:
         record = ExecutionRecord(doctype, str(getattr(saved, "name", "")), True, False, values)
         self._records.append(record)
         self._remember_reference(context, doctype, record.name)
-        if self.policy.submit and meta.is_submittable:
+        should_submit = self.policy.submit or doctype in self.policy.submit_doctypes
+        if should_submit and meta.is_submittable:
             saved = self.gateway.submit(saved)
             record.submitted = True
         return record
