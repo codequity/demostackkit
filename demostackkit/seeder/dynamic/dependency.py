@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from demostackkit.seeder.dynamic.metadata import MetadataProvider
+
 @dataclass(frozen=True)
 class Dependency:
     source: str
