@@ -984,6 +984,33 @@ def test_field_generator_uses_current_reference_date_and_valid_email():
     assert due_date.value > date.today()
 
 
+
+def test_field_generator_resolves_frappe_relative_date_defaults():
+    from datetime import date, datetime, timedelta
+
+    from demostackkit.seeder.dynamic.field_generator import FieldGeneratorRegistry
+
+    context = ctx()
+    context.reference_date = date(2026, 12, 29)
+    generator = FieldGeneratorRegistry()
+    assert generator.generate(FieldInfo("transaction_date", "Date", default="Today"), context).value == date(
+        2026, 12, 29
+    )
+    assert generator.generate(FieldInfo("valid_till", "Date", default="Tomorrow"), context).value == (
+        context.reference_date + timedelta(days=1)
+    )
+    assert generator.generate(FieldInfo("posting_date", "Date", default="Yesterday"), context).value == (
+        context.reference_date - timedelta(days=1)
+    )
+    now = generator.generate(FieldInfo("modified", "Datetime", default="Now"), context).value
+    assert isinstance(now, datetime)
+    assert now.date() == context.reference_date
+    assert generator.generate(FieldInfo("unknown_date", "Date", default="Literal"), context).value == (
+        "Literal"
+    )
+
+
+
 def test_prerequisite_traversal_skips_optional_dynamic_child_and_non_persisted_links():
     provider = Provider(
         {
