@@ -157,11 +157,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
     for record in launch_manifest["records"]:
         assert record["created_by_demostackkit"] is True
         assert _frappe_json(
-            "frappe.db.exists("
-            + repr(record["doctype"])
-            + ", "
-            + repr(record["name"])
-            + ")"
+            "frappe.db.exists(" + repr(record["doctype"]) + ", " + repr(record["name"]) + ")"
         )
 
     _create_test_doctype()
@@ -258,11 +254,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         assert all(record["status"] == "deleted" for record in payload["records"])
         for record in payload["records"]:
             assert not _frappe_json(
-                "frappe.db.exists("
-                + repr(record["doctype"])
-                + ", "
-                + repr(record["name"])
-                + ")"
+                "frappe.db.exists(" + repr(record["doctype"]) + ", " + repr(record["name"]) + ")"
             )
 
     _delete_test_doctype()
