@@ -1,0 +1,84 @@
+"""Runtime Frappe metadata discovery; Frappe is injected for testability."""
+from __future__ import annotations
+from dataclasses import dataclass, field
+from typing import Any, Protocol
+
+@dataclass(frozen=True)
+class FieldInfo:
+    fieldname: str
+    fieldtype: str
+    label: str = ""
+    options: str = ""
+    required: bool = False
+    read_only: bool = False
+    hidden: bool = False
+    default: Any = None
+    fetch_from: str = ""
+    depends_on: str = ""
+    mandatory_depends_on: str = ""
+    set_only_once: bool = False
+
+@dataclass(frozen=True)
+class DocTypeInfo:
+    name: str
+    module: str = ""
+    istable: bool = False
+    issingle: bool = False
+    is_submittable: bool = False
+    is_tree: bool = False
+    is_virtual: bool = False
+    autoname: str = ""
+    fields: tuple[FieldInfo, ...] = field(default_factory=tuple)
+
+class MetadataProvider(Protocol):
+    def list_doctypes(self) -> list[str]: ...
+    def get_doctype(self, name: str) -> DocTypeInfo: ...
+
+class FrappeMetadataProvider:
+    """Discover installed DocTypes using the connected Frappe site."""
+    def __init__(self, frappe_module: Any):
+        self.frappe = frappe_module
+        self._cache: dict[str, DocTypeInfo] = {}
+
+    def list_doctypes(self) -> list[str]:
+        return sorted(set(self.frappe.get_all("DocType", pluck="name")))
+
+    def get_doctype(self, name: str) -> DocTypeInfo:
+        if name in self._cache:
+            return self._cache[name]
+        meta = self.frappe.get_meta(name)
+        fields = tuple(
+            FieldInfo(
+                fieldname=str(getattr(df, "fieldname", "") or ""),
+                fieldtype=str(getattr(df, "fieldtype", "") or ""),
+                label=str(getattr(df, "label", "") or ""),
+                options=str(getattr(df, "options", "") or ""),
+                required=bool(getattr(df, "reqd", 0)),
+                read_only=bool(getattr(df, "read_only", 0)),
+                hidden=bool(getattr(df, "hidden", 0)),
+                default=getattr(df, "default", None),
+                fetch_from=str(getattr(df, "fetch_from", "") or ""),
+                depends_on=str(getattr(df, "depends_on", "") or ""),
+                mandatory_depends_on=str(getattr(df, "mandatory_depends_on", "") or ""),
+                set_only_once=bool(getattr(df, "set_only_once", 0)),
+            )
+            for df in (getattr(meta, "fields", None) or [])
+            if getattr(df, "fieldname", None)
+        )
+        info = DocTypeInfo(
+            name=name, module=str(getattr(meta, "module", "") or ""),
+            istable=bool(getattr(meta, "istable", 0)),
+            issingle=bool(getattr(meta, "issingle", 0)),
+            is_submittable=bool(getattr(meta, "is_submittable", 0)),
+            is_tree=bool(getattr(meta, "is_tree", 0)),
+            is_virtual=bool(getattr(meta, "is_virtual", 0)),
+            autoname=str(getattr(meta, "autoname", "") or ""), fields=fields,
+        )
+        self._cache[name] = info
+        return info
+
+    def invalidate(self, doctype: str | None = None) -> None:
+        if doctype is None:
+            self._cache.clear()
+        else:
+            self._cache.pop(doctype, None)
