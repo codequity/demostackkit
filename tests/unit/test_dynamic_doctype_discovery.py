@@ -217,3 +217,9 @@ def test_metadata_provider_skips_fields_without_fieldname():
             return Meta()
     info = FrappeMetadataProvider(Frappe()).get_doctype("Custom")
     assert [field.fieldname for field in info.fields] == ["title"]
+
+
+def test_classifier_exhausts_rules_when_none_match():
+    classifier = DocTypeClassifier()
+    classifier.register(lambda info: False, DocTypeCategory.MASTER)
+    assert classifier.classify(DocTypeInfo("No Rule Match")) == DocTypeCategory.UNKNOWN
