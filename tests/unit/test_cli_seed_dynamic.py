@@ -52,6 +52,27 @@ def test_build_script_uses_requested_doctype_counts_and_recursive_executor() -> 
     assert "scenario" not in script
 
 
+def test_generated_frappe_script_builds_and_compiles_with_summary() -> None:
+    script = command._build_script(
+        {
+            "site": "demo.local",
+            "doc_types": {"Customer": 2, "Item": 1},
+            "dry_run": False,
+            "submit": False,
+            "seed": 2027,
+            "bench_path": "/home/frappe/frappe-bench",
+        }
+    )
+
+    # Calling _build_script catches outer f-string interpolation errors (NameError).
+    # Compiling the result catches syntax errors in the Python sent to the backend.
+    compile(script, "<demostackkit-generated-frappe-script>", "exec")
+    assert "GENERATED DOCUMENTS SUMMARY" in script
+    assert "Dependencies:" in script
+    assert "Documents submitted:" in script
+    assert "Overall result:" in script
+
+
 def test_cli_stages_package_and_invokes_backend(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
