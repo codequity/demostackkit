@@ -6,6 +6,6 @@
 #   ERROR 2026 (HY000): TLS/SSL error: SSL is required, but the server does not support it
 #
 # Every `mariadb`/`mysql` CLI call (including those bench makes) reads this
-# file when mounted at /home/frappe/.my.cnf.
+# file from /etc/mysql/conf.d/, regardless of the Unix user running bench.
 [client]
 skip-ssl = true
