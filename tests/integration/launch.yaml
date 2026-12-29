@@ -16,3 +16,5 @@ apps:
   - erpnext
 scenario: food_manufacturing
 records_per_doctype: 50
+submit_doctypes:
+  - BOM
