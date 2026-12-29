@@ -315,6 +315,12 @@ class DynamicDocumentExecutor:
                     f"Dynamic Link {meta.name}.{info.fieldname} needs controller {info.options}"
                 )
             return None
+        if str(controller) not in set(self.provider.list_doctypes()):
+            if info.required:
+                raise ValueError(
+                    f"Dynamic Link {meta.name}.{info.fieldname} targets unknown DocType {controller!r}"
+                )
+            return None
         target = self.gateway.get_values(str(controller), "name")
         if target:
             return target[0]
