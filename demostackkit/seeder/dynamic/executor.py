@@ -223,6 +223,10 @@ class DynamicDocumentExecutor:
                     )
             if info.fieldname in values:
                 context.values[info.fieldname] = values[info.fieldname]
+        # Prompt-named DocTypes (for example Operation) need an explicit
+        # document name even though "name" is not a DocField in metadata.
+        if "name" in overrides:
+            values["name"] = overrides["name"]
         if isinstance(self.strategies, StrategyRegistry):
             values = self.strategies.generate(meta.name, meta, values, context)
         else:
