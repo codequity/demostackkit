@@ -99,7 +99,7 @@ class ERPNextMasterStrategy:
 
 
 class ERPNextTransactionStrategy:
-    """Prepare coherent draft Sales and Purchase Orders from live ERPNext metadata."""
+    """Prepare coherent draft selling and buying documents from live ERPNext metadata."""
 
     _SUPPORTED = {"Quotation", "Sales Order", "Purchase Order", "Delivery Note", "Purchase Receipt"}
 
@@ -163,5 +163,5 @@ class ERPNextTransactionStrategy:
 
 
 def default_erpnext_strategies() -> StrategyRegistry:
-    """Return built-in strategies for common ERPNext masters and draft orders."""
+    """Return built-in strategies for common masters and draft selling/buying documents."""
     return StrategyRegistry([ERPNextMasterStrategy(), ERPNextTransactionStrategy()])
