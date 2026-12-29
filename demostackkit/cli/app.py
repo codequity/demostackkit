@@ -50,6 +50,7 @@ def _get_env_file() -> Path:
 from demostackkit.cli.commands import (  # noqa: E402
     backup,
     create,
+    cleanup,
     doctor,
     down,
     init,
@@ -77,6 +78,7 @@ app.command("down")(down.down)
 app.command("reset")(reset.reset)
 app.command("seed")(seed.seed)
 app.command("seed-dynamic")(seed_dynamic.seed_dynamic)
+app.command("cleanup")(cleanup.cleanup)
 app.command("backup")(backup.backup)
 app.command("restore")(restore.restore)
 app.command("validate")(validate.validate)
