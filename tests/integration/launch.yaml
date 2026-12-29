@@ -18,6 +18,7 @@ doc_types:
   Supplier: 1
   Item: 1
   Opportunity: 1
+  Quotation: 1
   Sales Order: 1
   Purchase Order: 1
   Warehouse: 1
@@ -45,6 +46,17 @@ doctype_overrides:
     is_purchase_item: 1
   Opportunity:
     opportunity_from: Customer
+  Quotation:
+    quotation_to: Customer
+    selling_price_list: Standard Selling
+    conversion_rate: 1
+    plc_conversion_rate: 1
+    items:
+      - item_code: DSK-INT-ITEM-001
+        item_name: DSK Integration Item
+        qty: 1
+        uom: Nos
+        conversion_factor: 1
   Sales Order:
     selling_price_list: Standard Selling
     conversion_rate: 1
