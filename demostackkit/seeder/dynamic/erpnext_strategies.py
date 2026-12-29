@@ -96,7 +96,6 @@ class ERPNextMasterStrategy:
                 )
 
 
-
 class ERPNextTransactionStrategy:
     """Prepare coherent draft Sales and Purchase Orders from live ERPNext metadata."""
 
@@ -117,9 +116,7 @@ class ERPNextTransactionStrategy:
         defaults: dict[str, Any] = {}
         delivery_field = "delivery_date" if metadata.name == "Sales Order" else "schedule_date"
         if delivery_field in fields and delivery_field not in context.explicit_values:
-            defaults[delivery_field] = (
-                context.reference_date + timedelta(days=7)
-            ).isoformat()
+            defaults[delivery_field] = (context.reference_date + timedelta(days=7)).isoformat()
         return {key: value for key, value in defaults.items() if key not in values}
 
     def validate(
@@ -142,7 +139,9 @@ class ERPNextTransactionStrategy:
             try:
                 quantity = float(item.get("qty", 0))
             except (TypeError, ValueError) as exc:
-                raise ValueError(f"{metadata.name} item row {index} has an invalid quantity") from exc
+                raise ValueError(
+                    f"{metadata.name} item row {index} has an invalid quantity"
+                ) from exc
             if quantity <= 0:
                 raise ValueError(f"{metadata.name} item row {index} quantity must be positive")
 

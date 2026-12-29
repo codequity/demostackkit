@@ -1569,7 +1569,6 @@ def test_builtin_erpnext_strategy_defaults_and_explicit_overrides():
     assert registry.generate("Other", other, {}, ctx()) == {}
 
 
-
 def test_builtin_sales_and_purchase_order_strategies_generate_and_validate():
     from datetime import timedelta
 
@@ -1592,9 +1591,9 @@ def test_builtin_sales_and_purchase_order_strategies_generate_and_validate():
         "items": [{"item_code": "ITEM-1", "qty": 2}],
     }
     generated_sales = registry.generate("Sales Order", sales_order, sales_values, context)
-    assert generated_sales["delivery_date"] == (
-        context.reference_date + timedelta(days=7)
-    ).isoformat()
+    assert (
+        generated_sales["delivery_date"] == (context.reference_date + timedelta(days=7)).isoformat()
+    )
     assert generated_sales["items"] == sales_values["items"]
 
     purchase_order = DocTypeInfo(
@@ -1619,14 +1618,12 @@ def test_builtin_sales_and_purchase_order_strategies_generate_and_validate():
     assert generated_purchase["schedule_date"] is not None
 
 
-
 def test_transaction_strategy_skips_missing_date_fields():
     from demostackkit.seeder.dynamic.erpnext_strategies import ERPNextTransactionStrategy
 
     strategy = ERPNextTransactionStrategy()
     assert strategy.generate(DocTypeInfo("Sales Order"), {}, ctx()) == {}
     assert strategy.generate(DocTypeInfo("Purchase Order"), {}, ctx()) == {}
-
 
 
 def test_transaction_strategy_preserves_explicit_dates_and_existing_values():
@@ -1640,24 +1637,67 @@ def test_transaction_strategy_preserves_explicit_dates_and_existing_values():
     assert not strategy.supports("Invoice", DocTypeInfo("Invoice"))
     assert strategy.dependencies(metadata) == []
     assert strategy.generate(metadata, {"delivery_date": "2030-01-01"}, context) == {}
-    assert strategy.generate(
-        DocTypeInfo("Purchase Order", fields=(FieldInfo("schedule_date", "Date"),)),
-        {"schedule_date": "2030-02-01"},
-        ctx(),
-    ) == {}
+    assert (
+        strategy.generate(
+            DocTypeInfo("Purchase Order", fields=(FieldInfo("schedule_date", "Date"),)),
+            {"schedule_date": "2030-02-01"},
+            ctx(),
+        )
+        == {}
+    )
 
 
 @pytest.mark.parametrize(
     ("doctype", "values", "message"),
     [
-        ("Sales Order", {"company": "COMP-1", "items": [{"item_code": "ITEM-1", "qty": 1}]}, "customer"),
-        ("Purchase Order", {"company": "COMP-1", "items": [{"item_code": "ITEM-1", "qty": 1}]}, "supplier"),
-        ("Sales Order", {"customer": "CUST-1", "items": [{"item_code": "ITEM-1", "qty": 1}]}, "company"),
-        ("Purchase Order", {"supplier": "SUP-1", "company": "COMP-1", "items": []}, "at least one valid item"),
-        ("Sales Order", {"customer": "CUST-1", "company": "COMP-1", "items": ["bad"]}, "requires an Item Link"),
-        ("Sales Order", {"customer": "CUST-1", "company": "COMP-1", "items": [{"qty": 1}]}, "requires an Item Link"),
-        ("Sales Order", {"customer": "CUST-1", "company": "COMP-1", "items": [{"item_code": "ITEM-1", "qty": "bad"}]}, "invalid quantity"),
-        ("Purchase Order", {"supplier": "SUP-1", "company": "COMP-1", "items": [{"item_code": "ITEM-1", "qty": 0}]}, "quantity must be positive"),
+        (
+            "Sales Order",
+            {"company": "COMP-1", "items": [{"item_code": "ITEM-1", "qty": 1}]},
+            "customer",
+        ),
+        (
+            "Purchase Order",
+            {"company": "COMP-1", "items": [{"item_code": "ITEM-1", "qty": 1}]},
+            "supplier",
+        ),
+        (
+            "Sales Order",
+            {"customer": "CUST-1", "items": [{"item_code": "ITEM-1", "qty": 1}]},
+            "company",
+        ),
+        (
+            "Purchase Order",
+            {"supplier": "SUP-1", "company": "COMP-1", "items": []},
+            "at least one valid item",
+        ),
+        (
+            "Sales Order",
+            {"customer": "CUST-1", "company": "COMP-1", "items": ["bad"]},
+            "requires an Item Link",
+        ),
+        (
+            "Sales Order",
+            {"customer": "CUST-1", "company": "COMP-1", "items": [{"qty": 1}]},
+            "requires an Item Link",
+        ),
+        (
+            "Sales Order",
+            {
+                "customer": "CUST-1",
+                "company": "COMP-1",
+                "items": [{"item_code": "ITEM-1", "qty": "bad"}],
+            },
+            "invalid quantity",
+        ),
+        (
+            "Purchase Order",
+            {
+                "supplier": "SUP-1",
+                "company": "COMP-1",
+                "items": [{"item_code": "ITEM-1", "qty": 0}],
+            },
+            "quantity must be positive",
+        ),
     ],
 )
 def test_transaction_strategy_rejects_incomplete_business_documents(doctype, values, message):
