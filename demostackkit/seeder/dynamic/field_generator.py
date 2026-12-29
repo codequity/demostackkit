@@ -58,6 +58,9 @@ class FieldGeneratorRegistry:
             if ft == "Datetime" and isinstance(info.default, str):
                 if info.default.strip().lower() == "now":
                     return GenerationResult(datetime.combine(ctx.reference_date, time.min))
+            if ft == "Time" and isinstance(info.default, str):
+                if info.default.strip().lower() == "now":
+                    return GenerationResult(time(hour=9))
             return GenerationResult(info.default)
         if ft == "Check":
             # Keep generic demo records in the safe/disabled state; enabling
