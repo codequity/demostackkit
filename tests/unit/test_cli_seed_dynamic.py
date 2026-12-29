@@ -52,7 +52,7 @@ def test_cli_stages_package_and_invokes_backend(monkeypatch: pytest.MonkeyPatch,
 
     def fake_run(args: list[str], **kwargs: object) -> CompletedProcess[str]:
         calls.append(args)
-        stdout = '{"mode":"dry-run"}' if "python" in args[-2] else ""
+        stdout = '{"mode":"dry-run"}' if len(args) > 3 and "python" in args[-3] else ""
         return CompletedProcess(args, 0, stdout=stdout, stderr="")
 
     monkeypatch.setattr(command.subprocess, "run", fake_run)
