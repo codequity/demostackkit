@@ -1,8 +1,6 @@
 # Dynamic DocType Engine — implementation and test guide
 
-This guide covers the metadata-driven engine on branch
-`feat/full-dynamic-doctype-engine`. It is additive: existing industry seeders
-and their execution order are unchanged.
+This guide covers the metadata-driven engine and its DocType-count CLI. The dynamic engine is independent of industry packages and scenario definitions; existing static industry seeders remain available separately.
 
 ## What is included
 
@@ -12,7 +10,7 @@ and their execution order are unchanged.
 - Structural DocType classification and deterministic scalar value generation.
 - Adapter-based document creation through Frappe's document API.
 - Existing Link reuse, optional Link auto-creation, Dynamic Link resolution,
-  nested child-table row generation and per-DocType scenario strategies.
+  nested child-table row generation and per-DocType strategies.
 - Insert/submit lifecycle hooks; controller validation is not bypassed.
 - A field and DocType coverage report with strict mode.
 
@@ -20,9 +18,7 @@ and their execution order are unchanged.
 
 This is a generic engine, not a universal ERPNext business process simulator.
 ERPNext controllers impose domain rules that cannot be inferred from field
-metadata alone. For reliable industry data, provide scenario strategies for
-accounting dimensions, taxes, warehouses, UOM conversions, currencies,
-workflow states, stock ledgers, BOMs and other domain-specific invariants.
+metadata alone. For reliable business data, provide DocType strategies for accounting dimensions, taxes, warehouses, UOM conversions, currencies, workflow states, stock ledgers, BOMs and other domain-specific invariants.
 
 Dynamic Links resolve from the controlling field value. If the referenced
 record does not exist, the engine reports an unresolved required field rather
@@ -96,8 +92,6 @@ engine = DynamicDemoDataEngine(provider, executor)
 
 context = GenerationContext(
     rng=random.Random(2027),
-    industry="food_processing",
-    scenario="procurement_and_production",
     company="Your Demo Company",
 )
 result = engine.run(
@@ -113,34 +107,50 @@ print(result.coverage.as_dict())
 6. Test transactions in a disposable site first. Submitted ERPNext documents
    can create stock/accounting ledger effects; do not run against production.
 
-## CLI usage
+## CLI usage: configure DocType counts
 
-The dynamic engine is exposed as `demostackkit seed-dynamic`. It executes inside the running backend container, initializes the named Frappe site, and uses that site's installed DocType metadata.
+The CLI is driven by a YAML input file. Configure the exact number of root documents for each DocType; the engine discovers Link, Dynamic Link and child table dependencies from the installed site metadata and creates linked documents as needed.
 
-```bash
-# Inspect the dependency plan without writing documents
-demostackkit seed-dynamic food_processing \
-  --site food-processing.local \
-  --scenario procurement_and_production \
-  --all-doctypes --dry-run
+Create `dynamic-demo.yaml`:
 
-# Generate data (submittable documents remain drafts by default)
-demostackkit seed-dynamic food_processing \
-  --site food-processing.local \
-  --scenario procurement_and_production \
-  --all-doctypes \
-  --records-per-doctype 5
+```yaml
+doc_types:
+  Customer: 30
+  Supplier: 12
+  Item: 50
+  Sales Order: 20
 ```
 
-Options:
-- `--all-doctypes`: use every installed standalone DocType as a discovery root. Without it, roots default to Customer, Supplier and Item.
-- `--records-per-doctype N`: repeat the root-generation pass N times. This is a pass count, not a guarantee that every DocType creates N records; validation errors are included in the coverage report and linked dependencies may be reused or created.
-- `--dry-run`: discover the dependency graph and print the plan without inserts.
-- `--submit`: opt in to submitting submittable documents. Submission can post stock/accounting ledger entries; use only on a disposable test site.
-- `--seed N`: set the deterministic random seed.
-- `--container NAME` and `--bench-path PATH`: override the backend container and bench location.
+Run dependency discovery first:
 
-The engine is metadata-driven, not a substitute for scenario-specific ERPNext business rules. With `--all-doctypes`, many app DocTypes may require custom strategies, valid company/account/warehouse values, or existing reference records. Review coverage and errors; an attempted run does not prove every DocType has valid business data.
+```bash
+demostackkit seed-dynamic \
+  --config dynamic-demo.yaml \
+  --site food-processing.local \
+  --dry-run
+```
+
+Generate the requested documents:
+
+```bash
+demostackkit seed-dynamic \
+  --config dynamic-demo.yaml \
+  --site food-processing.local
+```
+
+The count applies to each configured root DocType. For example, `Customer: 30` requests 30 Customer documents. Their required Link dependencies are reused when existing records are available or created recursively when missing. Dependencies are not assigned independent requested counts unless they also appear in `doc_types`.
+
+Options:
+- `--config, -c`: YAML input file with a `doc_types` mapping (required).
+- `--site`: target Frappe site name (required).
+- `--dry-run`: print the dependency plan without creating documents.
+- `--submit`: submit submittable documents. Off by default; submission can post stock/accounting ledger entries, so use only on a disposable test site.
+- `--seed`: deterministic random seed.
+- `--container` and `--bench-path`: override the backend container and bench path.
+
+DocType names are resolved case-insensitively against installed DocTypes. Counts must be positive integers. Child tables, Single DocTypes and virtual DocTypes cannot be configured as standalone roots.
+
+The CLI does not require an industry slug, scenario name, or all-DocTypes switch. The config is the source of truth for which documents to create and how many. The metadata graph supplies their dependencies. ERPNext business rules still apply: some DocTypes require app-specific values and strategies for company, accounts, warehouses, taxes, UOMs, workflows or other invariants. Review failures and run against a disposable site first.
 
 ## Test coverage meaning
 
