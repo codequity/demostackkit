@@ -18,8 +18,13 @@ def test_load_doctype_config_accepts_counts(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     "yaml_text",
-    ["{}", "doc_types: {}", "doc_types:\n  Customer: 0\n",
-     "doc_types:\n  Customer: many\n", "doc_types:\n  Customer: true\n"],
+    [
+        "{}",
+        "doc_types: {}",
+        "doc_types:\n  Customer: 0\n",
+        "doc_types:\n  Customer: many\n",
+        "doc_types:\n  Customer: true\n",
+    ],
 )
 def test_load_doctype_config_rejects_invalid_counts(tmp_path: Path, yaml_text: str) -> None:
     config = tmp_path / "bad.yaml"
@@ -29,14 +34,16 @@ def test_load_doctype_config_rejects_invalid_counts(tmp_path: Path, yaml_text: s
 
 
 def test_build_script_uses_requested_doctype_counts_and_recursive_executor() -> None:
-    script = command._build_script({
-        "site": "demo.local",
-        "doc_types": {"Customer": 30, "Item": 12},
-        "dry_run": False,
-        "submit": False,
-        "seed": 2027,
-        "bench_path": "/home/frappe/frappe-bench",
-    })
+    script = command._build_script(
+        {
+            "site": "demo.local",
+            "doc_types": {"Customer": 30, "Item": 12},
+            "dry_run": False,
+            "submit": False,
+            "seed": 2027,
+            "bench_path": "/home/frappe/frappe-bench",
+        }
+    )
     assert '"Customer": 30' in script
     assert '"Item": 12' in script
     assert "executor.create(doctype, context)" in script
@@ -45,7 +52,9 @@ def test_build_script_uses_requested_doctype_counts_and_recursive_executor() -> 
     assert "scenario" not in script
 
 
-def test_cli_stages_package_and_invokes_backend(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_cli_stages_package_and_invokes_backend(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     config = tmp_path / "demo.yaml"
     config.write_text("doc_types:\n  Customer: 30\n", encoding="utf-8")
     calls: list[list[str]] = []
@@ -56,9 +65,17 @@ def test_cli_stages_package_and_invokes_backend(monkeypatch: pytest.MonkeyPatch,
         return CompletedProcess(args, 0, stdout=stdout, stderr="")
 
     monkeypatch.setattr(command.subprocess, "run", fake_run)
-    result = CliRunner().invoke(app, [
-        "seed-dynamic", "--config", str(config), "--site", "demo.local", "--dry-run",
-    ])
+    result = CliRunner().invoke(
+        app,
+        [
+            "seed-dynamic",
+            "--config",
+            str(config),
+            "--site",
+            "demo.local",
+            "--dry-run",
+        ],
+    )
     assert result.exit_code == 0, result.output
     assert len(calls) == 4
     assert calls[0][:4] == ["docker", "exec", "demostackkit-backend-1", "mkdir"]
@@ -84,8 +101,15 @@ def test_cli_returns_backend_failure(monkeypatch: pytest.MonkeyPatch, tmp_path: 
         return CompletedProcess(args, 2, stdout="", stderr="Frappe site not found")
 
     monkeypatch.setattr(command.subprocess, "run", fake_run)
-    result = CliRunner().invoke(app, [
-        "seed-dynamic", "--config", str(config), "--site", "missing.local",
-    ])
+    result = CliRunner().invoke(
+        app,
+        [
+            "seed-dynamic",
+            "--config",
+            str(config),
+            "--site",
+            "missing.local",
+        ],
+    )
     assert result.exit_code == 2
     assert "Frappe site not found" in result.output
