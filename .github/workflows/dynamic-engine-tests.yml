@@ -8,6 +8,8 @@ on:
       - "tests/integration/**"
       - "demostackkit/cli/commands/cleanup.py"
       - "demostackkit/cli/commands/seed_dynamic.py"
+      - "demostackkit/cli/commands/launch.py"
+      - "demostackkit/docker/compose_runner.py"
       - "infra/docker-compose.yml"
       - "infra/configure.sh"
       - "pyproject.toml"
