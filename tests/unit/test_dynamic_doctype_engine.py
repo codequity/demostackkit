@@ -89,7 +89,9 @@ def test_engine_reuses_generated_master_for_transaction_link():
     executor = DynamicDocumentExecutor(
         provider,
         gateway,
-        policy=ExecutionPolicy(require_strategy_for_erpnext_transactions=False),
+        policy=ExecutionPolicy(
+            submit=False, require_strategy_for_erpnext_transactions=False
+        ),
     )
     result = DynamicDemoDataEngine(provider, executor).run(["Customer", "Sales Order"], ctx())
     customer = next(record for record in result.records if record.doctype == "Customer")
