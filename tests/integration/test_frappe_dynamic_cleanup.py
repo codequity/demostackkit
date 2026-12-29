@@ -149,7 +149,9 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
     launch_match = re.search(r"DemoStackKit run ID:\s*(demo-[a-f0-9]+)", launch.stdout)
     assert launch_match, f"launch did not report its generation run:\\n{launch.stdout}"
     launch_manifest = _manifest(launch_match.group(1))
-    expected_roots = {"Customer", "Supplier", "Item", "Opportunity"}
+    expected_roots = {
+        "Customer", "Supplier", "Item", "Opportunity", "Sales Order", "Purchase Order"
+    }
     created_roots = {record["doctype"] for record in launch_manifest["records"]}
     assert expected_roots.issubset(created_roots), (
         f"Missing generated roots: {sorted(expected_roots - created_roots)}"
@@ -159,6 +161,39 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         assert _frappe_json(
             "frappe.db.exists(" + repr(record["doctype"]) + ", " + repr(record["name"]) + ")"
         )
+
+    sales_order_names = [
+        record["name"]
+        for record in launch_manifest["records"]
+        if record["doctype"] == "Sales Order"
+    ]
+    purchase_order_names = [
+        record["name"]
+        for record in launch_manifest["records"]
+        if record["doctype"] == "Purchase Order"
+    ]
+    sales_rows = _frappe_json(
+        "[(doc.docstatus, doc.customer, doc.company, "
+        "[(row.item_code, row.qty) for row in doc.items]) "
+        "for name in "
+        + repr(sales_order_names)
+        + " for doc in [frappe.get_doc('Sales Order', name)]]"
+    )
+    purchase_rows = _frappe_json(
+        "[(doc.docstatus, doc.supplier, doc.company, "
+        "[(row.item_code, row.qty) for row in doc.items]) "
+        "for name in "
+        + repr(purchase_order_names)
+        + " for doc in [frappe.get_doc('Purchase Order', name)]]"
+    )
+    assert sales_rows and all(
+        docstatus == 0 and customer and company and items and all(code and qty > 0 for code, qty in items)
+        for docstatus, customer, company, items in sales_rows
+    )
+    assert purchase_rows and all(
+        docstatus == 0 and supplier and company and items and all(code and qty > 0 for code, qty in items)
+        for docstatus, supplier, company, items in purchase_rows
+    )
 
     _create_test_doctype()
 
