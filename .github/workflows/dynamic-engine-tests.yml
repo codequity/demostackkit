@@ -14,10 +14,6 @@ on:
       - "infra/configure.sh"
       - "pyproject.toml"
       - ".github/workflows/dynamic-engine-tests.yml"
-concurrency:
-  group: dynamic-engine-${{ github.event.pull_request.head.ref || github.ref_name }}
-  cancel-in-progress: true
-
 jobs:
   unit-and-coverage:
     runs-on: ubuntu-latest
