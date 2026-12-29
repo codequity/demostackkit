@@ -239,10 +239,12 @@ class DynamicDocumentExecutor:
     def _link(self, info: FieldInfo, context: GenerationContext, depth: int) -> Any:
         # Respect an explicit DocField default before attempting resolution.
         if info.default not in (None, ""):
+            self._remember_reference(context, info.options, str(info.default))
             return info.default
         if context.link_resolver:
             resolved = context.link_resolver(info.options, info)
             if resolved:
+                self._remember_reference(context, info.options, str(resolved))
                 return resolved
             # A resolver is an explicit policy: do not silently fall back to an
             # arbitrary record when it cannot supply a compatible value.
@@ -268,7 +270,9 @@ class DynamicDocumentExecutor:
             for cached_name in reversed(cached_names):
                 if cached_name in candidates:
                     return cached_name
-            return candidates[0]
+            selected = str(candidates[0])
+            self._remember_reference(context, info.options, selected)
+            return selected
         key = f"{info.options}:{info.fieldname}"
         if key in self._resolving:
             raise ValueError(f"Unresolvable cyclic required Link: {info.options}.{info.fieldname}")
@@ -348,7 +352,9 @@ class DynamicDocumentExecutor:
             return cached_names[-1]
         target = self.gateway.get_values(str(controller), "name")
         if target:
-            return target[0]
+            selected = str(target[0])
+            self._remember_reference(context, str(controller), selected)
+            return selected
         if info.required:
             raise ValueError(
                 f"Dynamic Link {meta.name}.{info.fieldname} has no record in {controller}"
