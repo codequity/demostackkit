@@ -976,6 +976,12 @@ def test_field_generator_uses_current_reference_date_and_valid_email():
     generated_date = generator.generate(FieldInfo("posting_date", "Date"), context)
     assert generated_date.supported
     assert generated_date.value <= date.today()
+    delivery_date = generator.generate(FieldInfo("delivery_date", "Date"), context)
+    assert delivery_date.supported
+    assert delivery_date.value > date.today()
+    due_date = generator.generate(FieldInfo("due_date", "Date"), context)
+    assert due_date.supported
+    assert due_date.value > date.today()
 
 
 def test_prerequisite_traversal_skips_optional_dynamic_child_and_non_persisted_links():
