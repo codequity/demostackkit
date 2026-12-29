@@ -20,6 +20,10 @@ class FieldInfo:
     depends_on: str = ""
     mandatory_depends_on: str = ""
     set_only_once: bool = False
+    precision: int | None = None
+    length: int | None = None
+    in_list_view: bool = False
+    unique: bool = False
 
 
 @dataclass(frozen=True)
@@ -33,6 +37,10 @@ class DocTypeInfo:
     is_virtual: bool = False
     autoname: str = ""
     fields: tuple[FieldInfo, ...] = field(default_factory=tuple)
+    app: str = ""
+    custom: bool = False
+    allow_rename: bool = False
+    track_changes: bool = False
 
 
 class MetadataProvider(Protocol):
@@ -68,6 +76,10 @@ class FrappeMetadataProvider:
                 depends_on=str(getattr(df, "depends_on", "") or ""),
                 mandatory_depends_on=str(getattr(df, "mandatory_depends_on", "") or ""),
                 set_only_once=bool(getattr(df, "set_only_once", 0)),
+                precision=(int(df.precision) if getattr(df, "precision", None) not in (None, "") else None),
+                length=(int(df.length) if getattr(df, "length", None) not in (None, "") else None),
+                in_list_view=bool(getattr(df, "in_list_view", 0)),
+                unique=bool(getattr(df, "unique", 0)),
             )
             for df in (getattr(meta, "fields", None) or [])
             if getattr(df, "fieldname", None)
@@ -82,6 +94,10 @@ class FrappeMetadataProvider:
             is_virtual=bool(getattr(meta, "is_virtual", 0)),
             autoname=str(getattr(meta, "autoname", "") or ""),
             fields=fields,
+            app=str(getattr(meta, "app", "") or ""),
+            custom=bool(getattr(meta, "custom", 0)),
+            allow_rename=bool(getattr(meta, "allow_rename", 0)),
+            track_changes=bool(getattr(meta, "track_changes", 0)),
         )
         self._cache[name] = info
         return info
