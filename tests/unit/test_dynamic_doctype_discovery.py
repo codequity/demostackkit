@@ -229,7 +229,7 @@ def test_field_generator_supported_and_unsupported_types():
     assert not registry.generate(FieldInfo("link", "Link", options="Customer"), context).supported
     assert not registry.generate(FieldInfo("ref", "Dynamic Link"), context).supported
     assert (
-        "Food Processing"
+        "Demo Description"
         in registry.generate(
             FieldInfo("description", "Long Text", label="Description"), context
         ).value
