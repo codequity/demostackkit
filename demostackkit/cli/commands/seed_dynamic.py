@@ -192,6 +192,26 @@ try:
             raise ValueError("Cannot seed standalone DocType: " + actual_name)
         requested[actual_name] = count
 
+    def _render_template(value, *, index, last_index, company_abbr):
+        if isinstance(value, str):
+            return (value.replace("{{index:03d}}", f"{{index:03d}}")
+                         .replace("{{index:04d}}", f"{{index:04d}}")
+                         .replace("{{last_index:04d}}", f"{{last_index:04d}}")
+                         .replace("{{company_abbr}}", company_abbr))
+        if isinstance(value, list):
+            return [
+                _render_template(item, index=index, last_index=last_index,
+                                 company_abbr=company_abbr)
+                for item in value
+            ]
+        if isinstance(value, dict):
+            return {{
+                key: _render_template(item, index=index, last_index=last_index,
+                                      company_abbr=company_abbr)
+                for key, item in value.items()
+            }}
+        return value
+
     plans = {{}}
     analyzer = DocTypeAnalyzer(provider)
     for doctype in requested:
