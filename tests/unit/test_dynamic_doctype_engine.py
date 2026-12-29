@@ -1240,7 +1240,7 @@ def test_executor_does_not_leak_dynamic_link_controller_between_documents():
             "Note": DocTypeInfo(
                 "Note",
                 fields=(
-                    FieldInfo("reference_type", "Select", options="Customer\\nSupplier"),
+                    FieldInfo("reference_type", "Select", options="Customer\\nSupplier", hidden=True),
                     FieldInfo("reference_name", "Dynamic Link", options="reference_type", required=True),
                 ),
             )
