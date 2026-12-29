@@ -115,7 +115,7 @@ FOOD_MANUFACTURING = ScenarioDefinition(
         "Quality Inspection": {
             "inspection_type": "Incoming",
             "reference_type": "Purchase Receipt",
-            "item_code": "FOOD-ITEM-0001",
+            "item_code": "FOOD-ITEM-0050",
             "sample_size": 5,
             "inspected_by": "Administrator",
             "status": "Accepted",
