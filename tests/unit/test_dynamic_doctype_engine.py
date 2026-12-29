@@ -55,6 +55,7 @@ class Gateway:
     def save(self, document: Document) -> Document:
         document.name = f"{document.doctype}-{len(self.documents) + 1}"
         self.documents.append(document)
+        self.available.setdefault(document.doctype, []).append(document.name)
         return document
 
     def submit(self, document: Document) -> Document:
@@ -69,6 +70,33 @@ class Gateway:
 
 def ctx() -> GenerationContext:
     return GenerationContext(random.Random(10), industry="food_processing", scenario="production")
+
+
+
+def test_engine_reuses_generated_master_for_transaction_link():
+    provider = Provider(
+        {
+            "Customer": DocTypeInfo("Customer"),
+            "Sales Order": DocTypeInfo(
+                "Sales Order",
+                module="Selling",
+                is_submittable=True,
+                fields=(FieldInfo("customer", "Link", options="Customer", required=True),),
+            ),
+        }
+    )
+    gateway = Gateway()
+    executor = DynamicDocumentExecutor(
+        provider,
+        gateway,
+        policy=ExecutionPolicy(require_strategy_for_erpnext_transactions=False),
+    )
+    result = DynamicDemoDataEngine(provider, executor).run(["Customer", "Sales Order"], ctx())
+    customer = next(record for record in result.records if record.doctype == "Customer")
+    sales_order = next(record for record in result.records if record.doctype == "Sales Order")
+    assert gateway.documents[-1].values["customer"] == customer.name
+    assert sales_order.created
+
 
 
 def test_customer_name_and_alias_are_realistic_and_unique_per_record():
