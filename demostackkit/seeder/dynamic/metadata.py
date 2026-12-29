@@ -24,6 +24,8 @@ class FieldInfo:
     length: int | None = None
     in_list_view: bool = False
     unique: bool = False
+    link_filters: str = ""
+    ignore_user_permissions: bool = False
 
 
 @dataclass(frozen=True)
@@ -80,6 +82,8 @@ class FrappeMetadataProvider:
                 length=(int(df.length) if getattr(df, "length", None) not in (None, "") else None),
                 in_list_view=bool(getattr(df, "in_list_view", 0)),
                 unique=bool(getattr(df, "unique", 0)),
+                link_filters=str(getattr(df, "link_filters", "") or ""),
+                ignore_user_permissions=bool(getattr(df, "ignore_user_permissions", 0)),
             )
             for df in (getattr(meta, "fields", None) or [])
             if getattr(df, "fieldname", None)
