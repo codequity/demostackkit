@@ -88,9 +88,16 @@ class FrappeMetadataProvider:
             for df in (getattr(meta, "fields", None) or [])
             if getattr(df, "fieldname", None)
         )
+        module = str(getattr(meta, "module", "") or "")
+        app_name = str(getattr(meta, "app", "") or "")
+        if not app_name and module and hasattr(self.frappe, "get_module_app"):
+            try:
+                app_name = str(self.frappe.get_module_app(module) or "")
+            except Exception:
+                app_name = ""
         info = DocTypeInfo(
             name=name,
-            module=str(getattr(meta, "module", "") or ""),
+            module=module,
             istable=bool(getattr(meta, "istable", 0)),
             issingle=bool(getattr(meta, "issingle", 0)),
             is_submittable=bool(getattr(meta, "is_submittable", 0)),
@@ -98,7 +105,7 @@ class FrappeMetadataProvider:
             is_virtual=bool(getattr(meta, "is_virtual", 0)),
             autoname=str(getattr(meta, "autoname", "") or ""),
             fields=fields,
-            app=str(getattr(meta, "app", "") or ""),
+            app=app_name,
             custom=bool(getattr(meta, "custom", 0)),
             allow_rename=bool(getattr(meta, "allow_rename", 0)),
             track_changes=bool(getattr(meta, "track_changes", 0)),
