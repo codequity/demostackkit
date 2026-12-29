@@ -905,3 +905,42 @@ def test_reverse_dynamic_link_ignores_non_doctype_controllers():
         }
     )
     assert DependencyResolver(provider).reverse_dynamic_link_parents("Customer") == []
+
+
+def test_recursive_dependencies_include_only_required_static_links():
+    provider = Provider(
+        {
+            "Sales Order": DocTypeInfo(
+                "Sales Order",
+                fields=(
+                    FieldInfo("customer", "Link", options="Customer", required=True),
+                    FieldInfo("optional_contact", "Link", options="Contact"),
+                    FieldInfo("reference_name", "Dynamic Link", options="reference_type"),
+                    FieldInfo("items", "Table", options="Sales Order Item", required=True),
+                ),
+            ),
+            "Customer": DocTypeInfo("Customer"),
+            "Contact": DocTypeInfo("Contact"),
+            "Sales Order Item": DocTypeInfo("Sales Order Item", istable=True),
+        }
+    )
+    edges = DependencyResolver(provider).recursive(["Sales Order"])
+    assert {(edge.source, edge.target, edge.kind) for edge in edges} == {
+        ("Sales Order", "Customer", "link")
+    }
+
+
+def test_field_generator_uses_current_reference_date_and_valid_email():
+    from datetime import date
+
+    from demostackkit.seeder.dynamic.field_generator import FieldGeneratorRegistry
+
+    context = ctx()
+    context.reference_date = date.today()
+    generator = FieldGeneratorRegistry()
+    email = generator.generate(FieldInfo("contact_email", "Data"), context)
+    assert email.supported
+    assert email.value.endswith("@example.com")
+    generated_date = generator.generate(FieldInfo("posting_date", "Date"), context)
+    assert generated_date.supported
+    assert generated_date.value <= date.today()
