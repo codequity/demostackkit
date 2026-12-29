@@ -237,23 +237,24 @@ try:
     for doctype, values in opts.get("doctype_overrides", {{}}).items():
         configured_overrides.setdefault(doctype, {{}}).update(values)
 
-    def _render_template(value, *, index, last_index, company_abbr):
+    def _render_template(value, *, index, last_index, company_abbr, item_role):
         if isinstance(value, str):
             return (value.replace("{{index:03d}}", f"{{index:03d}}")
                          .replace("{{index:04d}}", f"{{index:04d}}")
                          .replace("{{last_index:03d}}", f"{{last_index:03d}}")
                          .replace("{{last_index:04d}}", f"{{last_index:04d}}")
-                         .replace("{{company_abbr}}", company_abbr))
+                         .replace("{{company_abbr}}", company_abbr)
+                         .replace("{{item_role}}", item_role))
         if isinstance(value, list):
             return [
                 _render_template(item, index=index, last_index=last_index,
-                                 company_abbr=company_abbr)
+                                 company_abbr=company_abbr, item_role=item_role)
                 for item in value
             ]
         if isinstance(value, dict):
             return {{
                 key: _render_template(item, index=index, last_index=last_index,
-                                      company_abbr=company_abbr)
+                                      company_abbr=company_abbr, item_role=item_role)
                 for key, item in value.items()
             }}
         return value
@@ -331,6 +332,9 @@ try:
                         index=index + 1,
                         last_index=count,
                         company_abbr=opts.get("company_abbr", "DEMO"),
+                        item_role=(
+                            "Raw Ingredient" if index + 1 <= count // 2 else "Finished Food Product"
+                        ),
                     )
                     record = executor.create(doctype, context, configured_values)
                     if record.created:
