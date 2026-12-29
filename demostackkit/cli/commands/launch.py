@@ -20,7 +20,6 @@ from rich.progress import (
 from demostackkit.cli.console import console
 
 
-
 def load_launch_config(path: Path) -> dict[str, Any]:
     """Load the generic site/company/DocType configuration."""
     try:
