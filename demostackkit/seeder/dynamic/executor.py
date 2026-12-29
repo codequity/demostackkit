@@ -12,6 +12,7 @@ from typing import Any, Protocol
 
 from demostackkit.seeder.dynamic.field_generator import FieldGeneratorRegistry, GenerationContext
 from demostackkit.seeder.dynamic.metadata import DocTypeInfo, FieldInfo, MetadataProvider
+from demostackkit.seeder.dynamic.strategies import StrategyRegistry
 
 
 class DocumentGateway(Protocol):
@@ -86,6 +87,7 @@ class DynamicDocumentExecutor:
         *,
         policy: ExecutionPolicy | None = None,
         strategies: dict[str, Callable[[dict[str, Any], GenerationContext], dict[str, Any]]]
+        | StrategyRegistry
         | None = None,
     ):
         self.provider = provider
@@ -170,9 +172,12 @@ class DynamicDocumentExecutor:
                     raise ValueError(
                         f"Required field {meta.name}.{info.fieldname}: {result.reason}"
                     )
-        strategy = self.strategies.get(meta.name)
-        if strategy:
-            values.update(strategy(values, context))
+        if isinstance(self.strategies, StrategyRegistry):
+            values = self.strategies.generate(meta.name, meta, values, context)
+        else:
+            strategy = self.strategies.get(meta.name)
+            if strategy:
+                values.update(strategy(values, context))
         return values
 
     def _link(self, info: FieldInfo, context: GenerationContext, depth: int) -> Any:
