@@ -86,11 +86,16 @@ class FieldGeneratorRegistry:
             )
         if ft in {"Data", "Small Text", "Text", "Long Text", "Markdown Editor", "Code"}:
             fieldname = info.fieldname.lower()
-            if "email" in fieldname:
+            validation_type = info.options.strip().lower()
+            if "email" in fieldname or validation_type == "email":
                 return GenerationResult(f"demo{rng.randint(1000, 9999)}@example.com")
-            if any(token in fieldname for token in ("phone", "mobile", "fax")):
+            if validation_type == "phone" or any(
+                token in fieldname for token in ("phone", "mobile", "fax")
+            ):
                 return GenerationResult(f"+1555{rng.randint(1000000, 9999999)}")
-            if any(token in fieldname for token in ("website", "url", "webhook")):
+            if validation_type == "url" or any(
+                token in fieldname for token in ("website", "url", "webhook")
+            ):
                 return GenerationResult(f"https://example.com/{rng.randint(1000, 9999)}")
             if fieldname in {"customer_name", "supplier_name", "employee_name", "contact_name"}:
                 first_names = [
@@ -138,9 +143,8 @@ class FieldGeneratorRegistry:
             if fieldname in {"company_name", "organization_name"}:
                 names = ["Aarohan Foods", "BluePeak Traders", "Cedar Retail", "Namma Supplies"]
                 return GenerationResult(rng.choice(names))
-            return GenerationResult(
-                f"Demo {info.label or info.fieldname} {rng.randint(1000, 9999)}"
-            )
+            value = f"Demo {info.label or info.fieldname} {rng.randint(1000, 9999)}"
+            return GenerationResult(value[: info.length] if info.length else value)
         if ft in {"Table", "Table MultiSelect"}:
             return GenerationResult(
                 supported=False, reason="Child rows require parent-document generation"
