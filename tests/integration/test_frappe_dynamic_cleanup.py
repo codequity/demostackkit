@@ -211,7 +211,10 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         and items
         and all(code in root_names["Item"] and qty > 0 and uom == "Nos" for code, qty, uom in items)
         and operations
-        and all(operation in root_names["Operation"] and minutes > 0 for operation, minutes in operations)
+        and all(
+            operation in root_names["Operation"] and minutes > 0
+            for operation, minutes in operations
+        )
         for item, company, currency, items, operations in bom_rows
     )
 
