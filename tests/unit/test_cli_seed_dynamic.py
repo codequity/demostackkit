@@ -36,6 +36,37 @@ def test_load_doctype_config_rejects_invalid_counts(tmp_path: Path, yaml_text: s
 def test_example_config_starts_with_one_customer_only() -> None:
     config_path = Path(__file__).resolve().parents[2] / "examples" / "dynamic-doctypes.yaml"
     assert command.load_doctype_config(config_path) == {"Customer": 1}
+    assert command.load_doctype_overrides(config_path) == {
+        "Customer": {"restrict_to_companies": 0}
+    }
+
+
+def test_load_doctype_overrides_accepts_scalar_and_child_table_values(tmp_path: Path) -> None:
+    config = tmp_path / "demo.yaml"
+    config.write_text(
+        "doc_types:\\n  Customer: 1\\n"
+        "doctype_overrides:\\n  Customer:\\n"
+        "    restrict_to_companies: 0\\n"
+        "    allowed_companies:\\n      - company: Example Company\\n",
+        encoding="utf-8",
+    )
+    assert command.load_doctype_overrides(config) == {
+        "Customer": {
+            "restrict_to_companies": 0,
+            "allowed_companies": [{"company": "Example Company"}],
+        }
+    }
+
+
+@pytest.mark.parametrize("override_text", ["[]", "Customer: []", "Customer: value"])
+def test_load_doctype_overrides_rejects_invalid_shapes(
+    tmp_path: Path, override_text: str
+) -> None:
+    config = tmp_path / "bad.yaml"
+    config.write_text(f"doc_types:\\n  Customer: 1\\ndoctype_overrides:\\n{override_text}\\n",
+                      encoding="utf-8")
+    with pytest.raises(Exception):
+        command.load_doctype_overrides(config)
 
 
 def test_build_script_uses_requested_doctype_counts_and_recursive_executor() -> None:
@@ -47,11 +78,12 @@ def test_build_script_uses_requested_doctype_counts_and_recursive_executor() -> 
             "submit": False,
             "seed": 2027,
             "bench_path": "/home/frappe/frappe-bench",
+            "doctype_overrides": {"Customer": {"restrict_to_companies": 0}},
         }
     )
     assert '"Customer": 30' in script
     assert '"Item": 12' in script
-    assert "executor.create(doctype, context)" in script
+    assert "executor.create(doctype, context, configured_values)" in script
     assert "DocTypeDiscovery(provider).discover([doctype])" in script
     assert "industry" not in script
     assert "scenario" not in script
