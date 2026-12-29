@@ -54,6 +54,7 @@ from demostackkit.cli.commands import (  # noqa: E402
     down,
     init,
     install_app,
+    inspect_doctypes,
     launch,
     list_cmd,
     purge,
@@ -68,6 +69,7 @@ from demostackkit.cli.commands import (  # noqa: E402
 )
 
 app.add_typer(init.app, name="init")
+app.add_typer(inspect_doctypes.app, name="inspect")
 app.command("create")(create.create)
 app.command("up")(up.up)
 app.command("launch")(launch.launch)
