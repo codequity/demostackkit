@@ -290,6 +290,7 @@ def test_app_discovery_without_scenario_selects_safe_standalone_business_doctype
         supported_submittable={"Sales Order"},
     )
     assert requested == {"Customer": 7, "Sales Order": 7}
+    assert list(requested) == ["Customer", "Sales Order"]
     assert overrides == {}
 
 
