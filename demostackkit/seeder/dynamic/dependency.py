@@ -15,6 +15,8 @@ class Dependency:
     kind: str
     required: bool
     child: bool = False
+    conditional: bool = False
+    association: bool = False
 
 
 class DependencyResolver:
@@ -28,15 +30,15 @@ class DependencyResolver:
         result: list[Dependency] = []
         for df in info.fields:
             if df.fieldtype == "Link" and df.options:
-                result.append(Dependency(doctype, df.options, df.fieldname, "link", df.required))
+                result.append(Dependency(doctype, df.options, df.fieldname, "link", df.required, conditional=bool(df.mandatory_depends_on)))
             elif df.fieldtype == "Dynamic Link":
                 result.append(
-                    Dependency(doctype, df.options, df.fieldname, "dynamic_link", df.required)
+                    Dependency(doctype, df.options, df.fieldname, "dynamic_link", df.required, conditional=bool(df.mandatory_depends_on))
                 )
             elif df.fieldtype in {"Table", "Table MultiSelect"} and df.options:
                 result.append(
                     Dependency(
-                        doctype, df.options, df.fieldname, df.fieldtype.lower(), df.required, True
+                        doctype, df.options, df.fieldname, df.fieldtype.lower(), df.required, True, bool(df.mandatory_depends_on)
                     )
                 )
             elif df.fetch_from:
@@ -101,6 +103,7 @@ class DependencyResolver:
                         "reverse_dynamic_link",
                         parent_field.required,
                         True,
+                        association=True,
                     )
         return sorted(matches.values(), key=lambda edge: (edge.source, edge.fieldname, edge.target))
 
