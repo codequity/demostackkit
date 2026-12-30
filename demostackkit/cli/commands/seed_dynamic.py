@@ -382,7 +382,7 @@ try:
                         ),
                     )
                     record = executor.create(doctype, context, configured_values)
-                    coverage_values[record.doctype] = record.values
+                    coverage_values.setdefault(record.doctype, {}).update(record.values)
                     coverage_report.mark_created(record.doctype)
                     if record.created:
                         created_roots[doctype].append(record.name)
