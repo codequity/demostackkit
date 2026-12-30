@@ -526,6 +526,7 @@ def test_app_level_food_manufacturing_scenario_selects_app_doctypes_and_fifty_re
     assert overrides["Sales Order"]["items"][0]["item_code"] == "FOOD-ITEM-{{last_index:04d}}"
     assert overrides["BOM"]["process_loss_qty"] == 0
     assert overrides["BOM"]["process_loss_percentage"] == 0
+    assert overrides["BOM"]["items"][0]["conversion_factor"] == 1
 
 
 def test_app_scenario_excludes_child_single_virtual_and_other_app_doctypes():
