@@ -217,6 +217,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
     ]
     bom_rows = _frappe_json(
         "[(doc.item, doc.company, doc.currency, doc.docstatus, "
+        "doc.process_loss_qty, doc.process_loss_percentage, "
         "[(row.item_code, row.qty, row.uom) for row in doc.items], "
         "[(row.operation, row.time_in_mins) for row in doc.operations]) "
         "for name in " + repr(bom_names) + " for doc in [frappe.get_doc('BOM', name)]]"
@@ -226,6 +227,8 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         and company
         and currency == "INR"
         and docstatus == 1
+        and process_loss_qty == 0
+        and process_loss_percentage == 0
         and items
         and all(code in root_names["Item"] and qty > 0 and uom == "Nos" for code, qty, uom in items)
         and operations
@@ -233,7 +236,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
             operation in root_names["Operation"] and minutes > 0
             for operation, minutes in operations
         )
-        for item, company, currency, docstatus, items, operations in bom_rows
+        for item, company, currency, docstatus, process_loss_qty, process_loss_percentage, items, operations in bom_rows
     )
 
     work_order_names = [
@@ -383,14 +386,14 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         if record["doctype"] == "Purchase Order"
     ]
     sales_rows = _frappe_json(
-        "[(doc.docstatus, doc.customer, doc.company, "
+        "[(doc.docstatus, doc.customer, doc.company, doc.from_date, doc.to_date, "
         "[(row.item_code, row.qty, row.uom) for row in doc.items]) "
         "for name in "
         + repr(sales_order_names)
         + " for doc in [frappe.get_doc('Sales Order', name)]]"
     )
     purchase_rows = _frappe_json(
-        "[(doc.docstatus, doc.supplier, doc.company, "
+        "[(doc.docstatus, doc.supplier, doc.company, doc.from_date, doc.to_date, "
         "[(row.item_code, row.qty, row.uom) for row in doc.items]) "
         "for name in "
         + repr(purchase_order_names)
@@ -400,17 +403,19 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         docstatus == 0
         and customer in root_names["Customer"]
         and company
+        and from_date and to_date and to_date >= from_date
         and items
         and all(code in root_names["Item"] and qty > 0 and uom == "Nos" for code, qty, uom in items)
-        for docstatus, customer, company, items in sales_rows
+        for docstatus, customer, company, from_date, to_date, items in sales_rows
     )
     assert purchase_rows and all(
         docstatus == 0
         and supplier in root_names["Supplier"]
         and company
+        and from_date and to_date and to_date >= from_date
         and items
         and all(code in root_names["Item"] and qty > 0 and uom == "Nos" for code, qty, uom in items)
-        for docstatus, supplier, company, items in purchase_rows
+        for docstatus, supplier, company, from_date, to_date, items in purchase_rows
     )
 
     _create_test_doctype()
