@@ -22,7 +22,7 @@ checks={{
  'Item':({{}},['item_name','item_group','stock_uom','description']),
  'Address':({{}},['address_title','address_type','address_line1','city','state','country','pincode']),
  'Employee':({{'company':company}},['first_name','last_name','gender','date_of_birth','date_of_joining','designation','department','cell_number','company_email']),
- 'Workstation':({{}},['workstation_name','description','hour_rate_labour','hour_rate_electricity']),
+ 'Workstation':({{}},['workstation_name','description','workstation_costs']),
  'Routing':({{}},['routing_name','operations']),
  'BOM':({{'docstatus':1}},['item','quantity','routing','items']),
 }}
@@ -38,7 +38,6 @@ for dt,(filters,fields) in checks.items():
    value=doc.get(field)
    if value in (None,'') or (isinstance(value,(list,tuple)) and not value):
     issues.append(dt+' '+name+': missing '+field)
-# Audit only Contacts linked to the configured food-processing parties.
 party_names=[]
 for dt in ('Customer','Supplier'):
  party_names.extend(frappe.get_all(dt,pluck='name'))
@@ -52,12 +51,11 @@ for name in contact_names:
  for field in ('first_name','last_name','salutation','designation'):
   if doc.meta.has_field(field) and not doc.get(field):
    issues.append('Contact '+name+': missing '+field)
-# Audit only the eight food-processing operations, not unrelated ERPNext defaults.
 for name in {FOOD_OPERATIONS!r}:
  if not frappe.db.exists('Operation',name):
   issues.append('Operation '+name+': no record'); continue
  doc=frappe.get_doc('Operation',name)
- for field in ('operation','workstation','description','operating_cost'):
+ for field in ('workstation','description'):
   if doc.meta.has_field(field) and not doc.get(field):
    issues.append('Operation '+name+': missing '+field)
 print('FOOD PROCESSING MASTER DATA COMPLETENESS: '+str(len(issues))+' issue(s)')
