@@ -16,6 +16,7 @@ class GenerationContext:
     industry: str = "general"
     scenario: str = "demo"
     company: str = ""
+    record_index: int = 0
     reference_date: date = field(default_factory=date.today)
     link_resolver: Callable[[str, FieldInfo], Any] | None = None
     values: dict[str, Any] = field(default_factory=dict)
