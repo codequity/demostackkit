@@ -72,6 +72,32 @@ def ctx() -> GenerationContext:
     return GenerationContext(random.Random(10), industry="food_processing", scenario="production")
 
 
+def test_dynamic_links_are_distributed_across_cached_references_by_record_index():
+    provider = Provider(
+        {
+            "Quality Inspection": DocTypeInfo("Quality Inspection"),
+            "Purchase Receipt": DocTypeInfo("Purchase Receipt"),
+        }
+    )
+    executor = DynamicDocumentExecutor(provider, Gateway())
+    field = FieldInfo("reference_name", "Dynamic Link", options="reference_type")
+    references = {"Purchase Receipt": ["PR-001", "PR-002", "PR-003"]}
+    selected = []
+    for index in range(3):
+        context = GenerationContext(
+            random.Random(index), record_index=index, reference_cache=references
+        )
+        selected.append(
+            executor._dynamic_link(
+                DocTypeInfo("Quality Inspection"),
+                field,
+                {"reference_type": "Purchase Receipt"},
+                context,
+                0,
+            )
+        )
+    assert selected == references["Purchase Receipt"]
+
 def test_engine_reuses_generated_master_for_transaction_link():
     provider = Provider(
         {
