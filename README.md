@@ -352,6 +352,13 @@ included only when a registered strategy can prepare coherent business data.
 The engine leaves optional association tables empty unless a strategy or
 explicit override supplies valid rows.
 
+Conditional mandatory fields declared with Frappe `mandatory_depends_on`
+are evaluated using a restricted, non-executing expression evaluator for common
+`eval:doc.field` boolean/comparison expressions. Unsupported expressions are
+left to Frappe's controller validation; the engine never evaluates arbitrary
+Python or JavaScript from metadata. Seed output includes field and DocType
+coverage, missing required fields, and per-record failures.
+
 For a named business flow, the optional scenario preset provides realistic
 relationships and child rows:
 
