@@ -79,7 +79,7 @@ for p in parties:
   a.city=p['city']; a.state=p['state']; a.country='India'; a.pincode=p['pin']
   a.email_id=email; a.phone=phone; a.is_primary_address=1
   a.save(ignore_permissions=True) if an else a.insert(ignore_permissions=True)
-  party=frappe.get_doc(dt,name); fields=set(party.meta.get_fieldnames())
+  party=frappe.get_doc(dt,name); fields={df.fieldname for df in party.meta.fields}
   for fn in ('customer_primary_contact','supplier_primary_contact'):
    if fn in fields: party.set(fn,c.name)
   for fn in ('customer_primary_address','supplier_primary_address'):
