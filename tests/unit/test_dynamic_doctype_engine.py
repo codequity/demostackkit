@@ -1408,6 +1408,7 @@ def test_dependency_classification_marks_conditional_links_and_child_tables():
     assert by_field["currency"].conditional is False
     assert by_field["customer"].association is False
 
+
 def test_reverse_dynamic_link_ignores_non_doctype_controllers():
     provider = Provider(
         {
