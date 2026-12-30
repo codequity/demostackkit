@@ -1315,6 +1315,7 @@ def test_reverse_dynamic_link_discovers_address_and_contact_from_child_schema():
         ("Address", "links", "reverse_dynamic_link"),
         ("Contact", "links", "reverse_dynamic_link"),
     }
+    assert all(edge.association and edge.child for edge in edges)
 
 
 def test_seeded_dynamic_link_child_rows_are_completed_from_child_schema():
@@ -1370,6 +1371,42 @@ def test_required_doctype_link_skips_child_doctypes():
     DynamicDocumentExecutor(provider, gateway).create("Doc", ctx())
     assert gateway.documents[0].values["reference_doctype"] == "Customer"
 
+
+def test_dependency_classification_marks_conditional_links_and_child_tables():
+    provider = Provider(
+        {
+            "Invoice": DocTypeInfo(
+                "Invoice",
+                fields=(
+                    FieldInfo(
+                        "customer",
+                        "Link",
+                        options="Customer",
+                        mandatory_depends_on="eval:doc.is_sales_invoice",
+                    ),
+                    FieldInfo(
+                        "items",
+                        "Table",
+                        options="Invoice Item",
+                        mandatory_depends_on="eval:doc.is_return",
+                    ),
+                    FieldInfo("currency", "Link", options="Currency", required=True),
+                ),
+            ),
+            "Customer": DocTypeInfo("Customer"),
+            "Currency": DocTypeInfo("Currency"),
+            "Invoice Item": DocTypeInfo("Invoice Item", istable=True),
+        }
+    )
+    edges = DependencyResolver(provider).direct("Invoice")
+    by_field = {edge.fieldname: edge for edge in edges}
+    assert by_field["customer"].conditional is True
+    assert by_field["customer"].required is False
+    assert by_field["items"].conditional is True
+    assert by_field["items"].child is True
+    assert by_field["currency"].required is True
+    assert by_field["currency"].conditional is False
+    assert by_field["customer"].association is False
 
 def test_reverse_dynamic_link_ignores_non_doctype_controllers():
     provider = Provider(
