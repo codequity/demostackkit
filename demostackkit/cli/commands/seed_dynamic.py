@@ -231,6 +231,7 @@ try:
         default_erpnext_strategies,
     )
     from demostackkit.seeder.dynamic.manifest import new_manifest, record_created
+    from demostackkit.seeder.dynamic.coverage import CoverageReport
     provider = FrappeMetadataProvider(frappe)
     installed = provider.list_doctypes()
     by_lower = {{name.lower(): name for name in installed}}
@@ -318,6 +319,8 @@ try:
         )
         failures = []
         created_roots = {{}}
+        coverage_report = CoverageReport()
+        coverage_values = {{}}
         run_id = "demo-" + uuid.uuid4().hex[:12]
         manifest_dir = os.path.join(
             opts["bench_path"], "sites", opts["site"], "private", "files",
@@ -379,6 +382,8 @@ try:
                         ),
                     )
                     record = executor.create(doctype, context, configured_values)
+                    coverage_values[record.doctype] = record.values
+                    coverage_report.mark_created(record.doctype)
                     if record.created:
                         created_roots[doctype].append(record.name)
                 except Exception as exc:
@@ -396,6 +401,13 @@ try:
               "submitted": record.submitted}}
             for record in executor.records
         ]
+        coverage_report.discovered_doctypes.update(requested)
+        coverage_report.discovered_doctypes.update(record.doctype for record in executor.records)
+        for doctype, values in coverage_values.items():
+            coverage_report.add_doctype(provider.get_doctype(doctype), values)
+        coverage_report.errors.extend(
+            failure["doctype"] + ": " + failure["error"] for failure in failures
+        )
         output = {{
             "mode": "seed",
             "site": frappe.local.site,
@@ -405,6 +417,7 @@ try:
             "created_root_names": created_roots,
             "dependency_and_document_records": dependency_records,
             "failures": failures,
+            "coverage": coverage_report.as_dict(),
             "run_id": run_id,
             "manifest_path": manifest_path,
         }}
@@ -449,6 +462,17 @@ try:
         print(f"Dependencies: {{len(dependency_records)}} processed "
               f"({{dependency_created}} created, {{dependency_reused}} reused)")
         print(f"Documents submitted: {{submitted_count}}")
+        coverage_data = coverage_report.as_dict()
+        print(
+            "Field coverage: "
+            + str(coverage_data["covered_fields"])
+            + "/"
+            + str(coverage_data["total_fields"])
+            + " ("
+            + str(coverage_data["coverage_percent"])
+            + "%); missing required: "
+            + str(len(coverage_data["missing_required"]))
+        )
         print(f"Overall result: {{'FAILED' if failures else 'SUCCESS'}}")
         print("=" * 68)
 
