@@ -98,6 +98,7 @@ def test_dynamic_links_are_distributed_across_cached_references_by_record_index(
         )
     assert selected == references["Purchase Receipt"]
 
+
 def test_engine_reuses_generated_master_for_transaction_link():
     provider = Provider(
         {
