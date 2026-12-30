@@ -403,6 +403,9 @@ try:
         ]
         coverage_report.discovered_doctypes.update(requested)
         coverage_report.discovered_doctypes.update(record.doctype for record in executor.records)
+        for record in executor.records:
+            coverage_report.mark_created(record.doctype)
+            coverage_values[record.doctype] = record.values
         for doctype, values in coverage_values.items():
             coverage_report.add_doctype(provider.get_doctype(doctype), values)
         coverage_report.errors.extend(
