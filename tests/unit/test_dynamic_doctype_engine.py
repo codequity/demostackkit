@@ -94,6 +94,7 @@ def ctx() -> GenerationContext:
         ('eval:doc["missing"]', {}, None),
         ('eval:other', {}, None),
         ('eval:doc.value + 1', {"value": 3}, None),
+        ('eval:doc.value @ 2', {"value": 3}, None),
         ('eval:-doc.value', {"value": 3}, None),
         ('eval:doc.value > 2', {"value": 3}, True),
         ('eval:doc.value < 4', {"value": 3}, True),
