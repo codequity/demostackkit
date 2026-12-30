@@ -594,6 +594,25 @@ def test_auto_created_link_dependency_is_cached_for_later_documents():
     assert record.name == "Order-2"
 
 
+@pytest.mark.parametrize(
+    ("fieldtype", "default", "expected"),
+    [
+        ("Check", "0", 0),
+        ("Check", "1", 1),
+        ("Int", "12", 12),
+        ("Float", "2.5", 2.5),
+        ("Currency", "0", 0.0),
+        ("Percent", "25", 25.0),
+        ("Rating", "4", 4.0),
+    ],
+)
+def test_numeric_frappe_defaults_are_coerced_to_field_types(fieldtype, default, expected):
+    from demostackkit.seeder.dynamic.field_generator import FieldGeneratorRegistry
+
+    result = FieldGeneratorRegistry().generate(FieldInfo("value", fieldtype, default=default), ctx())
+    assert result.value == expected
+    assert type(result.value) is type(expected)
+
 def test_check_fields_default_to_safe_disabled_state():
     from demostackkit.seeder.dynamic.field_generator import FieldGeneratorRegistry
 
