@@ -487,6 +487,9 @@ def test_generated_frappe_script_supports_scenario_free_app_selection():
     assert "supported_submittable" in script
     assert 'replace("{{index:03d}}", f"{index:03d}")' in script
     assert 'opts.get("modules") or None' in script
+    assert "CoverageReport" in script
+    assert '"coverage": coverage_report.as_dict()' in script
+    assert "Field coverage:" in script
 
 
 def test_app_level_food_manufacturing_scenario_selects_app_doctypes_and_fifty_records():
