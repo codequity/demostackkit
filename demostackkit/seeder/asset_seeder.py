@@ -265,14 +265,20 @@ if not frappe.db.exists('Item Group', 'Fixed Assets'):
 item_by_category = {{}}
 for category in payload['categories']:
     item_code = f'AST-{{category}}'
-    if not frappe.db.exists('Item', item_code):
+    description = f'Fixed asset category for {category.lower()} used by the demo company.'
+    if frappe.db.exists('Item', item_code):
+        item_doc = frappe.get_doc('Item', item_code)
+        if not item_doc.description:
+            item_doc.description = description
+            item_doc.save(ignore_permissions=True)
+    else:
         frappe.get_doc({{
             'doctype': 'Item',
             'item_code': item_code,
             'item_name': category,
             'item_group': 'Fixed Assets',
             'stock_uom': 'Nos',
-            'description': f'Fixed asset category for {category.lower()} used by the food-processing facility.',
+            'description': description,
             'is_stock_item': 0,
             'is_fixed_asset': 1,
             'asset_category': category,
