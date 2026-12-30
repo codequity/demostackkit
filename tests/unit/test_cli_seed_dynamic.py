@@ -33,10 +33,14 @@ def test_load_doctype_config_rejects_invalid_counts(tmp_path: Path, yaml_text: s
         command.load_doctype_config(config)
 
 
-def test_example_config_starts_with_one_customer_only() -> None:
-    config_path = Path(__file__).resolve().parents[2] / "examples" / "dynamic-doctypes.yaml"
-    assert command.load_doctype_config(config_path) == {"Customer": 1}
-    assert command.load_doctype_overrides(config_path) == {"Customer": {"restrict_to_companies": 0}}
+def test_example_config_is_minimal_app_driven_config() -> None:
+    config_path = Path(__file__).resolve().parents[2] / "examples" / "app-demo.yaml"
+    import yaml
+
+    payload = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    assert payload["apps"] == ["erpnext"]
+    assert "doc_types" not in payload
+    assert "scenario" not in payload
 
 
 def test_load_doctype_overrides_accepts_scalar_and_child_table_values(tmp_path: Path) -> None:
@@ -123,13 +127,22 @@ def test_cli_stages_package_and_invokes_backend(
     config = tmp_path / "demo.yaml"
     config.write_text("doc_types:\n  Customer: 30\n", encoding="utf-8")
     calls: list[list[str]] = []
+    backend_calls: list[list[str]] = []
 
     def fake_run(args: list[str], **kwargs: object) -> CompletedProcess[str]:
         calls.append(args)
-        stdout = '{"mode":"dry-run"}' if len(args) > 3 and "python" in args[-3] else ""
-        return CompletedProcess(args, 0, stdout=stdout, stderr="")
+        return CompletedProcess(args, 0, stdout="", stderr="")
+
+    class FakeProcess:
+        def __init__(self, args: list[str], **kwargs: object):
+            backend_calls.append(args)
+            self.stdout = iter(['{"mode":"dry-run"}\\n'])
+
+        def wait(self, timeout: int | None = None) -> int:
+            return 0
 
     monkeypatch.setattr(command.subprocess, "run", fake_run)
+    monkeypatch.setattr(command.subprocess, "Popen", FakeProcess)
     result = CliRunner().invoke(
         app,
         [
@@ -142,13 +155,14 @@ def test_cli_stages_package_and_invokes_backend(
         ],
     )
     assert result.exit_code == 0, result.output
-    assert len(calls) == 4
+    assert len(calls) == 3
     assert calls[0][:4] == ["docker", "exec", "demostackkit-backend-1", "mkdir"]
     assert calls[1][0:2] == ["docker", "cp"]
-    assert calls[2][:5] == ["docker", "exec", "-i", "-e", "PYTHONPATH=/tmp/demostackkit-cli"]
-    assert calls[3][-3:] == ["rm", "-rf", "/tmp/demostackkit-cli"]
-    assert "demo.local" in calls[2][-1]
-    assert "Customer" in calls[2][-1]
+    assert calls[2][-3:] == ["rm", "-rf", "/tmp/demostackkit-cli"]
+    assert len(backend_calls) == 1
+    assert backend_calls[0][:5] == ["docker", "exec", "-i", "-e", "PYTHONPATH=/tmp/demostackkit-cli"]
+    assert "demo.local" in backend_calls[0][-1]
+    assert "Customer" in backend_calls[0][-1]
     assert "dry-run" in result.output
 
 
@@ -157,15 +171,17 @@ def test_cli_returns_backend_failure(monkeypatch: pytest.MonkeyPatch, tmp_path: 
     config.write_text("doc_types:\n  Customer: 30\n", encoding="utf-8")
 
     def fake_run(args: list[str], **kwargs: object) -> CompletedProcess[str]:
-        if args[:2] == ["docker", "exec"] and "mkdir" in args:
-            return CompletedProcess(args, 0, stdout="", stderr="")
-        if args[:2] == ["docker", "cp"]:
-            return CompletedProcess(args, 0, stdout="", stderr="")
-        if "rm" in args:
-            return CompletedProcess(args, 0, stdout="", stderr="")
-        return CompletedProcess(args, 2, stdout="", stderr="Frappe site not found")
+        return CompletedProcess(args, 0, stdout="", stderr="")
+
+    class FailedProcess:
+        def __init__(self, args: list[str], **kwargs: object):
+            self.stdout = iter(["Frappe site not found\\n"])
+
+        def wait(self, timeout: int | None = None) -> int:
+            return 2
 
     monkeypatch.setattr(command.subprocess, "run", fake_run)
+    monkeypatch.setattr(command.subprocess, "Popen", FailedProcess)
     result = CliRunner().invoke(
         app,
         [
