@@ -219,40 +219,102 @@ SCENARIOS: dict[str, ScenarioDefinition] = {
 }
 
 
+# Framework and site-configuration records are not demo business data. They
+# are either provisioned by Frappe/ERPNext or have global side effects.
+NON_DEMO_DOCTYPES = {
+    "Account", "Company", "Currency", "Country", "UOM", "UOM Category",
+    "Fiscal Year", "DocType", "DocField", "DocPerm", "Module Def", "User",
+    "Role", "Role Profile", "Has Role", "Version", "File", "Comment",
+    "Communication", "Activity Log", "Error Log", "Scheduled Job Type",
+    "Patch Log", "Installed Applications", "DefaultValue", "System Settings",
+    "Website Settings", "Global Defaults", "Deleted Document", "Report",
+    "Print Format", "Workspace", "Workspace Link", "Dashboard",
+    "Dashboard Chart", "Dashboard Chart Field", "Number Card", "Custom Field",
+    "Property Setter", "Client Script", "Server Script", "Notification",
+    "Email Account", "Email Domain", "Email Queue", "Email Template", "Webhook",
+    "OAuth Client", "OAuth Bearer Token", "Access Log", "Data Import",
+    "Data Export", "Assignment Rule", "Workflow", "Workflow State",
+    "Workflow Action", "Workflow Document State", "Workflow Transition",
+    "DocShare", "User Permission", "Permission Log", "Scheduled Job Log",
+    "RQ Job", "RQ Worker", "RQ Queue", "Translation", "Language",
+}
+
+
 def resolve_app_doctypes(
     provider: MetadataProvider,
     apps: list[str],
-    scenario: str,
+    scenario: str | None = None,
     records_per_doctype: int = 50,
+    *,
+    modules: list[str] | None = None,
+    supported_submittable: set[str] | None = None,
 ) -> tuple[dict[str, int], dict[str, dict[str, Any]]]:
-    """Resolve selected app-owned standalone DocTypes for a named scenario."""
+    """Resolve app-owned business DocTypes, optionally applying a named preset.
+
+    With no scenario, all eligible standalone business DocTypes owned by the
+    selected apps are included. Site configuration, framework internals,
+    child tables, Single and virtual DocTypes are deliberately excluded.
+    Submittable DocTypes are included only when an installed strategy supports
+    them, avoiding dozens of predictable controller-validation failures.
+    """
     if not apps or any(not isinstance(app, str) or not app.strip() for app in apps):
         raise ValueError("apps must contain at least one non-empty Frappe app name")
-    if records_per_doctype < 1:
+    if isinstance(records_per_doctype, bool) or records_per_doctype < 1:
         raise ValueError("records_per_doctype must be positive")
-    definition = SCENARIOS.get(scenario.strip().lower())
-    if definition is None:
-        raise ValueError(
-            f"Unknown scenario {scenario!r}. Available scenarios: {', '.join(sorted(SCENARIOS))}"
-        )
     selected_apps = {app.strip().lower().replace("-", "_") for app in apps}
-    available: dict[str, str] = {}
+    selected_modules = (
+        {module.strip().lower() for module in modules if module.strip()} if modules else None
+    )
+    available: dict[str, DocTypeInfo] = {}
     for name in provider.list_doctypes():
         info = provider.get_doctype(name)
         app = info.app.strip().lower().replace("-", "_")
-        if app in selected_apps and not (info.istable or info.issingle or info.is_virtual):
-            available[name.lower()] = name
-    missing = [name for name in definition.doctypes if name.lower() not in available]
-    if missing:
+        if app not in selected_apps:
+            continue
+        if info.istable or info.issingle or info.is_virtual or info.name in NON_DEMO_DOCTYPES:
+            continue
+        if selected_modules is not None and info.module.strip().lower() not in selected_modules:
+            continue
+        if (
+            info.is_submittable
+            and supported_submittable is not None
+            and info.name not in supported_submittable
+        ):
+            continue
+        available[name.lower()] = info
+
+    if scenario:
+        definition = SCENARIOS.get(scenario.strip().lower())
+        if definition is None:
+            raise ValueError(
+                f"Unknown scenario {scenario!r}. Available scenarios: "
+                f"{', '.join(sorted(SCENARIOS))}"
+            )
+        missing = [name for name in definition.doctypes if name.lower() not in available]
+        if missing:
+            raise ValueError(
+                "Selected app(s) do not provide all DocTypes required by scenario "
+                f"{definition.name}: {', '.join(missing)}. "
+                "Install the required app or choose an app set containing ERPNext."
+            )
+        requested = {
+            available[name.lower()].name: records_per_doctype for name in definition.doctypes
+        }
+        overrides = {
+            available[name.lower()].name: values
+            for name, values in definition.overrides.items()
+            if name.lower() in available
+        }
+        return requested, overrides
+
+    if not available:
+        module_note = f" in modules {', '.join(modules)}" if modules else ""
         raise ValueError(
-            "Selected app(s) do not provide all DocTypes required by scenario "
-            f"{definition.name}: {', '.join(missing)}. "
-            "Install the required app or choose an app set containing ERPNext."
+            f"No eligible business DocTypes found for app(s) {', '.join(apps)}{module_note}. "
+            "Check installed app ownership and module selection."
         )
-    requested = {available[name.lower()]: records_per_doctype for name in definition.doctypes}
-    overrides = {
-        available[name.lower()]: values
-        for name, values in definition.overrides.items()
-        if name.lower() in available
+    requested = {
+        info.name: records_per_doctype
+        for info in sorted(available.values(), key=lambda item: (item.module, item.name))
     }
-    return requested, overrides
+    return requested, {}
