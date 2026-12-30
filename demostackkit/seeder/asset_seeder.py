@@ -272,6 +272,7 @@ for category in payload['categories']:
             'item_name': category,
             'item_group': 'Fixed Assets',
             'stock_uom': 'Nos',
+            'description': f'Fixed asset category for {category.lower()} used by the food-processing facility.',
             'is_stock_item': 0,
             'is_fixed_asset': 1,
             'asset_category': category,
