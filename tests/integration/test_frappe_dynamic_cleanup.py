@@ -173,10 +173,13 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         "Job Card",
         "Quality Inspection",
     }
-    assert _frappe_json(
-        "frappe.db.get_single_value('Manufacturing Settings', "
-        "'enable_operations_and_job_cards')"
-    ) == 1
+    assert (
+        _frappe_json(
+            "frappe.db.get_single_value('Manufacturing Settings', "
+            "'enable_operations_and_job_cards')"
+        )
+        == 1
+    )
     created_roots = {record["doctype"] for record in launch_manifest["records"]}
     root_names = {
         doctype: {
