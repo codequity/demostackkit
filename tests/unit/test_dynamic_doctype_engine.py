@@ -2301,6 +2301,68 @@ def test_executor_honors_explicit_name_for_prompt_named_doctype():
     assert gateway.documents[0].values["name"] == "Food Mixing 001"
 
 
+def test_transaction_strategy_generates_valid_from_to_date_ranges():
+    from datetime import timedelta
+
+    from demostackkit.seeder.dynamic.erpnext_strategies import ERPNextTransactionStrategy
+
+    strategy = ERPNextTransactionStrategy()
+    context = ctx()
+    for doctype in ("Sales Order", "Purchase Order"):
+        metadata = DocTypeInfo(
+            doctype,
+            fields=(FieldInfo("from_date", "Date"), FieldInfo("to_date", "Date")),
+        )
+        generated = strategy.generate(metadata, {}, context)
+        assert generated["from_date"] == context.reference_date.isoformat()
+        assert generated["to_date"] == (
+            context.reference_date + timedelta(days=30)
+        ).isoformat()
+        strategy.validate(
+            metadata,
+            {
+                "customer" if doctype == "Sales Order" else "supplier": "PARTY-1",
+                "company": "COMP-1",
+                "items": [{"item_code": "ITEM-1", "qty": 1}],
+                **generated,
+            },
+            context,
+        )
+
+    explicit_context = ctx()
+    explicit_context.explicit_values = {"from_date": "2027-02-01"}
+    generated = strategy.generate(
+        DocTypeInfo(
+            "Purchase Order",
+            fields=(FieldInfo("from_date", "Date"), FieldInfo("to_date", "Date")),
+        ),
+        {},
+        explicit_context,
+    )
+    assert generated == {"to_date": "2027-03-03"}
+
+
+def test_transaction_strategy_rejects_reversed_from_to_date_range():
+    from demostackkit.seeder.dynamic.erpnext_strategies import ERPNextTransactionStrategy
+
+    metadata = DocTypeInfo(
+        "Purchase Order",
+        fields=(FieldInfo("from_date", "Date"), FieldInfo("to_date", "Date")),
+    )
+    with pytest.raises(ValueError, match="to_date cannot be before from_date"):
+        ERPNextTransactionStrategy().validate(
+            metadata,
+            {
+                "supplier": "SUP-1",
+                "company": "COMP-1",
+                "items": [{"item_code": "ITEM-1", "qty": 1}],
+                "from_date": "2027-03-01",
+                "to_date": "2027-02-01",
+            },
+            ctx(),
+        )
+
+
 def test_transaction_strategy_skips_missing_date_fields():
     from demostackkit.seeder.dynamic.erpnext_strategies import ERPNextTransactionStrategy
 
