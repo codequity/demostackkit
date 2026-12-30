@@ -12,6 +12,39 @@ This guide covers the metadata-driven engine and its DocType-count CLI. The engi
 - Insert/submit lifecycle hooks; controller validation is not bypassed.
 - A field and DocType coverage report with strict mode.
 
+## Minimal app-driven configuration
+
+A scenario is not required. The simplest app-driven configuration is:
+
+```yaml
+site:
+  name: app-demo.localhost
+
+company:
+  name: App Demo Manufacturing Private Limited
+  abbr: ADMO
+  currency: INR
+  country: India
+
+apps:
+  - erpnext
+```
+
+Run with `demostackkit launch --config examples/app-demo.yaml`. The engine discovers app-owned standalone business DocTypes from live metadata. Child tables, Single/virtual DocTypes, framework internals and site configuration are excluded. Submittable DocTypes are selected only when a registered strategy supports them, and submission remains disabled by default. The default is 50 records per eligible DocType.
+
+Optionally narrow discovery with a module list:
+
+```yaml
+apps:
+  - erpnext
+modules:
+  - Selling
+  - Stock
+records_per_doctype: 20
+```
+
+A named `scenario` remains an optional preset for industry-specific field values and coordinated workflows; it is no longer required for app-based generation.
+
 ## One-command generic ERPNext setup
 
 The new `launch` command starts the shared Docker Compose services, creates a fresh Frappe site, installs ERPNext, runs the ERPNext setup wizard to create the configured company, migrates the site, and runs the dynamic DocType engine. It does not select an industry, load an industry package, or call legacy static seeders.
