@@ -180,7 +180,6 @@ FOOD_MANUFACTURING = ScenarioDefinition(
                     "cost_center": "Main - {{company_abbr}}",
                     "base_rate": 100,
                     "base_amount": 2500,
-                    "cost_center": "Main - {{company_abbr}}",
                 }
             ],
         },
