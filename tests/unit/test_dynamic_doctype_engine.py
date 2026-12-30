@@ -259,6 +259,7 @@ def test_generated_frappe_script_is_valid_python_for_app_scenarios():
     assert "resolve_app_doctypes" in script
     assert "_render_template" in script
 
+
 def test_app_discovery_without_scenario_selects_safe_standalone_business_doctypes():
     from demostackkit.seeder.dynamic.scenarios import resolve_app_doctypes
 
