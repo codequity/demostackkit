@@ -94,12 +94,14 @@ class DynamicDocumentExecutor:
         strategies: dict[str, Callable[[dict[str, Any], GenerationContext], dict[str, Any]]]
         | StrategyRegistry
         | None = None,
+        progress_callback: Callable[[ExecutionRecord], None] | None = None,
     ):
         self.provider = provider
         self.gateway = gateway
         self.generators = generators or FieldGeneratorRegistry()
         self.policy = policy or ExecutionPolicy()
         self.strategies = strategies or {}
+        self.progress_callback = progress_callback
         self._records: list[ExecutionRecord] = []
         self._resolving: set[str] = set()
 
@@ -150,6 +152,8 @@ class DynamicDocumentExecutor:
                 record = ExecutionRecord(doctype, str(existing), False, False, values)
                 self._records.append(record)
                 self._remember_reference(context, doctype, record.name)
+                if self.progress_callback:
+                    self.progress_callback(record)
                 return record
         document = self.gateway.create(doctype, values)
         saved = self.gateway.save(document)
@@ -163,6 +167,8 @@ class DynamicDocumentExecutor:
         if should_submit and meta.is_submittable:
             saved = self.gateway.submit(saved)
             record.submitted = True
+        if self.progress_callback:
+            self.progress_callback(record)
         return record
 
     @staticmethod
