@@ -195,6 +195,7 @@ FOOD_MANUFACTURING = ScenarioDefinition(
                     "uom": "Nos",
                     "stock_uom": "Nos",
                     "conversion_factor": 1,
+                    "cost_center": "Main - {{company_abbr}}",
                 }
             ],
         },
