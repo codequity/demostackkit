@@ -61,8 +61,16 @@ def load_launch_config(path: Path) -> dict[str, Any]:
             not isinstance(app, str) or not app.strip() for app in apps
         ):
             raise typer.BadParameter("apps must be a non-empty list of Frappe app names")
-        if not isinstance(raw.get("scenario"), str) or not raw["scenario"].strip():
-            raise typer.BadParameter("App-level config requires a named scenario")
+        scenario = raw.get("scenario")
+        if scenario is not None and (
+            not isinstance(scenario, str) or not scenario.strip()
+        ):
+            raise typer.BadParameter("scenario must be a non-empty string when supplied")
+        modules = raw.get("modules", [])
+        if not isinstance(modules, list) or any(
+            not isinstance(module, str) or not module.strip() for module in modules
+        ):
+            raise typer.BadParameter("modules must be a list of non-empty module names")
         count = raw.get("records_per_doctype", 50)
         if isinstance(count, bool) or not isinstance(count, int) or count < 1:
             raise typer.BadParameter("records_per_doctype must be a positive integer")
@@ -107,7 +115,10 @@ def launch(
     console.print(f"  Company: {company['name']}")
     if settings.get("apps"):
         console.print(f"  Apps: {', '.join(settings['apps'])}")
-        console.print(f"  Scenario: {settings['scenario']}")
+        if settings.get("scenario"):
+            console.print(f"  Scenario preset: {settings['scenario']}")
+        if settings.get("modules"):
+            console.print(f"  Modules: {', '.join(settings['modules'])}")
         console.print(f"  Records per DocType: {settings.get('records_per_doctype', 50)}")
     else:
         for doctype, count in settings["doc_types"].items():
