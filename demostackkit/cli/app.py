@@ -1,5 +1,4 @@
-"""
-Typer CLI application root.
+"""Typer CLI application root.
 
 All sub-commands are registered here and re-exported via the `main` entry point.
 """
@@ -24,49 +23,29 @@ app = typer.Typer(
     rich_markup_mode="rich",
 )
 
-# ── Global state ──────────────────────────────────────────────────────────────
-
 _state: dict = {}
 
 
 def _get_industries_root() -> Path:
     from demostackkit.core.discovery import get_industries_root
-
     return get_industries_root()
 
 
 def _get_compose_file() -> Path:
-    """Resolve the master docker-compose.yml."""
-    root = _get_industries_root().parent
-    return root / "infra" / "docker-compose.yml"
+    return _get_industries_root().parent / "infra" / "docker-compose.yml"
 
 
 def _get_env_file() -> Path:
-    root = _get_industries_root().parent
-    return root / "infra" / ".env"
+    return _get_industries_root().parent / "infra" / ".env"
 
-
-# ── Sub-command imports (late to avoid circular imports) ───────────────────────
 
 from demostackkit.cli.commands import (  # noqa: E402
-    backup,
-    create,
-    doctor,
-    down,
-    init,
-    install_app,
-    list_cmd,
-    purge,
-    reset,
-    restore,
-    seed,
-    status,
-    up,
-    use,
-    validate,
+    backup, create, doctor, down, engine, init, install_app, list_cmd,
+    purge, reset, restore, seed, status, up, use, validate,
 )
 
 app.add_typer(init.app, name="init")
+app.add_typer(engine.app, name="engine")
 app.command("create")(create.create)
 app.command("up")(up.up)
 app.command("down")(down.down)
@@ -86,15 +65,11 @@ app.command("install-app")(install_app.install_app)
 @app.callback(invoke_without_command=True)
 def main_callback(
     ctx: typer.Context,
-    version: Annotated[
-        bool,
-        typer.Option("--version", "-V", help="Show version and exit."),
-    ] = False,
+    version: Annotated[bool, typer.Option("--version", "-V", help="Show version and exit.")] = False,
 ) -> None:
     if version:
         console.print(f"demostackkit {__version__}")
         raise typer.Exit()
-
     if ctx.invoked_subcommand is None:
         print_banner(console)
         console.print(ctx.get_help())
