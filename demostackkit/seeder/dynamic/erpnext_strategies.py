@@ -161,6 +161,7 @@ class ERPNextTransactionStrategy:
             if quantity <= 0:
                 raise ValueError(f"{metadata.name} item row {index} quantity must be positive")
 
+
 class ERPNextManufacturingStrategy:
     """Create internally consistent draft manufacturing and quality documents."""
 

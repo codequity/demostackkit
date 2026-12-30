@@ -260,7 +260,6 @@ def test_generated_frappe_script_is_valid_python_for_app_scenarios():
     assert "_render_template" in script
 
 
-
 def test_app_discovery_without_scenario_selects_safe_standalone_business_doctypes():
     from demostackkit.seeder.dynamic.scenarios import resolve_app_doctypes
 
@@ -349,7 +348,6 @@ def test_generated_frappe_script_supports_scenario_free_app_selection():
     assert 'opts.get("scenario")' in script
     assert "supported_submittable" in script
     assert 'opts.get("modules") or None' in script
-
 
 
 def test_app_level_food_manufacturing_scenario_selects_app_doctypes_and_fifty_records():
