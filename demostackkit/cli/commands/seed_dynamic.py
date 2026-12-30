@@ -382,7 +382,7 @@ try:
                         ),
                     )
                     record = executor.create(doctype, context, configured_values)
-                    coverage_values.setdefault(record.doctype, {}).update(record.values)
+                    coverage_values.setdefault(record.doctype, {{}}).update(record.values)
                     coverage_report.mark_created(record.doctype)
                     if record.created:
                         created_roots[doctype].append(record.name)
@@ -405,7 +405,7 @@ try:
         coverage_report.discovered_doctypes.update(record.doctype for record in executor.records)
         for record in executor.records:
             coverage_report.mark_created(record.doctype)
-            coverage_values.setdefault(record.doctype, {}).update(record.values)
+            coverage_values.setdefault(record.doctype, {{}}).update(record.values)
         for doctype, values in coverage_values.items():
             coverage_report.add_doctype(provider.get_doctype(doctype), values)
         coverage_report.errors.extend(
