@@ -422,7 +422,9 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         docstatus == 0
         and supplier in root_names["Supplier"]
         and company
-        and from_date and to_date and to_date >= from_date
+        and from_date
+        and to_date
+        and to_date >= from_date
         and items
         and all(code in root_names["Item"] and qty > 0 and uom == "Nos" for code, qty, uom in items)
         for docstatus, supplier, company, from_date, to_date, items in purchase_rows
