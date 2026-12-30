@@ -133,6 +133,7 @@ def seed_dynamic(
         "records_per_doctype": records_per_doctype,
         "submit_doctypes": submit_doctypes,
         "company_abbr": company.get("abbr", "DEMO") if isinstance(company, dict) else "DEMO",
+        "company_name": company.get("name", "") if isinstance(company, dict) else "",
         "doctype_overrides": doctype_overrides,
         "dry_run": dry_run,
         "submit": submit,
@@ -260,12 +261,12 @@ try:
 
     def _render_template(value, *, index, last_index, company_abbr, item_role):
         if isinstance(value, str):
-            return (value.replace("{{index:03d}}", f"{{index:03d}}")
-                         .replace("{{index:04d}}", f"{{index:04d}}")
-                         .replace("{{last_index:03d}}", f"{{last_index:03d}}")
-                         .replace("{{last_index:04d}}", f"{{last_index:04d}}")
-                         .replace("{{company_abbr}}", company_abbr)
-                         .replace("{{item_role}}", item_role))
+            return (value.replace("{{{{index:03d}}}}", f"{{index:03d}}")
+                         .replace("{{{{index:04d}}}}", f"{{index:04d}}")
+                         .replace("{{{{last_index:03d}}}}", f"{{last_index:03d}}")
+                         .replace("{{{{last_index:04d}}}}", f"{{last_index:04d}}")
+                         .replace("{{{{company_abbr}}}}", company_abbr)
+                         .replace("{{{{item_role}}}}", item_role))
         if isinstance(value, list):
             return [
                 _render_template(item, index=index, last_index=last_index,
@@ -346,6 +347,7 @@ try:
                 try:
                     context = GenerationContext(
                         rng=random.Random(opts["seed"] + index),
+                        company=opts.get("company_name", ""),
                         reference_cache=reference_cache,
                     )
                     configured_values = _render_template(
