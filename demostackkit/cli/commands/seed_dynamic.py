@@ -20,7 +20,7 @@ def _load_yaml(path: Path) -> dict[str, Any]:
     except (OSError, yaml.YAMLError) as exc:
         raise typer.BadParameter(f"Cannot read config {path}: {exc}") from exc
     if not isinstance(payload, dict):
-        raise typer.BadParameter("Config must be a YAML mapping with a 'doc_types' section")
+        raise typer.BadParameter("Config must be a YAML mapping 'doc_types' section")
     return payload
 
 
