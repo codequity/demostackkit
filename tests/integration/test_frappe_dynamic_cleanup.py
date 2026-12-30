@@ -155,6 +155,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
     expected_roots = {
         "Customer",
         "Supplier",
+        "Supplier Group",
         "Item",
         "Opportunity",
         "Quotation",
