@@ -133,8 +133,8 @@ class ERPNextTransactionStrategy:
             if "to_date" in fields and "to_date" not in context.explicit_values:
                 start_value = (
                     context.explicit_values.get("from_date")
-                    or values.get("from_date")
                     or defaults.get("from_date")
+                    or values.get("from_date")
                     or context.reference_date.isoformat()
                 )
                 start_date = date.fromisoformat(str(start_value))
