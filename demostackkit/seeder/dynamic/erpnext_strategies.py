@@ -207,6 +207,38 @@ class ERPNextManufacturingStrategy:
                 raise ValueError("Quality Inspection sample_size must be positive")
 
 
+class ERPNextProjectStrategy:
+    """Generate coherent project date ranges instead of independent random dates."""
+
+    def supports(self, doctype: str, metadata: DocTypeInfo) -> bool:
+        return doctype == "Project"
+
+    def dependencies(self, metadata: DocTypeInfo) -> list[str]:
+        return []
+
+    def generate(
+        self, metadata: DocTypeInfo, values: dict[str, Any], context: GenerationContext
+    ) -> dict[str, Any]:
+        fields = {field.fieldname for field in metadata.fields}
+        start = context.reference_date
+        end = start + timedelta(days=30)
+        defaults: dict[str, Any] = {}
+        if "expected_start_date" in fields and "expected_start_date" not in context.explicit_values:
+            defaults["expected_start_date"] = start.isoformat()
+        if "expected_end_date" in fields and "expected_end_date" not in context.explicit_values:
+            defaults["expected_end_date"] = end.isoformat()
+        return defaults
+
+    def validate(
+        self, metadata: DocTypeInfo, values: dict[str, Any], context: GenerationContext
+    ) -> None:
+        start = values.get("expected_start_date")
+        end = values.get("expected_end_date")
+        if start and end and str(end) <= str(start):
+            raise ValueError("Project expected_end_date must be after expected_start_date")
+
+
+
 def default_erpnext_strategies() -> StrategyRegistry:
     """Return built-in strategies for common masters and draft selling/buying documents."""
     return StrategyRegistry(
@@ -214,5 +246,6 @@ def default_erpnext_strategies() -> StrategyRegistry:
             ERPNextMasterStrategy(),
             ERPNextTransactionStrategy(),
             ERPNextManufacturingStrategy(),
+            ERPNextProjectStrategy(),
         ]
     )
