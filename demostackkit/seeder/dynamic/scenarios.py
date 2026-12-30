@@ -109,6 +109,8 @@ FOOD_MANUFACTURING = ScenarioDefinition(
             "conversion_rate": 1,
             "is_active": 1,
             "is_default": 0,
+            "process_loss_percentage": 0,
+            "process_loss_qty": 0,
             "items": [
                 {
                     "item_code": "FOOD-ITEM-0001",
