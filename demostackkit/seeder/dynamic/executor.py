@@ -12,6 +12,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Protocol
 
 from demostackkit.seeder.dynamic.field_generator import FieldGeneratorRegistry, GenerationContext
+from demostackkit.seeder.dynamic.conditions import evaluate_frappe_condition
 from demostackkit.seeder.dynamic.metadata import DocTypeInfo, FieldInfo, MetadataProvider
 from demostackkit.seeder.dynamic.strategies import StrategyRegistry
 
@@ -233,6 +234,18 @@ class DynamicDocumentExecutor:
             strategy = self.strategies.get(meta.name)
             if strategy:
                 values.update(strategy(values, context))
+        for field_info in meta.fields:
+            if not field_info.mandatory_depends_on:
+                continue
+            condition_met = evaluate_frappe_condition(
+                field_info.mandatory_depends_on, values
+            )
+            value = values.get(field_info.fieldname)
+            if condition_met and (value is None or value == "" or value == []):
+                raise ValueError(
+                    f"Conditionally required field {meta.name}.{field_info.fieldname} "
+                    f"is missing because {field_info.mandatory_depends_on!r} is true"
+                )
         return values
 
     def _has_strategy(self, metadata: DocTypeInfo) -> bool:
