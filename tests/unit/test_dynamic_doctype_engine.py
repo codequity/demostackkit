@@ -75,39 +75,39 @@ def ctx() -> GenerationContext:
 @pytest.mark.parametrize(
     ("expression", "values", "expected"),
     [
-        ('eval:doc.enabled', {"enabled": 1}, True),
-        ('eval:doc', {"enabled": 1}, True),
-        ('eval:doc.value == 4', {"value": 3}, False),
+        ("eval:doc.enabled", {"enabled": 1}, True),
+        ("eval:doc", {"enabled": 1}, True),
+        ("eval:doc.value == 4", {"value": 3}, False),
         ('eval:doc.value > "x"', {"value": 3}, None),
-        ('', {}, None),
-        ('   ', {}, None),
-        ('eval:doc.enabled && doc.count >= 2', {"enabled": 1, "count": 2}, True),
-        ('eval:doc.enabled && doc.fallback', {"enabled": 1, "fallback": 0}, False),
-        ('eval:doc.enabled && doc.fallback', {"enabled": 0, "fallback": 1}, False),
-        ('eval:doc.enabled || doc.fallback', {"enabled": 0, "fallback": 0}, False),
-        ('eval:doc.enabled || doc.fallback', {"enabled": 0, "fallback": 1}, True),
-        ('eval:doc.enabled || doc.fallback', {"enabled": 0, "fallback": 0}, False),
-        ('eval:!doc.enabled', {"enabled": 0}, True),
+        ("", {}, None),
+        ("   ", {}, None),
+        ("eval:doc.enabled && doc.count >= 2", {"enabled": 1, "count": 2}, True),
+        ("eval:doc.enabled && doc.fallback", {"enabled": 1, "fallback": 0}, False),
+        ("eval:doc.enabled && doc.fallback", {"enabled": 0, "fallback": 1}, False),
+        ("eval:doc.enabled || doc.fallback", {"enabled": 0, "fallback": 0}, False),
+        ("eval:doc.enabled || doc.fallback", {"enabled": 0, "fallback": 1}, True),
+        ("eval:doc.enabled || doc.fallback", {"enabled": 0, "fallback": 0}, False),
+        ("eval:!doc.enabled", {"enabled": 0}, True),
         ('eval:doc["status"] === "Open"', {"status": "Open"}, True),
-        ('eval:doc.value != 4', {"value": 3}, True),
-        ('eval:doc.value != 4', {"value": 4}, False),
-        ('eval:doc.value !== 4', {"value": 3}, True),
+        ("eval:doc.value != 4", {"value": 3}, True),
+        ("eval:doc.value != 4", {"value": 4}, False),
+        ("eval:doc.value !== 4", {"value": 3}, True),
         ('eval:doc.value in {"A", "B"}', {"value": "A"}, True),
         ('eval:doc["missing"]', {}, None),
-        ('eval:other', {}, None),
-        ('eval:doc.value + 1', {"value": 3}, None),
-        ('eval:doc.value @ 2', {"value": 3}, None),
-        ('eval:-doc.value', {"value": 3}, None),
-        ('eval:doc.value > 2', {"value": 3}, True),
-        ('eval:doc.value < 4', {"value": 3}, True),
-        ('eval:doc.value <= 3', {"value": 3}, True),
-        ('eval:doc.value in [2, 3]', {"value": 3}, True),
-        ('eval:doc.value not in (1, 2)', {"value": 3}, True),
-        ('eval:doc.value is None', {"value": None}, True),
-        ('eval:doc.value is not None', {"value": 3}, True),
-        ('doc.enabled', {"enabled": 1}, None),
+        ("eval:other", {}, None),
+        ("eval:doc.value + 1", {"value": 3}, None),
+        ("eval:doc.value @ 2", {"value": 3}, None),
+        ("eval:-doc.value", {"value": 3}, None),
+        ("eval:doc.value > 2", {"value": 3}, True),
+        ("eval:doc.value < 4", {"value": 3}, True),
+        ("eval:doc.value <= 3", {"value": 3}, True),
+        ("eval:doc.value in [2, 3]", {"value": 3}, True),
+        ("eval:doc.value not in (1, 2)", {"value": 3}, True),
+        ("eval:doc.value is None", {"value": None}, True),
+        ("eval:doc.value is not None", {"value": 3}, True),
+        ("doc.enabled", {"enabled": 1}, None),
         ('eval:frappe.call("unsafe")', {}, None),
-        ('eval:doc.value ==', {}, None),
+        ("eval:doc.value ==", {}, None),
     ],
 )
 def test_safe_frappe_condition_evaluator(expression, values, expected):
@@ -125,6 +125,7 @@ def test_condition_evaluator_rejects_unhandled_ast_nodes_directly():
     with pytest.raises(ValueError, match="Unsupported condition expression node"):
         _evaluate_node(expression, {})
 
+
 def test_condition_evaluator_rejects_unsupported_ast_operator_nodes():
     import ast
 
@@ -141,6 +142,7 @@ def test_condition_evaluator_rejects_unsupported_ast_operator_nodes():
     )
     with pytest.raises(ValueError, match="Unsupported comparison operator"):
         _evaluate_node(unsupported_comparison, {})
+
 
 def test_executor_reports_created_and_reused_documents_to_progress_callback():
     events = []
@@ -164,6 +166,7 @@ def test_executor_reports_created_and_reused_documents_to_progress_callback():
     assert events[-1].name == "C-1"
     assert events[-1].created is False
 
+
 def test_executor_enforces_supported_conditional_mandatory_fields():
     provider = Provider(
         {
@@ -185,6 +188,7 @@ def test_executor_enforces_supported_conditional_mandatory_fields():
         executor.create("Conditional Record", ctx(), {"enabled": 1})
     created = executor.create("Conditional Record", ctx(), {"enabled": 0})
     assert created.created
+
 
 def test_dynamic_links_are_distributed_across_cached_references_by_record_index():
     provider = Provider(
@@ -955,6 +959,7 @@ def test_coverage_report_treats_empty_values_as_uncovered_but_keeps_zero_and_fal
     )
     assert report.covered_fields == 2
     assert {item.fieldname for item in report.missing_required} == {"empty_text"}
+
 
 def test_coverage_report_and_strict_failure():
     report = CoverageReport()

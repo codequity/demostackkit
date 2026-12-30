@@ -243,9 +243,7 @@ class DynamicDocumentExecutor:
         for field_info in meta.fields:
             if not field_info.mandatory_depends_on:
                 continue
-            condition_met = evaluate_frappe_condition(
-                field_info.mandatory_depends_on, values
-            )
+            condition_met = evaluate_frappe_condition(field_info.mandatory_depends_on, values)
             value = values.get(field_info.fieldname)
             if condition_met and (value is None or value == "" or value == []):
                 raise ValueError(

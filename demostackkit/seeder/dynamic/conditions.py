@@ -32,9 +32,17 @@ def _evaluate_node(node: ast.AST, values: dict[str, Any]) -> Any:
         return node.value
     if isinstance(node, ast.Name) and node.id == "doc":
         return values
-    if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "doc":
+    if (
+        isinstance(node, ast.Attribute)
+        and isinstance(node.value, ast.Name)
+        and node.value.id == "doc"
+    ):
         return values.get(node.attr)
-    if isinstance(node, ast.Subscript) and isinstance(node.value, ast.Name) and node.value.id == "doc":
+    if (
+        isinstance(node, ast.Subscript)
+        and isinstance(node.value, ast.Name)
+        and node.value.id == "doc"
+    ):
         key = _evaluate_node(node.slice, values)
         return values[key]
     if isinstance(node, (ast.List, ast.Tuple, ast.Set)):
@@ -75,4 +83,3 @@ def _evaluate_node(node: ast.AST, values: dict[str, Any]) -> Any:
             left = right
         return True
     raise ValueError(f"Unsupported condition expression node: {type(node).__name__}")
-
