@@ -896,6 +896,24 @@ def test_scenario_strategy_and_override_are_applied():
     }
 
 
+def test_coverage_report_treats_empty_values_as_uncovered_but_keeps_zero_and_false():
+    report = CoverageReport()
+    info = DocTypeInfo(
+        "Record",
+        fields=(
+            FieldInfo("empty_text", "Data", required=True),
+            FieldInfo("empty_table", "Table", options="Row"),
+            FieldInfo("zero", "Int"),
+            FieldInfo("disabled", "Check"),
+        ),
+    )
+    report.add_doctype(
+        info,
+        {"empty_text": "", "empty_table": [], "zero": 0, "disabled": False},
+    )
+    assert report.covered_fields == 2
+    assert {item.fieldname for item in report.missing_required} == {"empty_text"}
+
 def test_coverage_report_and_strict_failure():
     report = CoverageReport()
     info = DocTypeInfo(
