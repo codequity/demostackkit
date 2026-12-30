@@ -347,6 +347,7 @@ def test_generated_frappe_script_supports_scenario_free_app_selection():
     compile(script, "demostackkit-generated-app-script", "exec")
     assert 'opts.get("scenario")' in script
     assert "supported_submittable" in script
+    assert 'replace("{{index:03d}}", f"{index:03d}")' in script
     assert 'opts.get("modules") or None' in script
 
 
