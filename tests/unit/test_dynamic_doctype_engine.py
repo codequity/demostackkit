@@ -294,6 +294,45 @@ def test_app_discovery_without_scenario_selects_safe_standalone_business_doctype
     assert overrides == {}
 
 
+def test_erpnext_project_strategy_generates_valid_expected_date_range():
+    from datetime import timedelta
+
+    from demostackkit.seeder.dynamic.erpnext_strategies import (
+        ERPNextProjectStrategy,
+        default_erpnext_strategies,
+    )
+
+    metadata = DocTypeInfo(
+        "Project",
+        fields=(
+            FieldInfo("expected_start_date", "Date"),
+            FieldInfo("expected_end_date", "Date"),
+        ),
+    )
+    context = ctx()
+    strategy = ERPNextProjectStrategy()
+    generated = strategy.generate(metadata, {}, context)
+    assert generated["expected_start_date"] == context.reference_date.isoformat()
+    assert generated["expected_end_date"] == (
+        context.reference_date + timedelta(days=30)
+    ).isoformat()
+    strategy.validate(metadata, generated, context)
+    assert isinstance(default_erpnext_strategies().resolve("Project", metadata), ERPNextProjectStrategy)
+
+
+def test_erpnext_project_strategy_rejects_invalid_explicit_date_range():
+    from demostackkit.seeder.dynamic.erpnext_strategies import ERPNextProjectStrategy
+
+    metadata = DocTypeInfo("Project")
+    with pytest.raises(ValueError, match="expected_end_date must be after"):
+        ERPNextProjectStrategy().validate(
+            metadata,
+            {"expected_start_date": "2026-12-30", "expected_end_date": "2026-12-01"},
+            ctx(),
+        )
+
+
+
 def test_app_discovery_without_scenario_requires_eligible_doctypes():
     from demostackkit.seeder.dynamic.scenarios import resolve_app_doctypes
 
