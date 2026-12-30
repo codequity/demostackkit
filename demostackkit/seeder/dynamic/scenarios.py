@@ -55,7 +55,7 @@ FOOD_MANUFACTURING = ScenarioDefinition(
             "restrict_to_companies": 0,
         },
         "Supplier Group": {
-            "group_name": "Aahar Supplier Group {{index:03d}}",
+            "supplier_group_name": "Aahar Supplier Group {{index:03d}}",
             "parent_supplier_group": "All Supplier Groups",
             "is_group": 0,
         },
