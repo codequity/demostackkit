@@ -398,6 +398,25 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
 
     _create_test_doctype()
 
+    # Exercise the generic app-driven path: no scenario and no explicit DocType
+    # list. The custom test DocType belongs to Frappe's Custom module.
+    app_description = "DSK app-driven integration record"
+    app_config = {
+        "apps": ["frappe"],
+        "modules": ["Custom"],
+        "records_per_doctype": 1,
+        "doctype_overrides": {
+            TEST_DOCTYPE: {
+                "title": "App-driven integration record",
+                "description": app_description,
+                "status": "Open",
+            }
+        },
+    }
+    app_config_path = tmp_path / "app-driven.yaml"
+    app_config_path.write_text(yaml.safe_dump(app_config), encoding="utf-8")
+    app_run_id = _seed(app_config_path, app_description)
+
     sentinel_description = "DSK integration sentinel - must survive cleanup"
     sentinel_name = _frappe_json(
         "frappe.get_doc({'doctype': 'ToDo', 'description': "
@@ -409,7 +428,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         "DSK integration generated record A",
         "DSK integration generated record B",
     ]
-    run_ids: list[str] = [launch_run_id]
+    run_ids: list[str] = [launch_run_id, app_run_id]
     for index, description in enumerate(descriptions):
         config = {
             "doc_types": {TEST_DOCTYPE: 1},
