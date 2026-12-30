@@ -121,6 +121,46 @@ The food manufacturing profile builds ERPNext party, item, warehouse, BOM, works
 
 Legacy `doc_types` configurations remain supported for targeted DocType seeding.
 
+## Minimal app-driven demo data
+
+Scenarios are optional. To generate demo data from installed Frappe apps, provide only the app list (plus the site and company required to bootstrap ERPNext):
+
+```yaml
+site:
+  name: app-demo.localhost
+
+company:
+  name: App Demo Manufacturing Private Limited
+  abbr: ADMO
+  currency: INR
+  country: India
+
+apps:
+  - erpnext
+```
+
+Run:
+
+```bash
+demostackkit launch --config examples/app-demo.yaml
+```
+
+The engine discovers standalone business DocTypes owned by the selected apps using live Frappe metadata. It excludes child tables, Single and virtual DocTypes, framework internals and site-wide configuration records. Submittable DocTypes are included only when a registered DocType strategy supports them; all generated transactions remain drafts by default. The default volume is 50 records per eligible DocType.
+
+Optional controls:
+
+```yaml
+apps:
+  - erpnext
+  - hrms
+modules:
+  - Selling
+  - Stock
+records_per_doctype: 20
+```
+
+The module filter narrows discovery but is optional. Mandatory Link dependencies may cross module boundaries and are resolved by the engine. Named scenarios remain supported as optional presets for coordinated industry-specific values and workflows.
+
 ## What is DemoStackKit?
 
 DemoStackKit makes it trivial to spin up a **fully seeded** ERPNext demo environment for any industry vertical. After one command, you get:
