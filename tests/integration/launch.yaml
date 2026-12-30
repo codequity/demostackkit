@@ -18,3 +18,7 @@ scenario: food_manufacturing
 records_per_doctype: 50
 submit_doctypes:
   - BOM
+
+erpnext_settings:
+  manufacturing:
+    enable_operations_and_job_cards: 1
