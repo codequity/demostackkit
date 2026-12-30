@@ -311,6 +311,9 @@ def test_erpnext_project_strategy_generates_valid_expected_date_range():
     )
     context = ctx()
     strategy = ERPNextProjectStrategy()
+    assert strategy.supports("Project", metadata)
+    assert not strategy.supports("Customer", metadata)
+    assert strategy.dependencies(metadata) == []
     generated = strategy.generate(metadata, {}, context)
     assert generated["expected_start_date"] == context.reference_date.isoformat()
     assert generated["expected_end_date"] == (
