@@ -26,6 +26,7 @@ FOOD_MANUFACTURING = ScenarioDefinition(
     ),
     doctypes=(
         "Customer",
+        "Supplier Group",
         "Supplier",
         "Warehouse",
         "Manufacturer",
@@ -53,10 +54,15 @@ FOOD_MANUFACTURING = ScenarioDefinition(
             "territory": "All Territories",
             "restrict_to_companies": 0,
         },
+        "Supplier Group": {
+            "group_name": "Aahar Supplier Group {{index:03d}}",
+            "parent_supplier_group": "All Supplier Groups",
+            "is_group": 0,
+        },
         "Supplier": {
             "supplier_name": "Aahar Foods Supplier {{index:03d}}",
             "supplier_type": "Company",
-            "supplier_group": "All Supplier Groups",
+            "supplier_group": "Aahar Supplier Group {{index:03d}}",
             "country": "India",
             "restrict_to_companies": 0,
         },
@@ -116,6 +122,7 @@ FOOD_MANUFACTURING = ScenarioDefinition(
                     "operation": "Food Mixing 050",
                     "workstation": "Food Production Line 050",
                     "sequence_id": 1,
+                    "batch_size": 1,
                     "time_in_mins": 30,
                 }
             ],
