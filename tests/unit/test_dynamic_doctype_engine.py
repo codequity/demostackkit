@@ -320,6 +320,12 @@ def test_erpnext_project_strategy_generates_valid_expected_date_range():
         context.reference_date + timedelta(days=30)
     ).isoformat()
     strategy.validate(metadata, generated, context)
+    explicit_context = ctx()
+    explicit_context.explicit_values = {
+        "expected_start_date": "2026-12-01",
+        "expected_end_date": "2026-12-31",
+    }
+    assert strategy.generate(metadata, {}, explicit_context) == {}
     assert isinstance(default_erpnext_strategies().resolve("Project", metadata), ERPNextProjectStrategy)
 
 
