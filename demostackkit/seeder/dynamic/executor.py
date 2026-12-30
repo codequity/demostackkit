@@ -11,8 +11,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Any, Protocol
 
-from demostackkit.seeder.dynamic.field_generator import FieldGeneratorRegistry, GenerationContext
 from demostackkit.seeder.dynamic.conditions import evaluate_frappe_condition
+from demostackkit.seeder.dynamic.field_generator import FieldGeneratorRegistry, GenerationContext
 from demostackkit.seeder.dynamic.metadata import DocTypeInfo, FieldInfo, MetadataProvider
 from demostackkit.seeder.dynamic.strategies import StrategyRegistry
 
