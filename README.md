@@ -69,12 +69,12 @@ DemoStackKit is an open-source toolkit for provisioning ERPNext sites and genera
 
 The default workflow does not require an industry name, industry folder, or scenario selection.
 
-1. Edit `examples/dynamic-doctypes.yaml` to configure the site, company, and DocType counts.
+1. Edit `examples/app-demo.yaml` to configure the site and company. Select the Frappe apps you want DemoStackKit to discover.
 2. Install DemoStackKit in your virtual environment with `pip install -e ".[dev]"`.
 3. Run one command:
 
 ```bash
-demostackkit launch --config examples/dynamic-doctypes.yaml
+demostackkit launch --config examples/app-demo.yaml
 ```
 
 The command starts the shared Docker stack, creates the Frappe site, installs ERPNext, runs the company setup wizard, migrates the site, and seeds the requested DocTypes using live metadata and dependency discovery.
@@ -82,7 +82,7 @@ The command starts the shared Docker stack, creates the Frappe site, installs ER
 Use `--dry-run` to validate the configuration without starting Docker:
 
 ```bash
-demostackkit launch --config examples/dynamic-doctypes.yaml --dry-run
+demostackkit launch --config examples/app-demo.yaml --dry-run
 ```
 
 Detailed setup, database compatibility checks, test instructions, and engine limitations are documented in [README.dynamic-testing.md](README.dynamic-testing.md).
@@ -242,7 +242,7 @@ demostackkit up garment        # Start stack + seed data
 demostackkit down garment      # Stop stack
 demostackkit reset garment     # Destroy and rebuild (deterministic)
 demostackkit seed garment      # Re-run seeders
-demostackkit seed-dynamic --config examples/dynamic-doctypes.yaml --site demo.localhost
+demostackkit seed-dynamic --config examples/app-demo.yaml --site demo.localhost
 demostackkit cleanup --site demo.localhost     # Preview all dynamic generation cleanup
 demostackkit cleanup --site demo.localhost --execute --yes
 demostackkit seed garment --phase master       # Master data only
