@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from demostackkit.seeder.dynamic.metadata import MetadataProvider
+from demostackkit.seeder.dynamic.metadata import DocTypeInfo, MetadataProvider
 
 
 @dataclass(frozen=True)
