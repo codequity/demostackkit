@@ -7,7 +7,7 @@ before inserting documents.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any, Protocol
 
@@ -24,7 +24,7 @@ class ValueSource(Protocol):
 class GenerationContext:
     company: str = ""
     currency: str = "USD"
-    today: date = date.today()
+    today: date = field(default_factory=date.today)
     references: dict[str, tuple[Any, ...]] | None = None
 
 

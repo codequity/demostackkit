@@ -47,6 +47,8 @@ jobs:
           cache: pip
       - name: Install dev dependencies
         run: pip install -e ".[dev]"
+      - name: Prepare test reports
+        run: mkdir -p reports
       - name: Run unit tests
         run: pytest tests/unit/ -v -m unit --junitxml=reports/unit.xml
       - name: Run integration tests
