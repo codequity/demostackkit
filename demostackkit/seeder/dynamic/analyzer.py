@@ -105,6 +105,8 @@ def dependency_as_dict(edge: Dependency) -> dict[str, Any]:
         "kind": edge.kind,
         "required": edge.required,
         "child": edge.child,
+        "conditional": edge.conditional,
+        "association": edge.association,
     }
 
 
