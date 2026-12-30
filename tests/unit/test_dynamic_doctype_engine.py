@@ -2315,9 +2315,7 @@ def test_transaction_strategy_generates_valid_from_to_date_ranges():
         )
         generated = strategy.generate(metadata, {}, context)
         assert generated["from_date"] == context.reference_date.isoformat()
-        assert generated["to_date"] == (
-            context.reference_date + timedelta(days=30)
-        ).isoformat()
+        assert generated["to_date"] == (context.reference_date + timedelta(days=30)).isoformat()
         strategy.validate(
             metadata,
             {
