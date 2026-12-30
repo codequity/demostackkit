@@ -46,7 +46,7 @@ for quotation_name in json.loads('''{payload}'''):
         # Select the lowest valid submitted supplier quotation for this RFQ.
         competitors = frappe.get_all(
             'Supplier Quotation Item',
-            filters={{'request_for_quotation': ['in', list(rfq_names)], 'docstatus': 1}},
+            filters={{'request_for_quotation': ['in', list(rfq_names)]}},
             fields=['parent'],
             distinct=True,
         )
