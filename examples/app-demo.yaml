@@ -1,0 +1,13 @@
+# Minimal app-driven demo-data generation.
+# DocTypes are discovered from live Frappe metadata; no scenario is required.
+site:
+  name: app-demo.localhost
+
+company:
+  name: App Demo Manufacturing Private Limited
+  abbr: ADMO
+  currency: INR
+  country: India
+
+apps:
+  - erpnext
