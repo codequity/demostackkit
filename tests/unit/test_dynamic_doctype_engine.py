@@ -82,6 +82,8 @@ def ctx() -> GenerationContext:
         ('', {}, None),
         ('   ', {}, None),
         ('eval:doc.enabled && doc.count >= 2', {"enabled": 1, "count": 2}, True),
+        ('eval:doc.enabled && doc.fallback', {"enabled": 0, "fallback": 1}, False),
+        ('eval:doc.enabled || doc.fallback', {"enabled": 0, "fallback": 0}, False),
         ('eval:doc.enabled || doc.fallback', {"enabled": 0, "fallback": 1}, True),
         ('eval:!doc.enabled', {"enabled": 0}, True),
         ('eval:doc["status"] === "Open"', {"status": "Open"}, True),
@@ -110,6 +112,15 @@ def test_safe_frappe_condition_evaluator(expression, values, expected):
 
     assert evaluate_frappe_condition(expression, values) is expected
 
+
+def test_condition_evaluator_rejects_unhandled_ast_nodes_directly():
+    import ast
+
+    from demostackkit.seeder.dynamic.conditions import _evaluate_node
+
+    expression = ast.parse('frappe.call("unsafe")', mode="eval").body
+    with pytest.raises(ValueError, match="Unsupported condition expression node"):
+        _evaluate_node(expression, {})
 
 def test_executor_enforces_supported_conditional_mandatory_fields():
     provider = Provider(
