@@ -260,6 +260,95 @@ def test_generated_frappe_script_is_valid_python_for_app_scenarios():
     assert "_render_template" in script
 
 
+
+def test_app_discovery_without_scenario_selects_safe_standalone_business_doctypes():
+    from demostackkit.seeder.dynamic.scenarios import resolve_app_doctypes
+
+    data = {
+        "Customer": DocTypeInfo("Customer", app="erpnext", module="Selling"),
+        "Address": DocTypeInfo("Address", app="erpnext", module="Contacts"),
+        "Sales Order": DocTypeInfo(
+            "Sales Order", app="erpnext", module="Selling", is_submittable=True
+        ),
+        "Stock Entry": DocTypeInfo(
+            "Stock Entry", app="erpnext", module="Stock", is_submittable=True
+        ),
+        "Company": DocTypeInfo("Company", app="erpnext", module="Setup"),
+        "DocType": DocTypeInfo("DocType", app="frappe", module="Core"),
+        "Child Row": DocTypeInfo("Child Row", app="erpnext", module="Selling", istable=True),
+        "Single": DocTypeInfo("Single", app="erpnext", module="Setup", issingle=True),
+        "Virtual": DocTypeInfo("Virtual", app="erpnext", module="Core", is_virtual=True),
+        "Other App": DocTypeInfo("Other App", app="hrms", module="HR"),
+    }
+    requested, overrides = resolve_app_doctypes(
+        Provider(data),
+        ["erpnext"],
+        records_per_doctype=7,
+        modules=["Selling"],
+        supported_submittable={"Sales Order"},
+    )
+    assert requested == {"Customer": 7, "Sales Order": 7}
+    assert overrides == {}
+
+
+def test_app_discovery_without_scenario_requires_eligible_doctypes():
+    from demostackkit.seeder.dynamic.scenarios import resolve_app_doctypes
+
+    provider = Provider(
+        {
+            "Company": DocTypeInfo("Company", app="erpnext"),
+            "Child": DocTypeInfo("Child", app="erpnext", istable=True),
+        }
+    )
+    with pytest.raises(ValueError, match="No eligible business DocTypes"):
+        resolve_app_doctypes(provider, ["erpnext"])
+
+
+def test_minimal_app_config_does_not_require_scenario_or_modules(tmp_path):
+    from demostackkit.cli.commands.launch import load_launch_config
+
+    config = tmp_path / "minimal-app.yaml"
+    config.write_text(
+        "site:\n  name: minimal.localhost\n"
+        "company:\n  name: Minimal Demo Company\n  abbr: MDC\n"
+        "apps:\n  - erpnext\n",
+        encoding="utf-8",
+    )
+    settings = load_launch_config(config)
+    assert settings["apps"] == ["erpnext"]
+    assert "scenario" not in settings
+    assert "modules" not in settings
+    assert settings.get("records_per_doctype", 50) == 50
+
+
+def test_generated_frappe_script_supports_scenario_free_app_selection():
+    from demostackkit.cli.commands.seed_dynamic import _build_script
+
+    script = _build_script(
+        {
+            "site": "minimal.localhost",
+            "doc_types": {},
+            "apps": ["erpnext"],
+            "scenario": None,
+            "modules": [],
+            "records_per_doctype": 50,
+            "company_abbr": "MDC",
+            "company_name": "Minimal Demo Company",
+            "doctype_overrides": {},
+            "submit_doctypes": [],
+            "dry_run": False,
+            "submit": False,
+            "seed": 2027,
+            "bench_path": "/home/frappe/frappe-bench",
+        }
+    )
+    compile(script, "demostackkit-generated-app-script", "exec")
+    assert 'opts.get("scenario")' in script
+    assert "supported_submittable" in script
+    assert "opts.get(\\"modules\\") or None" in script
+
+
+
 def test_app_level_food_manufacturing_scenario_selects_app_doctypes_and_fifty_records():
     from demostackkit.seeder.dynamic.scenarios import resolve_app_doctypes
 
