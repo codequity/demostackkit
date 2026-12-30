@@ -316,9 +316,9 @@ def test_erpnext_project_strategy_generates_valid_expected_date_range():
     assert strategy.dependencies(metadata) == []
     generated = strategy.generate(metadata, {}, context)
     assert generated["expected_start_date"] == context.reference_date.isoformat()
-    assert generated["expected_end_date"] == (
-        context.reference_date + timedelta(days=30)
-    ).isoformat()
+    assert (
+        generated["expected_end_date"] == (context.reference_date + timedelta(days=30)).isoformat()
+    )
     strategy.validate(metadata, generated, context)
     explicit_context = ctx()
     explicit_context.explicit_values = {
@@ -326,7 +326,9 @@ def test_erpnext_project_strategy_generates_valid_expected_date_range():
         "expected_end_date": "2026-12-31",
     }
     assert strategy.generate(metadata, {}, explicit_context) == {}
-    assert isinstance(default_erpnext_strategies().resolve("Project", metadata), ERPNextProjectStrategy)
+    assert isinstance(
+        default_erpnext_strategies().resolve("Project", metadata), ERPNextProjectStrategy
+    )
 
 
 def test_erpnext_project_strategy_rejects_invalid_explicit_date_range():
@@ -339,7 +341,6 @@ def test_erpnext_project_strategy_rejects_invalid_explicit_date_range():
             {"expected_start_date": "2026-12-30", "expected_end_date": "2026-12-01"},
             ctx(),
         )
-
 
 
 def test_app_discovery_without_scenario_requires_eligible_doctypes():

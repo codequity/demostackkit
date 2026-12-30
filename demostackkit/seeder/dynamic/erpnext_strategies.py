@@ -238,7 +238,6 @@ class ERPNextProjectStrategy:
             raise ValueError("Project expected_end_date must be after expected_start_date")
 
 
-
 def default_erpnext_strategies() -> StrategyRegistry:
     """Return built-in strategies for common masters and draft selling/buying documents."""
     return StrategyRegistry(
