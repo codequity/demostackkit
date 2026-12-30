@@ -107,7 +107,6 @@ FOOD_MANUFACTURING = ScenarioDefinition(
                     "qty": 25,
                     "uom": "Nos",
                     "rate": 100,
-                    "cost_center": "Main - {{company_abbr}}",
                 }
             ],
             "operations": [
@@ -163,6 +162,7 @@ FOOD_MANUFACTURING = ScenarioDefinition(
                     "qty": 10,
                     "uom": "Nos",
                     "conversion_factor": 1,
+                    "cost_center": "Main - {{company_abbr}}",
                     "warehouse": "Food Plant Warehouse {{last_index:03d}} - {{company_abbr}}",
                 }
             ],
@@ -209,6 +209,7 @@ FOOD_MANUFACTURING = ScenarioDefinition(
                     "uom": "Nos",
                     "stock_uom": "Nos",
                     "conversion_factor": 1,
+                    "cost_center": "Main - {{company_abbr}}",
                     "base_rate": 100,
                     "warehouse": "Food Plant Warehouse {{last_index:03d}} - {{company_abbr}}",
                 }
