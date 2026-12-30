@@ -344,7 +344,7 @@ try:
                     os.unlink(temporary_path)
 
         persist_manifest()
-        manufacturing_settings = opts.get("erpnext_settings", {}).get("manufacturing", {})
+        manufacturing_settings = opts.get("erpnext_settings", {{}}).get("manufacturing", {{}})
         if manufacturing_settings:
             if not isinstance(manufacturing_settings, dict):
                 raise ValueError("erpnext_settings.manufacturing must be a mapping")
