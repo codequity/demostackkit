@@ -76,6 +76,11 @@ def ctx() -> GenerationContext:
     ("expression", "values", "expected"),
     [
         ('eval:doc.enabled', {"enabled": 1}, True),
+        ('eval:doc', {"enabled": 1}, True),
+        ('eval:doc.value == 4', {"value": 3}, False),
+        ('eval:doc.value > "x"', {"value": 3}, None),
+        ('', {}, None),
+        ('   ', {}, None),
         ('eval:doc.enabled && doc.count >= 2', {"enabled": 1, "count": 2}, True),
         ('eval:doc.enabled || doc.fallback', {"enabled": 0, "fallback": 1}, True),
         ('eval:!doc.enabled', {"enabled": 0}, True),
