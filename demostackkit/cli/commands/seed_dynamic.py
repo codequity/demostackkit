@@ -101,6 +101,9 @@ def seed_dynamic(
     modules = payload.get("modules", [])
     records_per_doctype = payload.get("records_per_doctype", 50)
     submit_doctypes = payload.get("submit_doctypes", [])
+    erpnext_settings = payload.get("erpnext_settings", {})
+    if not isinstance(erpnext_settings, dict):
+        raise typer.BadParameter("'erpnext_settings' must be a mapping")
     if not isinstance(submit_doctypes, list) or any(
         not isinstance(name, str) or not name.strip() for name in submit_doctypes
     ):
@@ -134,6 +137,7 @@ def seed_dynamic(
         "modules": modules,
         "records_per_doctype": records_per_doctype,
         "submit_doctypes": submit_doctypes,
+        "erpnext_settings": erpnext_settings,
         "company_abbr": company.get("abbr", "DEMO") if isinstance(company, dict) else "DEMO",
         "company_name": company.get("name", "") if isinstance(company, dict) else "",
         "doctype_overrides": doctype_overrides,
@@ -340,6 +344,18 @@ try:
                     os.unlink(temporary_path)
 
         persist_manifest()
+        manufacturing_settings = opts.get("erpnext_settings", {}).get("manufacturing", {})
+        if manufacturing_settings:
+            if not isinstance(manufacturing_settings, dict):
+                raise ValueError("erpnext_settings.manufacturing must be a mapping")
+            settings_doc = frappe.get_single("Manufacturing Settings")
+            for fieldname, value in manufacturing_settings.items():
+                if settings_doc.meta.has_field(fieldname):
+                    setattr(settings_doc, fieldname, value)
+                else:
+                    raise ValueError("Unknown Manufacturing Settings field: " + str(fieldname))
+            settings_doc.save(ignore_permissions=True)
+            frappe.db.commit()
         # Share names of generated/reused masters across roots so later
         # transactional documents resolve Links to this run's records first.
         reference_cache = {{}}
