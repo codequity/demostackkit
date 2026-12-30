@@ -366,6 +366,7 @@ try:
                     context = GenerationContext(
                         rng=random.Random(opts["seed"] + index),
                         company=opts.get("company_name", ""),
+                        record_index=index,
                         reference_cache=reference_cache,
                     )
                     configured_values = _render_template(
