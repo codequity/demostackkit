@@ -57,14 +57,14 @@ def load_launch_config(path: Path) -> dict[str, Any]:
     ):
         raise typer.BadParameter("Config requires either doc_types or a non-empty apps list")
     if apps is not None:
-        if not isinstance(apps, list) or not apps or any(
-            not isinstance(app, str) or not app.strip() for app in apps
+        if (
+            not isinstance(apps, list)
+            or not apps
+            or any(not isinstance(app, str) or not app.strip() for app in apps)
         ):
             raise typer.BadParameter("apps must be a non-empty list of Frappe app names")
         scenario = raw.get("scenario")
-        if scenario is not None and (
-            not isinstance(scenario, str) or not scenario.strip()
-        ):
+        if scenario is not None and (not isinstance(scenario, str) or not scenario.strip()):
             raise typer.BadParameter("scenario must be a non-empty string when supplied")
         modules = raw.get("modules", [])
         if not isinstance(modules, list) or any(
