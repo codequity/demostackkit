@@ -142,6 +142,28 @@ def test_condition_evaluator_rejects_unsupported_ast_operator_nodes():
     with pytest.raises(ValueError, match="Unsupported comparison operator"):
         _evaluate_node(unsupported_comparison, {})
 
+def test_executor_reports_created_and_reused_documents_to_progress_callback():
+    events = []
+    provider = Provider({"Customer": DocTypeInfo("Customer")})
+    gateway = Gateway()
+    executor = DynamicDocumentExecutor(
+        provider,
+        gateway,
+        policy=ExecutionPolicy(reuse_existing=True, existing_filters={"Customer": {"name": "C-1"}}),
+        progress_callback=events.append,
+    )
+    created = executor.create("Customer", ctx(), {"name": "C-1"})
+    assert created.created is True
+    assert [(event.doctype, event.name, event.created) for event in events] == [
+        ("Customer", created.name, True)
+    ]
+
+    gateway.existing[("Customer", repr(sorted({"name": "C-1"}.items())))] = "C-1"
+    reused = executor.create("Customer", ctx(), {"name": "C-1"})
+    assert reused.created is False
+    assert events[-1].name == "C-1"
+    assert events[-1].created is False
+
 def test_executor_enforces_supported_conditional_mandatory_fields():
     provider = Provider(
         {
