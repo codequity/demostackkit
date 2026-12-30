@@ -30,15 +30,37 @@ class DependencyResolver:
         result: list[Dependency] = []
         for df in info.fields:
             if df.fieldtype == "Link" and df.options:
-                result.append(Dependency(doctype, df.options, df.fieldname, "link", df.required, conditional=bool(df.mandatory_depends_on)))
+                result.append(
+                    Dependency(
+                        doctype,
+                        df.options,
+                        df.fieldname,
+                        "link",
+                        df.required,
+                        conditional=bool(df.mandatory_depends_on),
+                    )
+                )
             elif df.fieldtype == "Dynamic Link":
                 result.append(
-                    Dependency(doctype, df.options, df.fieldname, "dynamic_link", df.required, conditional=bool(df.mandatory_depends_on))
+                    Dependency(
+                        doctype,
+                        df.options,
+                        df.fieldname,
+                        "dynamic_link",
+                        df.required,
+                        conditional=bool(df.mandatory_depends_on),
+                    )
                 )
             elif df.fieldtype in {"Table", "Table MultiSelect"} and df.options:
                 result.append(
                     Dependency(
-                        doctype, df.options, df.fieldname, df.fieldtype.lower(), df.required, True, bool(df.mandatory_depends_on)
+                        doctype,
+                        df.options,
+                        df.fieldname,
+                        df.fieldtype.lower(),
+                        df.required,
+                        True,
+                        bool(df.mandatory_depends_on),
                     )
                 )
             elif df.fetch_from:
@@ -46,7 +68,14 @@ class DependencyResolver:
                 source = next((f for f in info.fields if f.fieldname == source_field), None)
                 if source and source.fieldtype == "Link" and source.options:
                     result.append(
-                        Dependency(doctype, source.options, df.fieldname, "fetch_from", False)
+                        Dependency(
+                            doctype,
+                            source.options,
+                            df.fieldname,
+                            "fetch_from",
+                            False,
+                            conditional=bool(df.mandatory_depends_on),
+                        )
                     )
         return result
 
