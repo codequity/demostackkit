@@ -173,6 +173,21 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         "Job Card",
         "Quality Inspection",
     }
+    assert _frappe_json(
+        "frappe.db.get_single_value('Manufacturing Settings', "
+        "'enable_operations_and_job_cards')"
+    ) == 1
+    company_name = _frappe_json(
+        "frappe.db.get_value('Company', {'abbr': 'AAHAR'}, 'name')"
+    )
+    sample_warehouse = _frappe_json(
+        "frappe.db.get_value('Company', "
+        + repr(company_name)
+        + ", 'sample_retention_warehouse')"
+    )
+    assert sample_warehouse and _frappe_json(
+        "frappe.db.exists('Warehouse', " + repr(sample_warehouse) + ")"
+    )
     created_roots = {record["doctype"] for record in launch_manifest["records"]}
     root_names = {
         doctype: {
@@ -335,7 +350,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         and company
         and items
         and all(
-            code == root_names["Item"] and qty > 0 and uom == "Nos" and warehouse
+            code in root_names["Item"] and qty > 0 and uom == "Nos" and warehouse
             for code, qty, uom, warehouse in items
         )
         for docstatus, customer, company, items in delivery_note_rows
@@ -378,15 +393,15 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
     )
     assert sales_rows and all(
         docstatus == 0
-        and customer == root_names["Customer"]
+        and customer in root_names["Customer"]
         and company
         and items
-        and all(code == root_names["Item"] and qty > 0 and uom == "Nos" for code, qty, uom in items)
+        and all(code in root_names["Item"] and qty > 0 and uom == "Nos" for code, qty, uom in items)
         for docstatus, customer, company, items in sales_rows
     )
     assert purchase_rows and all(
         docstatus == 0
-        and supplier == root_names["Supplier"]
+        and supplier in root_names["Supplier"]
         and company
         and items
         and all(code == root_names["Item"] and qty > 0 and uom == "Nos" for code, qty, uom in items)
