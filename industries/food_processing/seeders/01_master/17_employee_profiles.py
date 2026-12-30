@@ -18,7 +18,7 @@ for i,(first,last) in enumerate(people,1):
  doc=frappe.get_doc('Employee',name)
  values={{'cell_number':'+91 984500'+str(1000+i).zfill(4),'personal_email':first.lower()+'.'+last.lower()+'@mail.foodprocessing.demo','company_email':first.lower()+'.'+last.lower()+'@foodprocessing.demo','prefered_contact_email':'Company Email'}}
  for field,value in values.items():
-  if field in doc.meta.get_fieldnames() and not doc.get(field): doc.set(field,value)
+  if field in {df.fieldname for df in doc.meta.fields} and not doc.get(field): doc.set(field,value)
  doc.save(ignore_permissions=True); updated+=1
 frappe.db.commit()
 print('Employee profiles enriched='+str(updated)+', missing employees='+str(missing))
