@@ -1,6 +1,21 @@
 name: Dynamic DocType Engine Tests
 
 on:
+  push:
+    branches:
+      - "feat/full-dynamic-doctype-engine"
+    paths:
+      - "demostackkit/seeder/dynamic/**"
+      - "tests/unit/test_dynamic_doctype_*.py"
+      - "tests/integration/**"
+      - "demostackkit/cli/commands/cleanup.py"
+      - "demostackkit/cli/commands/seed_dynamic.py"
+      - "demostackkit/cli/commands/launch.py"
+      - "demostackkit/docker/compose_runner.py"
+      - "infra/docker-compose.yml"
+      - "infra/configure.sh"
+      - "pyproject.toml"
+      - ".github/workflows/dynamic-engine-tests.yml"
   pull_request:
     paths:
       - "demostackkit/seeder/dynamic/**"
