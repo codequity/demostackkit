@@ -273,6 +273,9 @@ def test_app_discovery_without_scenario_selects_safe_standalone_business_doctype
         "Stock Entry": DocTypeInfo(
             "Stock Entry", app="erpnext", module="Stock", is_submittable=True
         ),
+        "Sales Invoice": DocTypeInfo(
+            "Sales Invoice", app="erpnext", module="Selling", is_submittable=True
+        ),
         "Company": DocTypeInfo("Company", app="erpnext", module="Setup"),
         "DocType": DocTypeInfo("DocType", app="frappe", module="Core"),
         "Child Row": DocTypeInfo("Child Row", app="erpnext", module="Selling", istable=True),
