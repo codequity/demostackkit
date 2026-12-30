@@ -193,7 +193,19 @@ def seed_dynamic(
             "-c",
             _build_script(options),
         ]
-        result = subprocess.run(command, capture_output=True, text=True, check=False, timeout=1800)
+        process = subprocess.Popen(
+            command,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            bufsize=1,
+        )
+        assert process.stdout is not None
+        for output_line in process.stdout:
+            line = output_line.rstrip()
+            if line:
+                console.print(line)
+        return_code = process.wait(timeout=1800)
     except (OSError, subprocess.TimeoutExpired, RuntimeError) as exc:
         console.print(f"[red]Dynamic seeding could not run: {exc}[/red]")
         raise typer.Exit(1) from exc
@@ -208,12 +220,8 @@ def seed_dynamic(
             )
         except (OSError, subprocess.TimeoutExpired):
             pass
-    if result.stdout:
-        console.print(result.stdout.rstrip())
-    if result.returncode:
-        if result.stderr:
-            console.print(f"[red]{result.stderr.rstrip()}[/red]")
-        raise typer.Exit(result.returncode)
+    if return_code:
+        raise typer.Exit(return_code)
 
 
 def _build_script(options: dict[str, Any]) -> str:
@@ -309,6 +317,15 @@ try:
         print(json.dumps({{"mode":"dry-run","requested":requested,"plans":plans}},
                          default=str, indent=2))
     else:
+        def report_document_progress(record):
+            status = "created" if record.created else "reused"
+            submitted = " | submitted" if record.submitted else ""
+            print(
+                "[document] " + record.doctype + " | " + record.name
+                + " | " + status + submitted,
+                flush=True,
+            )
+
         executor = DynamicDocumentExecutor(
             provider, FrappeDocumentGateway(frappe),
             policy=ExecutionPolicy(
@@ -316,6 +333,7 @@ try:
                 submit_doctypes=set(opts.get("submit_doctypes", [])),
             ),
             strategies=default_erpnext_strategies(),
+            progress_callback=report_document_progress,
         )
         failures = []
         created_roots = {{}}
