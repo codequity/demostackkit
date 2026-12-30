@@ -6,7 +6,7 @@ set only low-risk defaults; Frappe controller validation remains authoritative.
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import Any
 
 from demostackkit.seeder.dynamic.field_generator import GenerationContext
@@ -127,6 +127,18 @@ class ERPNextTransactionStrategy:
             and delivery_field not in context.explicit_values
         ):
             defaults[delivery_field] = (context.reference_date + timedelta(days=7)).isoformat()
+        if metadata.name in {"Sales Order", "Purchase Order"}:
+            if "from_date" in fields and "from_date" not in context.explicit_values:
+                defaults["from_date"] = context.reference_date.isoformat()
+            if "to_date" in fields and "to_date" not in context.explicit_values:
+                start_value = (
+                    context.explicit_values.get("from_date")
+                    or values.get("from_date")
+                    or defaults.get("from_date")
+                    or context.reference_date.isoformat()
+                )
+                start_date = date.fromisoformat(str(start_value))
+                defaults["to_date"] = (start_date + timedelta(days=30)).isoformat()
         return {key: value for key, value in defaults.items() if key not in context.explicit_values}
 
     def validate(
@@ -139,6 +151,11 @@ class ERPNextTransactionStrategy:
             "Delivery Note": "customer",
             "Purchase Receipt": "supplier",
         }[metadata.name]
+        if metadata.name in {"Sales Order", "Purchase Order"}:
+            from_date = values.get("from_date")
+            to_date = values.get("to_date")
+            if from_date and to_date and str(to_date) < str(from_date):
+                raise ValueError(f"{metadata.name} to_date cannot be before from_date")
         if not values.get(party_field):
             raise ValueError(f"{metadata.name} requires a valid {party_field} Link")
         if not values.get("company"):
