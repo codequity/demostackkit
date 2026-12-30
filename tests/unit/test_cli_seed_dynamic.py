@@ -90,7 +90,7 @@ def test_build_script_uses_requested_doctype_counts_and_recursive_executor() -> 
     assert "reverse_dynamic_link_dependents" not in script
     assert "for edge in reverse" not in script
     assert "industry" not in script
-    assert "scenario" not in script
+    assert 'opts.get("scenario")' in script
 
 
 def test_generated_frappe_script_builds_and_compiles_with_summary() -> None:
