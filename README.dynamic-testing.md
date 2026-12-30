@@ -86,7 +86,7 @@ demostackkit launch --config examples/dynamic-doctypes.yaml --dry-run
 ```
 
 Options:
-- `--config, -c`: YAML file containing `site`, `company`, and `doc_types` (required).
+- `--config, -c`: YAML file containing `site`, `company`, and either `apps` or `doc_types` (required).
 - `--dry-run`: validate and display the plan without starting containers.
 - `--seed`: deterministic random seed.
 - `--submit`: submit submittable documents. Off by default; submission can post stock/accounting ledger entries.
