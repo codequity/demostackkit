@@ -233,11 +233,11 @@ try:
     if opts.get("apps"):
         from demostackkit.seeder.dynamic.scenarios import resolve_app_doctypes
         strategy_registry = default_erpnext_strategies()
-        supported_submittable = {
+        supported_submittable = {{
             info.name
             for info in (provider.get_doctype(name) for name in installed)
             if strategy_registry.resolve(info.name, info) is not None
-        }
+        }}
         requested, scenario_overrides = resolve_app_doctypes(
             provider,
             opts["apps"],
