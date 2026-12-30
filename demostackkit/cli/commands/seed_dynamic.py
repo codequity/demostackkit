@@ -67,7 +67,7 @@ def seed_dynamic(
             exists=True,
             dir_okay=False,
             readable=True,
-            help="YAML config containing doc_types and record counts",
+            help="YAML config containing apps or explicit DocType counts",
         ),
     ],
     site: Annotated[str, typer.Option("--site", help="Frappe site name")],
@@ -95,7 +95,8 @@ def seed_dynamic(
     doctype_overrides = load_doctype_overrides(config)
     payload = _load_yaml(config)
     apps = payload.get("apps", [])
-    scenario = payload.get("scenario", "")
+    scenario = payload.get("scenario")
+    modules = payload.get("modules", [])
     records_per_doctype = payload.get("records_per_doctype", 50)
     submit_doctypes = payload.get("submit_doctypes", [])
     if not isinstance(submit_doctypes, list) or any(
@@ -103,14 +104,19 @@ def seed_dynamic(
     ):
         raise typer.BadParameter("'submit_doctypes' must be a list of DocType names")
     if not counts and (not isinstance(apps, list) or not apps):
-        raise typer.BadParameter("Configure either doc_types or apps with a scenario")
+        raise typer.BadParameter("Configure either doc_types or a non-empty apps list")
+    if modules and (
+        not isinstance(modules, list)
+        or any(not isinstance(module, str) or not module.strip() for module in modules)
+    ):
+        raise typer.BadParameter("'modules' must be a list of non-empty Frappe module names")
     if apps and (
         not isinstance(apps, list)
         or any(not isinstance(app, str) or not app.strip() for app in apps)
     ):
         raise typer.BadParameter("'apps' must be a list of non-empty Frappe app names")
-    if apps and (not isinstance(scenario, str) or not scenario.strip()):
-        raise typer.BadParameter("'scenario' must be a non-empty scenario name when apps is set")
+    if scenario is not None and (not isinstance(scenario, str) or not scenario.strip()):
+        raise typer.BadParameter("'scenario' must be a non-empty string when supplied")
     if (
         isinstance(records_per_doctype, bool)
         or not isinstance(records_per_doctype, int)
@@ -123,6 +129,7 @@ def seed_dynamic(
         "doc_types": counts,
         "apps": apps,
         "scenario": scenario,
+        "modules": modules,
         "records_per_doctype": records_per_doctype,
         "submit_doctypes": submit_doctypes,
         "company_abbr": company.get("abbr", "DEMO") if isinstance(company, dict) else "DEMO",
@@ -135,7 +142,10 @@ def seed_dynamic(
     console.print(f"[bold cyan]Dynamic DocType seeding[/bold cyan] site={site}")
     if apps:
         console.print(f"  Apps: {', '.join(apps)}")
-        console.print(f"  Scenario: {scenario}")
+        if scenario:
+            console.print(f"  Scenario preset: {scenario}")
+        if modules:
+            console.print(f"  Modules: {', '.join(modules)}")
         console.print(f"  Records per DocType: {records_per_doctype}")
     else:
         for doctype, count in counts.items():
@@ -221,8 +231,19 @@ try:
     scenario_overrides = {{}}
     if opts.get("apps"):
         from demostackkit.seeder.dynamic.scenarios import resolve_app_doctypes
+        strategy_registry = default_erpnext_strategies()
+        supported_submittable = {
+            info.name
+            for info in (provider.get_doctype(name) for name in installed)
+            if strategy_registry.resolve(info.name, info) is not None
+        }
         requested, scenario_overrides = resolve_app_doctypes(
-            provider, opts["apps"], opts["scenario"], opts["records_per_doctype"]
+            provider,
+            opts["apps"],
+            opts.get("scenario"),
+            opts["records_per_doctype"],
+            modules=opts.get("modules") or None,
+            supported_submittable=supported_submittable,
         )
     else:
         for configured_name, count in opts["doc_types"].items():
