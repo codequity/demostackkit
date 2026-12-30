@@ -79,6 +79,7 @@ FOOD_MANUFACTURING = ScenarioDefinition(
             "item_group": "Products",
             "stock_uom": "Nos",
             "is_stock_item": 1,
+            "retain_sample": 0,
             "default_warehouse": "Food Plant Warehouse {{last_index:03d}} - {{company_abbr}}",
             "is_fixed_asset": 0,
             "has_variants": 0,
