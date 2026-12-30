@@ -2414,7 +2414,11 @@ def test_transaction_strategy_generates_valid_from_to_date_ranges():
             doctype,
             fields=(FieldInfo("from_date", "Date"), FieldInfo("to_date", "Date")),
         )
-        generated = strategy.generate(metadata, {}, context)
+        generated = strategy.generate(
+            metadata,
+            {"from_date": "2026-01-01", "to_date": "2025-01-01"},
+            context,
+        )
         assert generated["from_date"] == context.reference_date.isoformat()
         assert generated["to_date"] == (context.reference_date + timedelta(days=30)).isoformat()
         strategy.validate(
