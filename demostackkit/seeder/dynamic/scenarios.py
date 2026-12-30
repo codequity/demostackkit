@@ -85,6 +85,7 @@ FOOD_MANUFACTURING = ScenarioDefinition(
             "has_variants": 0,
             "is_sales_item": 1,
             "is_purchase_item": 1,
+            "inspection_required_before_purchase": 1,
             "restrict_to_companies": 0,
         },
         "Operation": {
@@ -113,6 +114,8 @@ FOOD_MANUFACTURING = ScenarioDefinition(
             "operations": [
                 {
                     "operation": "Food Mixing 050",
+                    "workstation": "Food Production Line 050",
+                    "sequence_id": 1,
                     "time_in_mins": 30,
                 }
             ],
