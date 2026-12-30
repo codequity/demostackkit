@@ -85,6 +85,7 @@ def ctx() -> GenerationContext:
         ('eval:doc.enabled && doc.fallback', {"enabled": 0, "fallback": 1}, False),
         ('eval:doc.enabled || doc.fallback', {"enabled": 0, "fallback": 0}, False),
         ('eval:doc.enabled || doc.fallback', {"enabled": 0, "fallback": 1}, True),
+        ('eval:doc.enabled || doc.fallback', {"enabled": 0, "fallback": 0}, False),
         ('eval:!doc.enabled', {"enabled": 0}, True),
         ('eval:doc["status"] === "Open"', {"status": "Open"}, True),
         ('eval:doc.value != 4', {"value": 3}, True),
@@ -122,6 +123,23 @@ def test_condition_evaluator_rejects_unhandled_ast_nodes_directly():
     expression = ast.parse('frappe.call("unsafe")', mode="eval").body
     with pytest.raises(ValueError, match="Unsupported condition expression node"):
         _evaluate_node(expression, {})
+
+def test_condition_evaluator_rejects_unsupported_ast_operator_nodes():
+    import ast
+
+    from demostackkit.seeder.dynamic.conditions import _evaluate_node
+
+    unsupported_boolean = ast.BoolOp(
+        op=ast.BitAnd(), values=[ast.Constant(True), ast.Constant(False)]
+    )
+    with pytest.raises(ValueError, match="Unsupported condition expression node"):
+        _evaluate_node(unsupported_boolean, {})
+
+    unsupported_comparison = ast.Compare(
+        left=ast.Constant(1), ops=[ast.MatMult()], comparators=[ast.Constant(2)]
+    )
+    with pytest.raises(ValueError, match="Unsupported comparison operator"):
+        _evaluate_node(unsupported_comparison, {})
 
 def test_executor_enforces_supported_conditional_mandatory_fields():
     provider = Provider(
