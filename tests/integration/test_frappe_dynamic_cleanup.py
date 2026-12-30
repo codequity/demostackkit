@@ -218,7 +218,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
     bom_rows = _frappe_json(
         "[(doc.item, doc.company, doc.currency, doc.docstatus, "
         "doc.process_loss_qty, doc.process_loss_percentage, "
-        "[(row.item_code, row.qty, row.uom) for row in doc.items], "
+        "[(row.item_code, row.qty, row.uom, row.stock_qty, row.conversion_factor, row.stock_uom) for row in doc.items], "
         "[(row.operation, row.time_in_mins) for row in doc.operations]) "
         "for name in " + repr(bom_names) + " for doc in [frappe.get_doc('BOM', name)]]"
     )
@@ -230,7 +230,15 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         and process_loss_qty == 0
         and process_loss_percentage == 0
         and items
-        and all(code in root_names["Item"] and qty > 0 and uom == "Nos" for code, qty, uom in items)
+        and all(
+            code in root_names["Item"]
+            and qty > 0
+            and uom == "Nos"
+            and float(stock_qty).is_integer()
+            and conversion_factor == 1
+            and stock_uom == "Nos"
+            for code, qty, uom, stock_qty, conversion_factor, stock_uom in items
+        )
         and operations
         and all(
             operation in root_names["Operation"] and minutes > 0
