@@ -86,6 +86,7 @@ def ctx() -> GenerationContext:
         ('eval:!doc.enabled', {"enabled": 0}, True),
         ('eval:doc["status"] === "Open"', {"status": "Open"}, True),
         ('eval:doc.value != 4', {"value": 3}, True),
+        ('eval:doc.value != 4', {"value": 4}, False),
         ('eval:doc.value !== 4', {"value": 3}, True),
         ('eval:doc.value in {"A", "B"}', {"value": "A"}, True),
         ('eval:doc["missing"]', {}, None),
