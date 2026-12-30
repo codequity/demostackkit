@@ -354,7 +354,9 @@ class DynamicDocumentExecutor:
             return None
         cached_names = context.reference_cache.get(str(controller), [])
         if cached_names:
-            return cached_names[-1]
+            # Spread repeated Dynamic Links across available references.
+            index = max(0, context.record_index) % len(cached_names)
+            return cached_names[index]
         target = self.gateway.get_values(str(controller), "name")
         if target:
             selected = str(target[0])
