@@ -282,6 +282,7 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         and docstatus == 0
         for reference_type, reference_name, item, sample_size, docstatus in quality_rows
     )
+    assert len({row[1] for row in quality_rows}) == 50
 
     opportunity_names = [
         record["name"]
