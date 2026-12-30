@@ -318,6 +318,74 @@ demostackkit seed evmfg --currency USD
 
 The override applies to both the ERPNext setup wizard (company default currency) and all seeders.
 
+### Metadata-driven dynamic demo data
+
+The dynamic engine reads the installed site's live Frappe DocType metadata. It
+discovers Link, Dynamic Link, child-table and reverse association relationships,
+classifies DocTypes, plans required static Link prerequisites (including cycles),
+and creates records through Frappe's normal document lifecycle. Controller
+validation is not bypassed.
+
+Inspect the installed schema before generating data:
+
+```bash
+# List business, reference, system and child DocTypes owned by ERPNext
+demostackkit inspect doctypes --site demo.localhost --app erpnext
+
+# Inspect fields, required/conditional rules, links and reverse associations
+demostackkit inspect doctype "Sales Order" --site demo.localhost
+```
+
+Choose either explicit root counts or app-driven discovery. A minimal
+configuration can select an app and a record count without listing every
+DocType:
+
+```yaml
+apps:
+  - erpnext
+records_per_doctype: 50
+```
+
+To seed only selected modules, add a `modules` list. App-driven mode excludes
+framework, Single, virtual and child-table DocTypes. Submittable DocTypes are
+included only when a registered strategy can prepare coherent business data.
+The engine leaves optional association tables empty unless a strategy or
+explicit override supplies valid rows.
+
+For a named business flow, the optional scenario preset provides realistic
+relationships and child rows:
+
+```yaml
+apps:
+  - erpnext
+scenario: food_manufacturing
+records_per_doctype: 50
+submit_doctypes:
+  - BOM
+doctype_overrides:
+  Item:
+    retain_sample: 0
+```
+
+Run discovery without writes first, then generate draft documents:
+
+```bash
+demostackkit seed-dynamic --config dynamic.yaml --site demo.localhost --dry-run
+demostackkit seed-dynamic --config dynamic.yaml --site demo.localhost
+```
+
+By default, generated transactions remain drafts. Use the top-level `--submit`
+flag only when intentionally posting all supported submittable documents;
+prefer the config's `submit_doctypes` allowlist for a narrow set such as BOM.
+Submitting stock or accounting documents can create ledger effects.
+
+App-specific business logic can be added through the `DocTypeStrategy`
+protocol and `StrategyRegistry`. Strategies can declare dependencies, generate
+domain-aware values and validate them before Frappe performs its own final
+controller validation. Explicit `doctype_overrides` take precedence over
+generic candidates and are the right place to provide complete child-table
+rows for domain-specific requirements.
+
 ### Dynamic demo-data cleanup
 
 Each `seed-dynamic` run writes a versioned manifest under the target site's
