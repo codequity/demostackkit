@@ -367,6 +367,9 @@ def resolve_app_doctypes(
         )
     requested = {
         info.name: records_per_doctype
-        for info in sorted(available.values(), key=lambda item: (item.module, item.name))
+        for info in sorted(
+            available.values(),
+            key=lambda item: (item.is_submittable, item.module, item.name),
+        )
     }
     return requested, {}
