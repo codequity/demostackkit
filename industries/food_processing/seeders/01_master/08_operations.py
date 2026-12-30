@@ -11,7 +11,16 @@ class OperationSeeder(BaseMasterSeeder):
   script=f"""
 import json
 for name,ws,desc,cost in json.loads('''{payload}'''):
- if not frappe.db.exists('Operation',name): frappe.get_doc({{'doctype':'Operation','name':name,'workstation':ws,'description':desc,'operating_cost':cost}}).insert(ignore_permissions=True)
+ if not frappe.db.exists('Workstation',ws):
+  raise RuntimeError('Required food workstation missing for '+name+': '+ws)
+ if frappe.db.exists('Operation',name):
+  doc=frappe.get_doc('Operation',name)
+  doc.workstation=ws
+  if not doc.description: doc.description=desc
+  if not doc.operating_cost: doc.operating_cost=cost
+  doc.save(ignore_permissions=True)
+ else:
+  frappe.get_doc({{'doctype':'Operation','operation':name,'workstation':ws,'description':desc,'operating_cost':cost}}).insert(ignore_permissions=True)
 frappe.db.commit()
 """
   self._exec(script,timeout=120)
