@@ -72,6 +72,55 @@ def ctx() -> GenerationContext:
     return GenerationContext(random.Random(10), industry="food_processing", scenario="production")
 
 
+@pytest.mark.parametrize(
+    ("expression", "values", "expected"),
+    [
+        ('eval:doc.enabled', {"enabled": 1}, True),
+        ('eval:doc.enabled && doc.count >= 2', {"enabled": 1, "count": 2}, True),
+        ('eval:doc.enabled || doc.fallback', {"enabled": 0, "fallback": 1}, True),
+        ('eval:!doc.enabled', {"enabled": 0}, True),
+        ('eval:doc["status"] === "Open"', {"status": "Open"}, True),
+        ('eval:doc.value != 4', {"value": 3}, True),
+        ('eval:doc.value > 2', {"value": 3}, True),
+        ('eval:doc.value < 4', {"value": 3}, True),
+        ('eval:doc.value <= 3', {"value": 3}, True),
+        ('eval:doc.value in [2, 3]', {"value": 3}, True),
+        ('eval:doc.value not in (1, 2)', {"value": 3}, True),
+        ('eval:doc.value is None', {"value": None}, True),
+        ('eval:doc.value is not None', {"value": 3}, True),
+        ('doc.enabled', {"enabled": 1}, None),
+        ('eval:frappe.call("unsafe")', {}, None),
+        ('eval:doc.value ==', {}, None),
+    ],
+)
+def test_safe_frappe_condition_evaluator(expression, values, expected):
+    from demostackkit.seeder.dynamic.conditions import evaluate_frappe_condition
+
+    assert evaluate_frappe_condition(expression, values) is expected
+
+
+def test_executor_enforces_supported_conditional_mandatory_fields():
+    provider = Provider(
+        {
+            "Conditional Record": DocTypeInfo(
+                "Conditional Record",
+                fields=(
+                    FieldInfo("enabled", "Check"),
+                    FieldInfo(
+                        "required_payload",
+                        "Unsupported Field Type",
+                        mandatory_depends_on="eval:doc.enabled == 1",
+                    ),
+                ),
+            )
+        }
+    )
+    executor = DynamicDocumentExecutor(provider, Gateway())
+    with pytest.raises(ValueError, match="Conditionally required field"):
+        executor.create("Conditional Record", ctx(), {"enabled": 1})
+    created = executor.create("Conditional Record", ctx(), {"enabled": 0})
+    assert created.created
+
 def test_dynamic_links_are_distributed_across_cached_references_by_record_index():
     provider = Provider(
         {
