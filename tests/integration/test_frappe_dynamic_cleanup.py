@@ -177,17 +177,6 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         "frappe.db.get_single_value('Manufacturing Settings', "
         "'enable_operations_and_job_cards')"
     ) == 1
-    company_name = _frappe_json(
-        "frappe.db.get_value('Company', {'abbr': 'AAHAR'}, 'name')"
-    )
-    sample_warehouse = _frappe_json(
-        "frappe.db.get_value('Company', "
-        + repr(company_name)
-        + ", 'sample_retention_warehouse')"
-    )
-    assert sample_warehouse and _frappe_json(
-        "frappe.db.exists('Warehouse', " + repr(sample_warehouse) + ")"
-    )
     created_roots = {record["doctype"] for record in launch_manifest["records"]}
     root_names = {
         doctype: {
@@ -197,6 +186,10 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
     }
     assert expected_roots.issubset(created_roots), (
         f"Missing generated roots: {sorted(expected_roots - created_roots)}"
+    )
+    assert _frappe_json(
+        "all(not frappe.db.get_value('Item', name, 'retain_sample') "
+        "for name in " + repr(sorted(root_names["Item"])) + ")"
     )
     assert all(len(root_names[doctype]) == 50 for doctype in expected_roots), (
         "Every scenario DocType must have 50 unique records: "
