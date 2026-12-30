@@ -34,7 +34,8 @@ class CoverageReport:
         for item in info.fields:
             if item.hidden or item.read_only or item.fieldtype in ignored:
                 continue
-            covered = item.fieldname in generated
+            value = generated.get(item.fieldname)
+            covered = item.fieldname in generated and value not in (None, "", [], {})
             self.fields.append(
                 FieldCoverage(
                     info.name,
