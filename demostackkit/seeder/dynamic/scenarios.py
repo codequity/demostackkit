@@ -116,6 +116,8 @@ FOOD_MANUFACTURING = ScenarioDefinition(
                     "item_code": "FOOD-ITEM-0001",
                     "qty": 25,
                     "uom": "Nos",
+                    "stock_uom": "Nos",
+                    "conversion_factor": 1,
                     "rate": 100,
                 }
             ],
