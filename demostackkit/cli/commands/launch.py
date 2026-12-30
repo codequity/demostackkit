@@ -1,4 +1,4 @@
-"""Create a generic ERPNext site and seed it from one DocType-count config."""
+"""Create a Frappe site and seed it from apps or explicit DocType counts."""
 
 from __future__ import annotations
 
