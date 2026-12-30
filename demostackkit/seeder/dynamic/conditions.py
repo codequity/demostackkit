@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import operator as op
 import re
 from typing import Any
 
@@ -51,32 +52,25 @@ def _evaluate_node(node: ast.AST, values: dict[str, Any]) -> Any:
         if isinstance(node.op, ast.Or):
             return any(bool(_evaluate_node(item, values)) for item in node.values)
     if isinstance(node, ast.Compare):
+        comparisons = {
+            ast.Eq: op.eq,
+            ast.NotEq: op.ne,
+            ast.Gt: op.gt,
+            ast.GtE: op.ge,
+            ast.Lt: op.lt,
+            ast.LtE: op.le,
+            ast.In: lambda left, right: left in right,
+            ast.NotIn: lambda left, right: left not in right,
+            ast.Is: op.is_,
+            ast.IsNot: op.is_not,
+        }
         left = _evaluate_node(node.left, values)
-        for operator, comparator in zip(node.ops, node.comparators, strict=True):
-            right = _evaluate_node(comparator, values)
-            if isinstance(operator, ast.Eq):
-                matched = left == right
-            elif isinstance(operator, ast.NotEq):
-                matched = left != right
-            elif isinstance(operator, ast.Gt):
-                matched = left > right
-            elif isinstance(operator, ast.GtE):
-                matched = left >= right
-            elif isinstance(operator, ast.Lt):
-                matched = left < right
-            elif isinstance(operator, ast.LtE):
-                matched = left <= right
-            elif isinstance(operator, ast.In):
-                matched = left in right
-            elif isinstance(operator, ast.NotIn):
-                matched = left not in right
-            elif isinstance(operator, ast.Is):
-                matched = left is right
-            elif isinstance(operator, ast.IsNot):
-                matched = left is not right
-            else:
+        for operator_node, comparator in zip(node.ops, node.comparators, strict=True):
+            comparison = comparisons.get(type(operator_node))
+            if comparison is None:
                 raise ValueError("Unsupported comparison operator")
-            if not matched:
+            right = _evaluate_node(comparator, values)
+            if not comparison(left, right):
                 return False
             left = right
         return True
