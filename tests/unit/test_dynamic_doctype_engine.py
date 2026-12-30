@@ -436,6 +436,7 @@ def test_app_level_food_manufacturing_scenario_selects_app_doctypes_and_fifty_re
             name: DocTypeInfo(name, app="erpnext")
             for name in (
                 "Customer",
+                "Supplier Group",
                 "Supplier",
                 "Item",
                 "Warehouse",
@@ -469,6 +470,7 @@ def test_app_scenario_excludes_child_single_virtual_and_other_app_doctypes():
 
     names = (
         "Customer",
+        "Supplier Group",
         "Supplier",
         "Item",
         "Warehouse",
