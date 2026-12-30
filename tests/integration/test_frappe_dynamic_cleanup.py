@@ -195,6 +195,13 @@ def test_seed_and_cleanup_delete_only_demostackkit_documents(tmp_path: Path) -> 
         "all(not frappe.db.get_value('Item', name, 'retain_sample') "
         "for name in " + repr(sorted(root_names["Item"])) + ")"
     )
+    supplier_group_links = _frappe_json(
+        "[(doc.name, doc.supplier_group) for name in "
+        + repr(sorted(root_names["Supplier"]))
+        + " for doc in [frappe.get_doc('Supplier', name)]]"
+    )
+    assert len(supplier_group_links) == 50
+    assert all(group in root_names["Supplier Group"] for _, group in supplier_group_links)
     assert all(len(root_names[doctype]) == 50 for doctype in expected_roots), (
         "Every scenario DocType must have 50 unique records: "
         + repr({doctype: len(names) for doctype, names in root_names.items()})
