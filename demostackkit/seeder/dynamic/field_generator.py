@@ -64,6 +64,14 @@ class FieldGeneratorRegistry:
             if ft == "Time" and isinstance(info.default, str):
                 if info.default.strip().lower() == "now":
                     return GenerationResult(time(hour=9))
+            # Frappe DocField defaults are often serialized as strings, including
+            # numeric defaults such as "0" and "1". Preserve field semantics.
+            if ft == "Check":
+                return GenerationResult(int(float(info.default)))
+            if ft == "Int":
+                return GenerationResult(int(float(info.default)))
+            if ft in {"Float", "Currency", "Percent", "Rating"}:
+                return GenerationResult(float(info.default))
             return GenerationResult(info.default)
         if ft == "Check":
             # Keep generic demo records in the safe/disabled state; enabling
