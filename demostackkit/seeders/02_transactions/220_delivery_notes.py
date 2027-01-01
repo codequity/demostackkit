@@ -69,6 +69,15 @@ _PARTIAL_SHARE = 0.35
 #: Fraction of the mapped qty actually shipped, on a partial Delivery Note.
 _PARTIAL_QTY_MIN, _PARTIAL_QTY_MAX = 0.3, 0.9
 
+#: Status mix across Delivery Notes. Must sum to 1.
+#: "completed" -> Docstatus 1 (Submitted), "in_progress" -> Docstatus 0 (Draft but partially shipped),
+#: "new" -> Docstatus 0 (Draft, no items shipped yet)
+_DN_STATUS_WEIGHTS: dict[str, float] = {
+    "completed": 0.30,
+    "in_progress": 0.30,
+    "new": 0.40,
+}
+
 
 class DeliveryNoteSeeder(BaseTransactionSeeder):
     label = "Delivery Notes"
@@ -91,6 +100,7 @@ class DeliveryNoteSeeder(BaseTransactionSeeder):
             "partial_qty_max": _PARTIAL_QTY_MAX,
             "batch_tracking_enabled": batch_tracking.enabled,
             "based_on": batch_tracking.based_on,
+            "status_weights": _DN_STATUS_WEIGHTS,
         }
         payload_json = json.dumps(payload)
 
@@ -108,6 +118,7 @@ payload = json.loads('''{payload_json}''')
 rng = _random_mod.Random(payload['seed'])
 batch_tracking_enabled = payload['batch_tracking_enabled']
 batch_tracking_based_on = payload['based_on']
+status_weights = payload['status_weights']
 
 so_names = frappe.get_all('Sales Order', filters={{'docstatus': 1}}, pluck='name')
 rng.shuffle(so_names)
@@ -204,6 +215,14 @@ for so_name in so_names:
         cap_finished_goods(dn)
         if not dn.items:
             continue
+
+        # Pick status for this delivery note
+        status = rng.choices(
+            list(status_weights.keys()),
+            weights=list(status_weights.values()),
+            k=1,
+        )[0]
+
         # ERPNext's own mapper leaves posting_date unset, which
         # validate_posting_time() then forces to "today" on every DN
         # regardless of the source Sales Order's transaction_date —
@@ -214,10 +233,17 @@ for so_name in so_names:
         dn.set_posting_time = 1
         dn.posting_date = min(so_delivery_date, today) if so_delivery_date else today
         dn.insert(ignore_permissions=True)
-        if batch_tracking_enabled:
-            _select_outward_lots(dn)
-            dn.reload()
-        dn.submit()
+        if status == "completed":
+            if batch_tracking_enabled:
+                _select_outward_lots(dn)
+                dn.reload()
+            dn.submit()
+        # "in_progress" and "new" stay as Draft (docstatus=0)
+        # For "in_progress", we keep qty as-is (partial shipment already handled by trim_partial)
+        # For "new", we zero out qty so nothing is shipped yet
+        if status == "new":
+            for item in dn.items:
+                item.qty = 0
         created += 1
         dn_names.append(dn.name)
     except Exception as e:

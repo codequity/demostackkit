@@ -46,18 +46,21 @@ from demostackkit.seeder.base import BaseTransactionSeeder
 _PLAN_MARKER = "DSK_BANK_TXN_PLAN::"
 _PAYLOAD_MARKER = "DSK_BANK_TXN::"
 
-#: Outcome distribution across every reconcilable Payment Entry. Must sum to 1.
-_OUTCOME_WEIGHTS: dict[str, float] = {
-    "matched": 0.55,
-    "pending": 0.20,
-    "mismatch": 0.25,
+#: Status mix across Bank Transactions. Must sum to 1.
+#: "completed" -> Docstatus 1 (Submitted) and reconciled,
+#: "in_progress" -> Docstatus 1 (Submitted) but not reconciled (pending),
+#: "new" -> Docstatus 1 (Submitted) with mismatch (small variance, not reconciled)
+_BT_STATUS_WEIGHTS: dict[str, float] = {
+    "completed": 0.30,
+    "in_progress": 0.30,
+    "new": 0.40,
 }
 
-#: Amount variance applied to a "mismatch" transaction, as a fraction of the
+#: Amount variance applied to a "new" (mismatch) transaction, as a fraction of the
 #: Payment Entry's paid_amount (e.g. a bank fee shaving a bit off a deposit).
 _MISMATCH_AMOUNT_MIN, _MISMATCH_AMOUNT_MAX = -0.03, 0.03
 
-#: How many days after the Payment Entry's posting date a "mismatch"
+#: How many days after the Payment Entry's posting date a "new" (mismatch)
 #: transaction's bank date can land (processing lag), capped at today.
 _MISMATCH_DAY_MIN, _MISMATCH_DAY_MAX = 1, 5
 
@@ -84,20 +87,21 @@ class BankTransactionSeeder(BaseTransactionSeeder):
 
         rng = self.ctx.random
         today = date.today()
-        outcomes = list(_OUTCOME_WEIGHTS.keys())
-        weights = list(_OUTCOME_WEIGHTS.values())
+        statuses = list(_BT_STATUS_WEIGHTS.keys())
+        weights = list(_BT_STATUS_WEIGHTS.values())
 
         transactions = []
         for row in rows:
-            outcome = rng.choices(outcomes, weights=weights, k=1)[0]
+            status = rng.choices(statuses, weights=weights, k=1)[0]
             posting_date = date.fromisoformat(row["posting_date"])
             amount = float(row["paid_amount"])
 
             txn_date = posting_date
             deposit = amount
-            reconcile = outcome == "matched"
+            reconcile = status == "completed"
 
-            if outcome == "mismatch":
+            if status == "new":
+                # mismatch - small variance
                 deposit = round(
                     amount * (1 + rng.uniform(_MISMATCH_AMOUNT_MIN, _MISMATCH_AMOUNT_MAX)), 2
                 )

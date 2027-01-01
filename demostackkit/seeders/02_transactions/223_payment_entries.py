@@ -47,17 +47,18 @@ _PLAN_MARKER = "DSK_PAYMENT_ENTRIES_PLAN::"
 _PAYLOAD_MARKER = "DSK_PAYMENT_ENTRIES::"
 
 #: Outcome distribution across every outstanding Sales Invoice. Must sum to 1.
+#: "completed" -> Docstatus 1 (Submitted), "in_progress" -> Docstatus 0 (Draft),
+#: "new" -> Docstatus 0 (Draft, not yet processed)
 _STATUS_WEIGHTS: dict[str, float] = {
-    "full_on_time": 0.35,
-    "full_late": 0.15,
-    "partial": 0.25,
-    "unpaid": 0.25,
+    "completed": 0.30,
+    "in_progress": 0.30,
+    "new": 0.40,
 }
 
-#: Fraction of grand_total paid for a "partial" invoice.
+#: Fraction of grand_total paid for a "partial" (in_progress) invoice.
 _PARTIAL_MIN, _PARTIAL_MAX = 0.2, 0.75
 
-#: How many days past due_date a "full_late" payment can land, capped at today.
+#: How many days past due_date a "completed" payment can land, capped at today.
 _LATE_MAX_DAYS = 120
 
 
@@ -97,13 +98,14 @@ class PaymentEntrySeeder(BaseTransactionSeeder):
                 continue
 
             status = self._pick_status(rng, due_date, today)
-            if status == "unpaid":
+            if status == "new":
+                # new = unpaid, no Payment Entry created
                 continue
 
             pay_date = self._pick_pay_date(rng, status, posting_date, due_date, today)
             paid_amount = (
                 round(outstanding * rng.uniform(_PARTIAL_MIN, _PARTIAL_MAX), 2)
-                if status == "partial"
+                if status == "in_progress"
                 else outstanding
             )
             payments.append(
@@ -112,6 +114,7 @@ class PaymentEntrySeeder(BaseTransactionSeeder):
                     "posting_date": pay_date.isoformat(),
                     "paid_amount": paid_amount,
                     "mode_of_payment": (rng.choice(modes_of_payment) if modes_of_payment else None),
+                    "status": status,  # "completed" or "in_progress"
                 }
             )
 
@@ -123,24 +126,13 @@ class PaymentEntrySeeder(BaseTransactionSeeder):
         statuses = list(_STATUS_WEIGHTS.keys())
         weights = list(_STATUS_WEIGHTS.values())
         status = rng.choices(statuses, weights=weights, k=1)[0]
-        if status == "full_late" and due_date >= today:
-            status = "full_on_time"
         return status
 
     def _pick_pay_date(
         self, rng, status: str, posting_date: date, due_date: date, today: date
     ) -> date:
-        if status == "full_late":
-            earliest = due_date + timedelta(days=1)
-            latest = min(due_date + timedelta(days=_LATE_MAX_DAYS), today)
-            if latest < earliest:
-                latest = earliest = min(due_date, today)
-            span = max((latest - earliest).days, 0)
-            return earliest + timedelta(days=rng.randint(0, span))
-
-        # full_on_time / partial: anywhere from posting to whichever comes
-        # first of due_date or today (partial payments may still land late).
-        latest = min(due_date, today) if status == "full_on_time" else today
+        # completed: anywhere from posting to today
+        latest = today
         latest = max(latest, posting_date)
         span = max((latest - posting_date).days, 0)
         return posting_date + timedelta(days=rng.randint(0, span))
@@ -200,7 +192,9 @@ for p in payments:
             if ref.reference_name == p['sales_invoice']:
                 ref.allocated_amount = p['paid_amount']
         pe.insert(ignore_permissions=True)
-        pe.submit()
+        if p.get('status') == "completed":
+            pe.submit()
+        # in_progress stays as Draft
         created += 1
     except Exception as e:
         print(f"WARN Payment Entry for {{p['sales_invoice']}}: {{e}}")

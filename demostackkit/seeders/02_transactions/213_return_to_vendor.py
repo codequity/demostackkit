@@ -28,6 +28,15 @@ import json
 
 from demostackkit.seeder.base import BaseTransactionSeeder
 
+#: Status mix across Return to Vendor (Purchase Receipt returns). Must sum to 1.
+#: "completed" -> Docstatus 1 (Submitted), "in_progress" -> Docstatus 0 (Draft),
+#: "new" -> Docstatus 0 (Draft, not yet processed)
+_RTV_STATUS_WEIGHTS: dict[str, float] = {
+    "completed": 0.30,
+    "in_progress": 0.30,
+    "new": 0.40,
+}
+
 
 class ReturnToVendorSeeder(BaseTransactionSeeder):
     label = "Return to Vendor"
@@ -39,29 +48,49 @@ class ReturnToVendorSeeder(BaseTransactionSeeder):
             return
 
         pr_names = sorted({c["pr_name"] for c in candidates})
-        payload_json = json.dumps(pr_names)
+        payload = {
+            "pr_names": pr_names,
+            "status_weights": _RTV_STATUS_WEIGHTS,
+        }
+        payload_json = json.dumps(payload)
         script = f"""
 import json
+import random as _random_mod
 
 from erpnext.stock.doctype.purchase_receipt.purchase_receipt import (
     make_purchase_invoice,
     make_purchase_return_against_rejected_warehouse,
 )
 
-pr_names = json.loads('''{payload_json}''')
+payload = json.loads('''{payload_json}''')
+pr_names = payload['pr_names']
+status_weights = payload['status_weights']
+rng = _random_mod.Random(42)  # deterministic per run
+
 returns_created = debit_notes_created = errors = 0
 for pr_name in pr_names:
     try:
         return_pr = make_purchase_return_against_rejected_warehouse(pr_name)
         if not return_pr.items:
             continue
+
+        # Pick status for this return
+        status = rng.choices(
+            list(status_weights.keys()),
+            weights=list(status_weights.values()),
+            k=1,
+        )[0]
+
         return_pr.insert(ignore_permissions=True)
-        return_pr.submit()
+        if status == "completed":
+            return_pr.submit()
+        # "in_progress" and "new" stay as Draft (docstatus=0)
         returns_created += 1
 
         debit_note = make_purchase_invoice(return_pr.name)
         debit_note.insert(ignore_permissions=True)
-        debit_note.submit()
+        if status == "completed":
+            debit_note.submit()
         debit_notes_created += 1
     except Exception as e:
         print(f'WARN Return to Vendor for {{pr_name}}: {{e}}')

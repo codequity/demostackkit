@@ -56,10 +56,18 @@ class TestReturnToVendorSeeder:
 
     def test_deduplicates_receipts_and_uses_rejected_warehouse_return_mapper(self) -> None:
         script = _run(_SAMPLE_CANDIDATES)
-        pr_names = json.loads(script.split("pr_names = json.loads('''", 1)[1].split("''')", 1)[0])
+        # Extract pr_names from the payload JSON
+        payload = json.loads(script.split("payload = json.loads('''", 1)[1].split("''')", 1)[0])
+        pr_names = payload.get("pr_names", [])
         assert sorted(pr_names) == ["PR-0001", "PR-0002"]
         assert "make_purchase_return_against_rejected_warehouse" in script
 
     def test_creates_debit_note_against_the_return(self) -> None:
         script = _run(_SAMPLE_CANDIDATES)
         assert "make_purchase_invoice(return_pr.name)" in script
+
+    def test_status_weights_carried_in_payload(self) -> None:
+        script = _run(_SAMPLE_CANDIDATES)
+        payload = json.loads(script.split("payload = json.loads('''", 1)[1].split("''')", 1)[0])
+        assert "status_weights" in payload
+        assert payload["status_weights"] == {"completed": 0.30, "in_progress": 0.30, "new": 0.40}

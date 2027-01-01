@@ -43,6 +43,15 @@ class ProjectTimesheetSeeder(BaseTransactionSeeder):
     _volume_attr = "timesheets"
     default_volume = 40
 
+    #: Status mix across Timesheets. Must sum to 1.
+    #: "completed" -> Docstatus 1 (Submitted), "in_progress" -> Docstatus 0 (Draft),
+    #: "new" -> Docstatus 0 (Draft, not yet processed)
+    _TS_STATUS_WEIGHTS: dict[str, float] = {
+        "completed": 0.30,
+        "in_progress": 0.30,
+        "new": 0.40,
+    }
+
     def run(self) -> None:
         cfg = self.ctx.industry_config
         plans = self.ctx.cache_get(PROJECT_PLAN_CACHE_KEY) or []
@@ -110,6 +119,11 @@ print(f'Activity Types: priced={{rated}}')
 # ── Timesheets ───────────────────────────────────────────────────────────────
 # One document per employee per ISO week: a single timesheet spanning months
 # reads wrong, and one per row would bury the list view.
+import random
+
+_TS_STATUS_WEIGHTS = {{"completed": 0.30, "in_progress": 0.30, "new": 0.40}}
+rng = random.Random(42)
+
 buckets = defaultdict(list)
 for row in payload['rows']:
     year, week, _ = getdate(row['from_time'][:10]).isocalendar()
@@ -119,6 +133,7 @@ created = errors = 0
 
 for (employee, year, week), rows in sorted(buckets.items()):
     try:
+        ts_status = rng.choices(list(_TS_STATUS_WEIGHTS.keys()), weights=list(_TS_STATUS_WEIGHTS.values()), k=1)[0]
         ts = frappe.get_doc({{
             'doctype': 'Timesheet',
             'company': company,
@@ -144,7 +159,9 @@ for (employee, year, week), rows in sorted(buckets.items()):
             ],
         }})
         ts.insert(ignore_permissions=True)
-        ts.submit()
+        if ts_status == "completed":
+            ts.submit()
+        # in_progress and new stay as Draft
         created += 1
     except Exception as ex:
         print(f'WARN Timesheet {{employee}} {{year}}-W{{week}}: {{ex}}')

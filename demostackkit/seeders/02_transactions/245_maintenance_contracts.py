@@ -26,6 +26,16 @@ from demostackkit.seeder.utils import resolve_saleable_items
 #: (90 days for Quarterly, 180 for Half Yearly), so either periodicity validates.
 _SCHEDULE_SPAN_DAYS = 370
 
+#: Status mix across Maintenance Contracts. Must sum to 1.
+#: "completed" -> Docstatus 1 (Submitted) with past visit completed,
+#: "in_progress" -> Docstatus 1 (Submitted) with future visit pending,
+#: "new" -> Docstatus 0 (Draft) no visits created
+_MC_STATUS_WEIGHTS: dict[str, float] = {
+    "completed": 0.30,
+    "in_progress": 0.30,
+    "new": 0.40,
+}
+
 
 class MaintenanceContractSeeder(BaseTransactionSeeder):
     """Maintenance Schedules (submitted) and their Visits, for sold goods."""
@@ -71,6 +81,7 @@ class MaintenanceContractSeeder(BaseTransactionSeeder):
 
         script = f"""
 import json
+import random
 from frappe.utils import getdate
 
 payload = json.loads('''{payload_json}''')
@@ -84,6 +95,9 @@ if not frappe.db.exists('DocType', 'Maintenance Schedule'):
 from erpnext.maintenance.doctype.maintenance_schedule.maintenance_schedule import (
     make_maintenance_visit,
 )
+
+_MC_STATUS_WEIGHTS = {{"completed": 0.30, "in_progress": 0.30, "new": 0.40}}
+rng = random.Random(42)
 
 sales_person = frappe.db.exists('Sales Person', 'Sales Team')
 if not sales_person:
@@ -114,6 +128,7 @@ def make_visit(schedule_name, row, *, completed):
 created = visits_created = errors = 0
 for c in payload['contracts']:
     try:
+        mc_status = rng.choices(list(_MC_STATUS_WEIGHTS.keys()), weights=list(_MC_STATUS_WEIGHTS.values()), k=1)[0]
         ms = frappe.get_doc({{
             'doctype': 'Maintenance Schedule',
             'customer': c['customer'],
@@ -129,7 +144,8 @@ for c in payload['contracts']:
             }}],
         }})
         ms.insert(ignore_permissions=True)
-        ms.submit()
+        if mc_status != "new":
+            ms.submit()
         frappe.db.commit()
         created += 1
 
@@ -137,12 +153,13 @@ for c in payload['contracts']:
         past_rows = [r for r in rows if getdate(r.scheduled_date) <= today]
         future_rows = [r for r in rows if getdate(r.scheduled_date) > today]
 
-        if past_rows:
+        if mc_status == "completed" and past_rows:
             make_visit(ms.name, past_rows[-1], completed=True)
             visits_created += 1
-        if future_rows:
+        elif mc_status == "in_progress" and future_rows:
             make_visit(ms.name, future_rows[0], completed=False)
             visits_created += 1
+        # new status: no visits created
         print(f'CREATED: Maintenance Schedule {{ms.name}} for {{c["customer"]}}')
     except Exception as ex:
         frappe.db.rollback()

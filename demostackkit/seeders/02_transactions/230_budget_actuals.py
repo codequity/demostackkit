@@ -52,18 +52,21 @@ from demostackkit.seeder.base import BaseTransactionSeeder
 _PLAN_MARKER = "DSK_BUDGET_ACTUALS_PLAN::"
 _PAYLOAD_MARKER = "DSK_BUDGET_ACTUALS::"
 
-#: Outcome distribution across every budgeted account line. Must sum to 1.
-_SCENARIO_WEIGHTS: dict[str, float] = {
-    "under": 0.35,
-    "on_target": 0.30,
-    "over": 0.35,
+#: Status mix across Budget Actuals (Journal Entries). Must sum to 1.
+#: "completed" -> Docstatus 1 (Submitted), "in_progress" -> Docstatus 0 (Draft),
+#: "new" -> Docstatus 0 (Draft, not yet processed)
+_BA_STATUS_WEIGHTS: dict[str, float] = {
+    "completed": 0.30,
+    "in_progress": 0.30,
+    "new": 0.40,
 }
 
-#: Fraction of budget_amount actually posted, per scenario.
-_SCENARIO_RANGES: dict[str, tuple[float, float]] = {
-    "under": (0.55, 0.85),
-    "on_target": (0.92, 1.08),
-    "over": (1.15, 1.45),
+#: Fraction of budget_amount actually posted, per status.
+#: completed/on_target: 92-108%, in_progress/under: 55-85%, new/over: 115-145%
+_STATUS_RANGES: dict[str, tuple[float, float]] = {
+    "completed": (0.92, 1.08),
+    "in_progress": (0.55, 0.85),
+    "new": (1.15, 1.45),
 }
 
 #: How many Journal Entries a line's actual total is split across.
@@ -107,10 +110,10 @@ class BudgetActualsSeeder(BaseTransactionSeeder):
             fy_start = date.fromisoformat(line["fiscal_year_start"])
             span = max((today - fy_start).days, 0)
 
-            scenario = rng.choices(
-                list(_SCENARIO_WEIGHTS.keys()), weights=list(_SCENARIO_WEIGHTS.values()), k=1
+            status = rng.choices(
+                list(_BA_STATUS_WEIGHTS.keys()), weights=list(_BA_STATUS_WEIGHTS.values()), k=1
             )[0]
-            factor = rng.uniform(*_SCENARIO_RANGES[scenario])
+            factor = rng.uniform(*_STATUS_RANGES[status])
             total = round(budget_amount * factor, 2)
             if total <= 0:
                 continue
@@ -135,6 +138,7 @@ class BudgetActualsSeeder(BaseTransactionSeeder):
                         "cost_center": cost_center,
                         "project": project,
                         "amount": amount,
+                        "status": status,
                     }
                 )
 
@@ -270,7 +274,9 @@ for e in entries:
             ],
         }})
         je.insert(ignore_permissions=True)
-        je.submit()
+        if e.get('status') == "completed":
+            je.submit()
+        # in_progress and new stay as Draft
         created += 1
     except Exception as ex:
         print(f"WARN Journal Entry for {{e['account']}}: {{ex}}")

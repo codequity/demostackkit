@@ -57,6 +57,15 @@ _PAYLOAD_MARKER = "DSK_PURCHASE_RECEIPTS::"
 #: split into accepted/rejected quantities.
 _REJECTION_RATE = 0.18
 
+#: Status mix across Purchase Receipts. Must sum to 1.
+#: "completed" -> Docstatus 1 (Submitted), "in_progress" -> Docstatus 0 (Draft but partially received),
+#: "new" -> Docstatus 0 (Draft, no items received yet)
+_PR_STATUS_WEIGHTS: dict[str, float] = {
+    "completed": 0.30,
+    "in_progress": 0.30,
+    "new": 0.40,
+}
+
 
 class PurchaseReceiptSeeder(BaseTransactionSeeder):
     label = "Purchase Receipts"
@@ -76,6 +85,7 @@ class PurchaseReceiptSeeder(BaseTransactionSeeder):
             "rejection_rate": _REJECTION_RATE,
             "quality_gated": "Quality Management" in modules,
             "batch_tracking_enabled": self.ctx.industry_config.seed.batch_tracking.enabled,
+            "status_weights": _PR_STATUS_WEIGHTS,
         }
         payload_json = json.dumps(payload)
 
@@ -90,6 +100,7 @@ rng = _random_mod.Random(payload['seed'])
 quality_gated = payload['quality_gated']
 rejection_rate = payload['rejection_rate']
 batch_tracking_enabled = payload['batch_tracking_enabled']
+status_weights = payload['status_weights']
 
 def stamp_vendor_batch(pr):
     \"\"\"Record the supplier's own lot identity on every Batch ERPNext just
@@ -152,8 +163,24 @@ for po_name in po_names:
                 candidate.rejected_warehouse = rejected_wh
                 rejected_item = candidate
 
+        # Pick status for this receipt
+        status = rng.choices(
+            list(status_weights.keys()),
+            weights=list(status_weights.values()),
+            k=1,
+        )[0]
+
         pr.insert(ignore_permissions=True)
-        pr.submit()
+        if status == "completed":
+            pr.submit()
+        # "in_progress" and "new" stay as Draft (docstatus=0)
+        # For "in_progress", we keep received_qty as-is (partial receive)
+        # For "new", we zero out received_qty so nothing is received yet
+        if status == "new":
+            for item in pr.items:
+                item.received_qty = 0
+                item.qty = 0
+
         created += 1
         receipt_names.append(pr.name)
 

@@ -43,6 +43,15 @@ _RETURN_RATE = 0.2
 #: (the rest become stock-less write-off Credit Notes).
 _PHYSICAL_SHARE = 0.7
 
+#: Status mix across Customer Returns. Must sum to 1.
+#: "completed" -> Docstatus 1 (Submitted), "in_progress" -> Docstatus 0 (Draft),
+#: "new" -> Docstatus 0 (Draft, not yet processed)
+_CR_STATUS_WEIGHTS: dict[str, float] = {
+    "completed": 0.30,
+    "in_progress": 0.30,
+    "new": 0.40,
+}
+
 
 class CustomerReturnSeeder(BaseTransactionSeeder):
     label = "Customer Returns"
@@ -69,6 +78,7 @@ class CustomerReturnSeeder(BaseTransactionSeeder):
 
         script = f"""
 import json
+import random
 
 from erpnext.controllers.sales_and_purchase_return import make_return_doc
 from erpnext.stock.doctype.delivery_note.delivery_note import make_sales_invoice
@@ -84,10 +94,14 @@ def _abbr(company):
         abbr_cache[company] = frappe.get_cached_value('Company', company, 'abbr')
     return abbr_cache[company]
 
+_CR_STATUS_WEIGHTS = {{"completed": 0.30, "in_progress": 0.30, "new": 0.40}}
+rng = random.Random(42)
+
 returns_created = credit_notes_created = writeoffs_created = errors = 0
 
 for dn_name in physical:
     try:
+        cr_status = rng.choices(list(_CR_STATUS_WEIGHTS.keys()), weights=list(_CR_STATUS_WEIGHTS.values()), k=1)[0]
         return_dn = make_return_doc('Delivery Note', dn_name)
         if not return_dn.items:
             continue
@@ -97,13 +111,17 @@ for dn_name in physical:
         for item in return_dn.items:
             item.warehouse = returns_wh
         return_dn.insert(ignore_permissions=True)
-        return_dn.submit()
-        returns_created += 1
+        if cr_status == "completed":
+            return_dn.submit()
+        # in_progress and new stay as Draft
 
         credit_note = make_sales_invoice(return_dn.name)
         credit_note.insert(ignore_permissions=True)
-        credit_note.submit()
+        if cr_status == "completed":
+            credit_note.submit()
+        # in_progress and new stay as Draft
         credit_notes_created += 1
+        returns_created += 1
     except Exception as e:
         print(f'WARN Customer Return for {{dn_name}}: {{e}}')
         errors += 1
@@ -113,6 +131,7 @@ for dn_name in writeoff:
     if not si_name:
         continue
     try:
+        cr_status = rng.choices(list(_CR_STATUS_WEIGHTS.keys()), weights=list(_CR_STATUS_WEIGHTS.values()), k=1)[0]
         original = frappe.get_doc('Sales Invoice', si_name)
         credit_note = frappe.copy_doc(original)
         credit_note.is_return = 1
@@ -128,7 +147,9 @@ for dn_name in writeoff:
             item.sales_order = None
             item.delivery_note = None
         credit_note.insert(ignore_permissions=True)
-        credit_note.submit()
+        if cr_status == "completed":
+            credit_note.submit()
+        # in_progress and new stay as Draft
         writeoffs_created += 1
     except Exception as e:
         print(f'WARN Write-off Credit Note for {{dn_name}}: {{e}}')

@@ -32,6 +32,13 @@ from demostackkit.seeder.utils import parse_relative_date
 #: charge to assemble/process the item, with ±20% variance per order.
 _SERVICE_FEE_RATIO = 0.25
 
+#: Status mix across Subcontracting Orders. Must sum to 1.
+_STATUS_WEIGHTS: dict[str, float] = {
+    "completed": 0.30,
+    "in_progress": 0.30,
+    "new": 0.40,
+}
+
 
 class SubcontractingOrderSeeder(BaseTransactionSeeder):
     label = "Subcontracting Orders"
@@ -64,6 +71,11 @@ class SubcontractingOrderSeeder(BaseTransactionSeeder):
             qty = rng.randint(5, 20)
             base_rate = details["valuation_rate"] or 1000
             rate = round(base_rate * _SERVICE_FEE_RATIO * rng.uniform(0.8, 1.2), 2)
+            status = rng.choices(
+                list(_STATUS_WEIGHTS.keys()),
+                weights=list(_STATUS_WEIGHTS.values()),
+                k=1,
+            )[0]
 
             orders.append(
                 {
@@ -76,6 +88,7 @@ class SubcontractingOrderSeeder(BaseTransactionSeeder):
                     "qty": qty,
                     "rate": rate,
                     "uom": details["stock_uom"],
+                    "status": status,
                 }
             )
 

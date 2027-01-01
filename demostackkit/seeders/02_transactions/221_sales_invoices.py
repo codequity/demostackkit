@@ -47,6 +47,15 @@ from demostackkit.seeder.base import BaseTransactionSeeder
 
 _PAYLOAD_MARKER = "DSK_SALES_INVOICES::"
 
+#: Status mix across Sales Invoices. Must sum to 1.
+#: "completed" -> Docstatus 1 (Submitted), "in_progress" -> Docstatus 0 (Draft),
+#: "new" -> Docstatus 0 (Draft, not yet processed)
+_SI_STATUS_WEIGHTS: dict[str, float] = {
+    "completed": 0.30,
+    "in_progress": 0.30,
+    "new": 0.40,
+}
+
 
 class SalesInvoiceSeeder(BaseTransactionSeeder):
     label = "Sales Invoices"
@@ -64,15 +73,21 @@ class SalesInvoiceSeeder(BaseTransactionSeeder):
         payload_json = json.dumps(dn_names)
         script = f"""
 import json
+import random
 
 from erpnext.stock.doctype.delivery_note.delivery_note import make_sales_invoice
 
 dn_names = json.loads('''{payload_json}''')
 created = errors = 0
 sales_invoices = {{}}
+
+_SI_STATUS_WEIGHTS = {{"completed": 0.30, "in_progress": 0.30, "new": 0.40}}
+rng = random.Random(42)
+
 for dn_name in dn_names:
     try:
         si = make_sales_invoice(dn_name)
+        si_status = rng.choices(list(_SI_STATUS_WEIGHTS.keys()), weights=list(_SI_STATUS_WEIGHTS.values()), k=1)[0]
         if not si.cost_center:
             si.cost_center = frappe.db.get_value('Delivery Note', dn_name, 'cost_center')
         if not si.taxes_and_charges:
@@ -100,7 +115,9 @@ for dn_name in dn_names:
         # date on every invoice regardless of posting_date (ref #37).
         si.due_date = None
         si.insert(ignore_permissions=True)
-        si.submit()
+        if si_status == "completed":
+            si.submit()
+        # in_progress and new stay as Draft (docstatus=0)
         created += 1
         sales_invoices[dn_name] = si.name
     except Exception as e:

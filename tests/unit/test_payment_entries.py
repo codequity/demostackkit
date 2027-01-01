@@ -166,22 +166,24 @@ class TestPaymentEntrySeeder:
         )
         assert submit_script == ""
 
-    def test_full_late_never_predates_due_date_or_exceeds_today(self) -> None:
+    def test_completed_never_predates_posting_or_exceeds_today(self) -> None:
+        """completed payments can land anywhere from posting_date to today."""
         seeder_cls = load_seeder_class(SEEDER_PATH, "PaymentEntrySeeder")
         seeder = seeder_cls.__new__(seeder_cls)
         rng = random.Random(1)
         posting_date = _TODAY - timedelta(days=200)
         due_date = _TODAY - timedelta(days=170)
         for _ in range(200):
-            pay_date = seeder._pick_pay_date(rng, "full_late", posting_date, due_date, _TODAY)
-            assert due_date < pay_date <= _TODAY
+            pay_date = seeder._pick_pay_date(rng, "completed", posting_date, due_date, _TODAY)
+            assert posting_date <= pay_date <= _TODAY
 
-    def test_full_on_time_never_exceeds_due_date_or_today(self) -> None:
+    def test_in_progress_never_exceeds_today(self) -> None:
+        """in_progress (partial) payments also land from posting_date to today."""
         seeder_cls = load_seeder_class(SEEDER_PATH, "PaymentEntrySeeder")
         seeder = seeder_cls.__new__(seeder_cls)
         rng = random.Random(2)
         posting_date = _TODAY - timedelta(days=10)
         due_date = _TODAY + timedelta(days=20)
         for _ in range(200):
-            pay_date = seeder._pick_pay_date(rng, "full_on_time", posting_date, due_date, _TODAY)
-            assert posting_date <= pay_date <= min(due_date, _TODAY)
+            pay_date = seeder._pick_pay_date(rng, "in_progress", posting_date, due_date, _TODAY)
+            assert posting_date <= pay_date <= _TODAY

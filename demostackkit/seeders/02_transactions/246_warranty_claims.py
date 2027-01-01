@@ -26,6 +26,14 @@ class WarrantyClaimSeeder(BaseTransactionSeeder):
     _STATUS_MIX = ["Open", "Work In Progress", "Closed", "Closed"]
     _AMC_MIX = ["Under Warranty", "Under AMC", "Out of Warranty"]
 
+    #: Status mix across Warranty Claims. Must sum to 1.
+    #: "completed" -> Closed, "in_progress" -> Work In Progress, "new" -> Open
+    _WC_STATUS_WEIGHTS: dict[str, float] = {
+        "completed": 0.30,
+        "in_progress": 0.30,
+        "new": 0.40,
+    }
+
     _COMPLAINTS = [
         "Unit stopped responding after a power fluctuation.",
         "Unusual noise reported during operation.",
@@ -49,7 +57,8 @@ class WarrantyClaimSeeder(BaseTransactionSeeder):
 
         claims = []
         for i in range(self.volume):
-            status = self._STATUS_MIX[i % len(self._STATUS_MIX)]
+            # Use weighted random status instead of round-robin
+            status = rng.choices(list(self._WC_STATUS_WEIGHTS.keys()), weights=list(self._WC_STATUS_WEIGHTS.values()), k=1)[0]
             complaint_date = today - timedelta(days=rng.randint(10, 300))
             claim = {
                 "customer": customers[i % len(customers)],
@@ -59,7 +68,10 @@ class WarrantyClaimSeeder(BaseTransactionSeeder):
                 "status": status,
                 "warranty_amc_status": self._AMC_MIX[i % len(self._AMC_MIX)],
             }
-            if status == "Closed":
+            # Map status to ERPNext status
+            erpnext_status = {"completed": "Closed", "in_progress": "Work In Progress", "new": "Open"}[status]
+            claim["erpnext_status"] = erpnext_status
+            if status == "completed":
                 claim["resolution_date"] = (
                     complaint_date + timedelta(days=rng.randint(2, 14))
                 ).isoformat()
@@ -91,7 +103,7 @@ for c in payload['claims']:
             'item_code': c['item_code'],
             'complaint_date': c['complaint_date'],
             'complaint': c['complaint'],
-            'status': c['status'],
+            'status': c['erpnext_status'],
             'warranty_amc_status': c['warranty_amc_status'],
             'resolution_date': c.get('resolution_date'),
             'resolution_details': c.get('resolution_details'),

@@ -66,6 +66,13 @@ _ITEMS_PER_ORDER_MIN, _ITEMS_PER_ORDER_MAX = 1, 6
 #: Header delivery_date fallback when an order somehow has no item lead time.
 _DEFAULT_LEAD_DAYS = 14
 
+#: Status mix across Sales Orders. Must sum to 1.
+_STATUS_WEIGHTS: dict[str, float] = {
+    "completed": 0.30,
+    "in_progress": 0.30,
+    "new": 0.40,
+}
+
 
 class SalesOrderSeeder(BaseTransactionSeeder):
     label = "Sales Orders"
@@ -132,10 +139,17 @@ class SalesOrderSeeder(BaseTransactionSeeder):
                         "uom": item["stock_uom"],
                         "warehouse": item["warehouse"],
                         "delivery_date": delivery_date.isoformat(),
+                        # fg_item_qty is needed for subcontracting (SIO validation)
+                        "fg_item_qty": qty,
                     }
                 )
 
             header_delivery = order_date + timedelta(days=max_lead or _DEFAULT_LEAD_DAYS)
+            status = rng.choices(
+                list(_STATUS_WEIGHTS.keys()),
+                weights=list(_STATUS_WEIGHTS.values()),
+                k=1,
+            )[0]
             orders.append(
                 {
                     "company": company,
@@ -145,6 +159,7 @@ class SalesOrderSeeder(BaseTransactionSeeder):
                     "cost_center": rng.choice(cost_centers) if cost_centers else None,
                     "taxes_and_charges": rng.choice(tax_templates) if tax_templates else None,
                     "items": rows,
+                    "status": status,
                 }
             )
 
@@ -259,6 +274,7 @@ created = errors = 0
 so_names = []
 for o in orders:
     try:
+        status = o.get('status', 'completed')
         so = frappe.get_doc({{
             'doctype': 'Sales Order',
             'company': o['company'],
@@ -277,6 +293,7 @@ for o in orders:
                     'conversion_factor': 1,
                     'warehouse': it['warehouse'],
                     'delivery_date': it['delivery_date'],
+                    'fg_item_qty': it.get('fg_item_qty', it['qty']),
                 }}
                 for it in o['items']
             ],
@@ -286,7 +303,9 @@ for o in orders:
             so.taxes_and_charges = template
             so.set('taxes', template_rows.get(template, []))
         so.insert(ignore_permissions=True)
-        so.submit()
+        if status == 'completed':
+            so.submit()
+        # in_progress and new stay as Draft (docstatus=0)
         created += 1
         so_names.append(so.name)
     except Exception as e:

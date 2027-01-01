@@ -25,6 +25,14 @@ class IssueSeeder(BaseTransactionSeeder):
 
     _STATUS_MIX = ["Open", "Replied", "On Hold", "Resolved", "Closed"]
 
+    #: Status mix across Issues. Must sum to 1.
+    #: "completed" -> Closed, "in_progress" -> On Hold/Replied, "new" -> Open
+    _ISSUE_STATUS_WEIGHTS: dict[str, float] = {
+        "completed": 0.30,
+        "in_progress": 0.30,
+        "new": 0.40,
+    }
+
     _SUBJECTS = [
         "Product not performing as expected",
         "Request for replacement part",
@@ -49,11 +57,19 @@ class IssueSeeder(BaseTransactionSeeder):
 
         issues = []
         for i in range(self.volume):
+            # Use weighted random status instead of round-robin
+            status = rng.choices(list(self._ISSUE_STATUS_WEIGHTS.keys()), weights=list(self._ISSUE_STATUS_WEIGHTS.values()), k=1)[0]
+            # Map status to ERPNext status
+            erpnext_status_map = {
+                "completed": "Closed",
+                "in_progress": rng.choice(["Replied", "On Hold"]),
+                "new": "Open",
+            }
             issues.append(
                 {
                     "customer": customers[i % len(customers)],
                     "subject": self._SUBJECTS[i % len(self._SUBJECTS)],
-                    "status": self._STATUS_MIX[i % len(self._STATUS_MIX)],
+                    "status": erpnext_status_map[status],
                     "issue_type": issue_types[i % len(issue_types)] if issue_types else None,
                     "opening_date": (today - timedelta(days=rng.randint(1, 200))).isoformat(),
                 }

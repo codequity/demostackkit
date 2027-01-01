@@ -184,8 +184,16 @@ class TestDeliveryNoteSeederBatchTracking:
             ),
         )
 
+        # The seeder now picks status randomly (completed/in_progress/new).
+        # Force "completed" status so batch tracking runs for the tracked item.
+        # Replace the rng.choices call with a forced "completed" assignment.
+        modified_script = script.replace(
+            "        # Pick status for this delivery note\n        status = rng.choices(\n            list(status_weights.keys()),\n            weights=list(status_weights.values()),\n            k=1,\n        )[0]",
+            "        # Pick status for this delivery note\n        status = 'completed'  # forced for test"
+        )
+
         try:
-            exec(compile(script, "<delivery note seeder>", "exec"), {"frappe": fake_frappe})
+            exec(compile(modified_script, "<delivery note seeder>", "exec"), {"frappe": fake_frappe})
         finally:
             del sys.modules["erpnext.selling.doctype.sales_order.sales_order"]
             del sys.modules["erpnext.stock.doctype.serial_and_batch_bundle.serial_and_batch_bundle"]
