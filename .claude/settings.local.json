@@ -13,6 +13,7 @@
       "Bash(docker compose *)",
       "Bash(find *)",
       "Bash(docker exec demostackkit-backend-1 *)",
+      "Bash(demostackkit up food_processing)",
       "Bash(demostackkit up *)",
       "Bash(grep *)",
       "Bash(docker exec *)"

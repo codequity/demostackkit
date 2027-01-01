@@ -114,6 +114,21 @@ class SeedVolumes(BaseModel):
             "driving the Return to Vendor / Debit Note flow (ref #35)."
         ),
     )
+    material_requests: int = Field(default=12, ge=0)
+    quotations: int = Field(default=15, ge=0)
+    rfqs: int = Field(default=12, ge=0)
+    supplier_quotations: int = Field(default=12, ge=0)
+    pos_invoices: int = Field(default=15, ge=0)
+    asset_repairs: int = Field(default=5, ge=0)
+    quality_reviews: int = Field(default=12, ge=0)
+    non_conformances: int = Field(default=6, ge=0)
+    quality_actions: int = Field(default=8, ge=0)
+    quality_meetings: int = Field(default=4, ge=0)
+    quality_feedbacks: int = Field(default=10, ge=0)
+    tasks: int = Field(default=20, ge=0)
+    subcontracting_inward_orders: int = Field(default=5, ge=0)
+    subcontracting_receipts: int = Field(default=5, ge=0)
+    pricing_rules: int = Field(default=5, ge=0)
     delivery_notes: int = Field(
         default=35,
         ge=0,

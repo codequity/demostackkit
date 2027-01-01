@@ -233,6 +233,9 @@ def _resolve_extra_app_entry(entry: object, active_version: str) -> object:
             target_branch = f"version-{major_match.group(1)}"
             if target_branch != entry.branch:
                 return entry.model_copy(update={"branch": target_branch})
+    # The frappe/telephony app has no version-16 branch; its develop branch tracks v16.
+    if entry.name == "telephony" and entry.source == "frappe" and entry.branch == "version-16":
+        return entry.model_copy(update={"branch": "develop"})
     return entry
 
 

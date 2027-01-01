@@ -129,6 +129,7 @@ def _context(industry_dir: Path) -> SeedContext:
     ctx.cache_set("company_name", config.company.name)
     ctx.cache_set("company_abbr", config.company.abbr)
     ctx.cache_set("customer_names", ["Acme Ltd", "Globex Corp"])
+    ctx.cache_set("employee_names", [f"Person {i}" for i in range(len(_designations(industry_dir)))])
     return ctx
 
 

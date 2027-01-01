@@ -340,8 +340,35 @@ print(f'Assets: created={{created}}, skipped={{skipped}}, errors={{errors}}')
 if errors:
     raise SystemExit(f'{{errors}} asset(s) failed')
 """
-        self._exec(script, timeout=300)
-        self.ctx.cache_set(
-            "asset_names",
-            [a["asset_name"] for a in assets if a["maintenance_required"]],
-        )
+        result = self._exec(script, timeout=300)
+        # Collect docnames of all maintenance-required assets (created or already-existing).
+        # CREATED lines carry doc.name; skipped assets need a lookup by asset_name.
+        created_names = []
+        for line in (result or "").splitlines():
+            if line.startswith("CREATED: Asset "):
+                part = line[len("CREATED: Asset "):]
+                name = part.split(" — ")[0].strip()
+                if name:
+                    created_names.append(name)
+
+        if created_names:
+            self.ctx.cache_set("asset_names", created_names)
+        else:
+            # All assets were skipped (already exist) — look up their docnames by asset_name.
+            lookup_script = f"""
+import json
+company = {json.dumps(company)}
+asset_names = {json.dumps([a["asset_name"] for a in assets if a["maintenance_required"]])}
+docnames = []
+for an in asset_names:
+    dn = frappe.db.get_value("Asset", {{"asset_name": an, "company": company}}, "name")
+    if dn:
+        docnames.append(dn)
+print(json.dumps(docnames))
+"""
+            lookup_result = self._exec(lookup_script, timeout=120)
+            try:
+                docnames = json.loads(lookup_result.strip().splitlines()[-1])
+            except Exception:
+                docnames = [a["asset_name"] for a in assets if a["maintenance_required"]]
+            self.ctx.cache_set("asset_names", docnames)

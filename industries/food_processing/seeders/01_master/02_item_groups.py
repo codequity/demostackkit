@@ -5,26 +5,26 @@ import json
 
 from demostackkit.seeder.base import BaseMasterSeeder
 
-GROUPS = [
-    ("Raw Materials", "All Item Groups"),
-    ("Packaging Materials", "All Item Groups"),
-    ("Finished Foods", "All Item Groups"),
-    ("Fruits & Vegetables", "Raw Materials"),
-    ("Ingredients & Additives", "Raw Materials"),
-    ("Bottles & Closures", "Packaging Materials"),
-    ("Flexible Packaging", "Packaging Materials"),
-    ("Mango Juice", "Finished Foods"),
-    ("Tomato Ketchup", "Finished Foods"),
-    ("Potato Chips", "Finished Foods"),
+_ITEM_GROUPS = [
+    {"item_group_name": "Raw Materials", "parent_item_group": "All Item Groups", "is_group": 1},
+    {"item_group_name": "Packaging Materials", "parent_item_group": "All Item Groups", "is_group": 1},
+    {"item_group_name": "Finished Foods", "parent_item_group": "All Item Groups", "is_group": 1},
+    {"item_group_name": "Fruits & Vegetables", "parent_item_group": "Raw Materials"},
+    {"item_group_name": "Ingredients & Additives", "parent_item_group": "Raw Materials"},
+    {"item_group_name": "Bottles & Closures", "parent_item_group": "Packaging Materials"},
+    {"item_group_name": "Flexible Packaging", "parent_item_group": "Packaging Materials"},
+    {"item_group_name": "Mango Juice", "parent_item_group": "Finished Foods"},
+    {"item_group_name": "Tomato Ketchup", "parent_item_group": "Finished Foods"},
+    {"item_group_name": "Potato Chips", "parent_item_group": "Finished Foods"},
 ]
-
 
 class ItemGroupSeeder(BaseMasterSeeder):
     label = "Food Item Groups"
     priority = 20
 
     def run(self) -> None:
-        payload = json.dumps(GROUPS)
+        # Convert to (name, parent) tuples for the generated script's iteration
+        payload = json.dumps([(g["item_group_name"], g["parent_item_group"]) for g in _ITEM_GROUPS])
         script = f"""
 import json
 

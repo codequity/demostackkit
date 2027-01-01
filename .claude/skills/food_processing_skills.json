@@ -1,0 +1,39 @@
+{
+  "skills": [
+    {
+      "name": "food_processing_seeder_debug",
+      "description": "Debug food processing seeder issues, check test coverage, list modified seeders",
+      "category": "debug",
+      "commands": [
+        "python -m pytest tests/unit/test_food_processing_completeness.py -v",
+        "python -m pytest tests/unit/ -q --tb=short"
+      ]
+    },
+    {
+      "name": "food_processing_validate",
+      "description": "Validate food processing industry config and seeder source correctness",
+      "category": "validation",
+      "commands": [
+        "python -m pytest tests/unit/test_seeder_source_validation.py -v",
+        "make lint"
+      ]
+    },
+    {
+      "name": "food_processing_up",
+      "description": "Start food processing demo environment",
+      "category": "infra",
+      "commands": [
+        "demostackkit up food_processing"
+      ]
+    }
+  ],
+  "plugins": [
+    {
+      "id": "demostackkit-industry",
+      "name": "Demostackkit Industry",
+      "description": "ERPNext demo data generation for food processing and other industries",
+      "version": "1.0.0",
+      "capabilities": ["seed", "validate", "up", "lint"]
+    }
+  ]
+}

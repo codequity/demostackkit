@@ -469,6 +469,7 @@ if errors:
         for plan in plans:
             plan["docnames"] = created.get(plan["name"], {})
         self.ctx.cache_set(PROJECT_PLAN_CACHE_KEY, plans)
+        self.ctx.cache_set("project_names", [plan["name"] for plan in plans])
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────

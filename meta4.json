@@ -1,0 +1,2675 @@
+{
+  "Subcontracting Order Item": {
+    "fields": [
+      {
+        "fieldname": "item_code",
+        "label": "Item Code",
+        "fieldtype": "Link",
+        "reqd": true,
+        "read_only": true,
+        "options": "Item",
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "item_name",
+        "label": "Item Name",
+        "fieldtype": "Data",
+        "reqd": true,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "bom",
+        "label": "BOM",
+        "fieldtype": "Link",
+        "reqd": true,
+        "read_only": false,
+        "options": "BOM",
+        "depends_on": "item_code",
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "include_exploded_items",
+        "label": "Include Exploded Items",
+        "fieldtype": "Check",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "column_break_3",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "schedule_date",
+        "label": "Required By",
+        "fieldtype": "Date",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "expected_delivery_date",
+        "label": "Expected Delivery Date",
+        "fieldtype": "Date",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "description_section",
+        "label": "Description",
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "description",
+        "label": "Description",
+        "fieldtype": "Text Editor",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "column_break_8",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "image",
+        "label": "Image",
+        "fieldtype": "Attach",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "image_view",
+        "label": "Image View",
+        "fieldtype": "Image",
+        "reqd": false,
+        "read_only": false,
+        "options": "image",
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "quantity_and_rate_section",
+        "label": "Quantity and Rate",
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "qty",
+        "label": "Quantity",
+        "fieldtype": "Float",
+        "reqd": true,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "received_qty",
+        "label": "Received Qty",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": "received_qty",
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "returned_qty",
+        "label": "Returned Qty",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": "returned_qty",
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "column_break_13",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "stock_uom",
+        "label": "Stock UOM",
+        "fieldtype": "Link",
+        "reqd": true,
+        "read_only": true,
+        "options": "UOM",
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "conversion_factor",
+        "label": "Conversion Factor",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "section_break_16",
+        "label": null,
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "rate",
+        "label": "Rate",
+        "fieldtype": "Currency",
+        "reqd": true,
+        "read_only": true,
+        "options": "Company:company:default_currency",
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "amount",
+        "label": "Amount",
+        "fieldtype": "Currency",
+        "reqd": true,
+        "read_only": true,
+        "options": "Company:company:default_currency",
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "column_break_19",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "rm_cost_per_qty",
+        "label": "Raw Material Cost Per Qty",
+        "fieldtype": "Currency",
+        "reqd": false,
+        "read_only": true,
+        "options": "Company:company:default_currency",
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "service_cost_per_qty",
+        "label": "Service Cost Per Qty",
+        "fieldtype": "Currency",
+        "reqd": true,
+        "read_only": true,
+        "options": "Company:company:default_currency",
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "additional_cost_per_qty",
+        "label": "Additional Cost Per Qty",
+        "fieldtype": "Currency",
+        "reqd": false,
+        "read_only": true,
+        "options": "Company:company:default_currency",
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "warehouse_section",
+        "label": "Warehouse Details",
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "warehouse",
+        "label": "Warehouse",
+        "fieldtype": "Link",
+        "reqd": true,
+        "read_only": false,
+        "options": "Warehouse",
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "accounting_details_section",
+        "label": "Accounting Details",
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "expense_account",
+        "label": "Expense Account",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": false,
+        "options": "Account",
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "manufacture_section",
+        "label": "Manufacture",
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "manufacturer",
+        "label": "Manufacturer",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": false,
+        "options": "Manufacturer",
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "manufacturer_part_no",
+        "label": "Manufacturer Part Number",
+        "fieldtype": "Data",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "column_break_impp",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "reference_section",
+        "label": "Reference",
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "material_request",
+        "label": "Material Request",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": true,
+        "options": "Material Request",
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "column_break_fpyl",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "material_request_item",
+        "label": "Material Request Item",
+        "fieldtype": "Data",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "accounting_dimensions_section",
+        "label": "Accounting Dimensions",
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "cost_center",
+        "label": "Cost Center",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": false,
+        "options": "Cost Center",
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "dimension_col_break",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "project",
+        "label": "Project",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": false,
+        "options": "Project",
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "references_section",
+        "label": "References",
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "job_card",
+        "label": "Job Card",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": true,
+        "options": "Job Card",
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "column_break_nfod",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "section_break_34",
+        "label": null,
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "purchase_order_item",
+        "label": "Purchase Order Item",
+        "fieldtype": "Data",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "page_break",
+        "label": "Page Break",
+        "fieldtype": "Check",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "subcontracting_conversion_factor",
+        "label": "Subcontracting Conversion Factor",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      },
+      {
+        "fieldname": "production_plan_sub_assembly_item",
+        "label": "Production Plan Sub Assembly Item",
+        "fieldtype": "Data",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Item"
+      }
+    ],
+    "issingle": false,
+    "istable": true,
+    "custom": false
+  },
+  "Subcontracting Order Service Item": {
+    "fields": [
+      {
+        "fieldname": "item_code",
+        "label": "Item Code",
+        "fieldtype": "Link",
+        "reqd": true,
+        "read_only": false,
+        "options": "Item",
+        "depends_on": null,
+        "parent": "Subcontracting Order Service Item"
+      },
+      {
+        "fieldname": "column_break_2",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Service Item"
+      },
+      {
+        "fieldname": "item_name",
+        "label": "Item Name",
+        "fieldtype": "Data",
+        "reqd": true,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Service Item"
+      },
+      {
+        "fieldname": "section_break_4",
+        "label": null,
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Service Item"
+      },
+      {
+        "fieldname": "qty",
+        "label": "Quantity",
+        "fieldtype": "Float",
+        "reqd": true,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Service Item"
+      },
+      {
+        "fieldname": "column_break_6",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Service Item"
+      },
+      {
+        "fieldname": "rate",
+        "label": "Rate",
+        "fieldtype": "Currency",
+        "reqd": true,
+        "read_only": false,
+        "options": "supplier_currency",
+        "depends_on": null,
+        "parent": "Subcontracting Order Service Item"
+      },
+      {
+        "fieldname": "column_break_8",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Service Item"
+      },
+      {
+        "fieldname": "amount",
+        "label": "Amount",
+        "fieldtype": "Currency",
+        "reqd": true,
+        "read_only": true,
+        "options": "supplier_currency",
+        "depends_on": null,
+        "parent": "Subcontracting Order Service Item"
+      },
+      {
+        "fieldname": "base_rate",
+        "label": "Rate (Company Currency)",
+        "fieldtype": "Currency",
+        "reqd": false,
+        "read_only": true,
+        "options": "Company:company:default_currency",
+        "depends_on": null,
+        "parent": "Subcontracting Order Service Item"
+      },
+      {
+        "fieldname": "base_amount",
+        "label": "Amount (Company Currency)",
+        "fieldtype": "Currency",
+        "reqd": false,
+        "read_only": true,
+        "options": "Company:company:default_currency",
+        "depends_on": null,
+        "parent": "Subcontracting Order Service Item"
+      },
+      {
+        "fieldname": "section_break_10",
+        "label": null,
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Service Item"
+      },
+      {
+        "fieldname": "fg_item",
+        "label": "Finished Good Item",
+        "fieldtype": "Link",
+        "reqd": true,
+        "read_only": false,
+        "options": "Item",
+        "depends_on": null,
+        "parent": "Subcontracting Order Service Item"
+      },
+      {
+        "fieldname": "column_break_12",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Service Item"
+      },
+      {
+        "fieldname": "fg_item_qty",
+        "label": "Finished Good Item Quantity",
+        "fieldtype": "Float",
+        "reqd": true,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Service Item"
+      },
+      {
+        "fieldname": "purchase_order_item",
+        "label": "Purchase Order Item",
+        "fieldtype": "Data",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Service Item"
+      },
+      {
+        "fieldname": "section_break_kphn",
+        "label": "Reference",
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Service Item"
+      },
+      {
+        "fieldname": "material_request",
+        "label": "Material Request",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": true,
+        "options": "Material Request",
+        "depends_on": null,
+        "parent": "Subcontracting Order Service Item"
+      },
+      {
+        "fieldname": "column_break_piqi",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Service Item"
+      },
+      {
+        "fieldname": "material_request_item",
+        "label": "Material Request Item",
+        "fieldtype": "Data",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Service Item"
+      }
+    ],
+    "issingle": false,
+    "istable": true,
+    "custom": false
+  },
+  "Subcontracting Order Supplied Item": {
+    "fields": [
+      {
+        "fieldname": "main_item_code",
+        "label": "Item Code",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": true,
+        "options": "Item",
+        "depends_on": null,
+        "parent": "Subcontracting Order Supplied Item"
+      },
+      {
+        "fieldname": "rm_item_code",
+        "label": "Raw Material Item Code",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": true,
+        "options": "Item",
+        "depends_on": null,
+        "parent": "Subcontracting Order Supplied Item"
+      },
+      {
+        "fieldname": "column_break_3",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Supplied Item"
+      },
+      {
+        "fieldname": "stock_uom",
+        "label": "Stock UOM",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": true,
+        "options": "UOM",
+        "depends_on": null,
+        "parent": "Subcontracting Order Supplied Item"
+      },
+      {
+        "fieldname": "conversion_factor",
+        "label": "Conversion Factor",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Supplied Item"
+      },
+      {
+        "fieldname": "reserve_warehouse",
+        "label": "Reserve Warehouse",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": false,
+        "options": "Warehouse",
+        "depends_on": null,
+        "parent": "Subcontracting Order Supplied Item"
+      },
+      {
+        "fieldname": "column_break_6",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Supplied Item"
+      },
+      {
+        "fieldname": "bom_detail_no",
+        "label": "BOM Detail No",
+        "fieldtype": "Data",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Supplied Item"
+      },
+      {
+        "fieldname": "reference_name",
+        "label": "Reference Name",
+        "fieldtype": "Data",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Supplied Item"
+      },
+      {
+        "fieldname": "section_break_9",
+        "label": null,
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Supplied Item"
+      },
+      {
+        "fieldname": "rate",
+        "label": "Rate",
+        "fieldtype": "Currency",
+        "reqd": false,
+        "read_only": false,
+        "options": "Company:company:default_currency",
+        "depends_on": null,
+        "parent": "Subcontracting Order Supplied Item"
+      },
+      {
+        "fieldname": "column_break_11",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Supplied Item"
+      },
+      {
+        "fieldname": "amount",
+        "label": "Amount",
+        "fieldtype": "Currency",
+        "reqd": false,
+        "read_only": true,
+        "options": "Company:company:default_currency",
+        "depends_on": null,
+        "parent": "Subcontracting Order Supplied Item"
+      },
+      {
+        "fieldname": "section_break_13",
+        "label": null,
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Supplied Item"
+      },
+      {
+        "fieldname": "required_qty",
+        "label": "Required Qty",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Supplied Item"
+      },
+      {
+        "fieldname": "supplied_qty",
+        "label": "Supplied Qty",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Supplied Item"
+      },
+      {
+        "fieldname": "stock_reserved_qty",
+        "label": "Reserved Qty",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": "eval:parent.reserve_stock",
+        "parent": "Subcontracting Order Supplied Item"
+      },
+      {
+        "fieldname": "column_break_16",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Supplied Item"
+      },
+      {
+        "fieldname": "consumed_qty",
+        "label": "Consumed Qty",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Supplied Item"
+      },
+      {
+        "fieldname": "returned_qty",
+        "label": "Returned Qty",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Supplied Item"
+      },
+      {
+        "fieldname": "total_supplied_qty",
+        "label": "Total Supplied Qty",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Order Supplied Item"
+      }
+    ],
+    "issingle": false,
+    "istable": true,
+    "custom": false
+  },
+  "Subcontracting Receipt Item": {
+    "fields": [
+      {
+        "fieldname": "item_code",
+        "label": "Item Code",
+        "fieldtype": "Link",
+        "reqd": true,
+        "read_only": false,
+        "options": "Item",
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "valuation_type",
+        "label": "Valuation Type",
+        "fieldtype": "Select",
+        "reqd": false,
+        "read_only": true,
+        "options": "\nValuation Rate\n% of Component Cost\nManual",
+        "depends_on": "valuation_type",
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "bom_secondary_item",
+        "label": "BOM Secondary Item",
+        "fieldtype": "Data",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "secondary_item_type",
+        "label": "Type",
+        "fieldtype": "Select",
+        "reqd": false,
+        "read_only": true,
+        "options": "\nCo-Product\nBy-Product\nScrap\nAdditional Finished Good",
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "column_break_2",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "item_name",
+        "label": "Item Name",
+        "fieldtype": "Data",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "section_break_4",
+        "label": "Description",
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "description",
+        "label": "Description",
+        "fieldtype": "Text Editor",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "brand",
+        "label": "Brand",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": true,
+        "options": "Brand",
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "image_column",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "image",
+        "label": "Image",
+        "fieldtype": "Attach",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "image_view",
+        "label": "Image View",
+        "fieldtype": "Image",
+        "reqd": false,
+        "read_only": false,
+        "options": "image",
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "received_and_accepted",
+        "label": "Received and Accepted",
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "received_qty",
+        "label": "Qty (As per BOM)",
+        "fieldtype": "Float",
+        "reqd": true,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "qty",
+        "label": "Accepted Qty",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "rejected_qty",
+        "label": "Rejected Qty",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": "eval:!parent.is_return && !doc.secondary_item_type && !doc.valuation_type",
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "returned_qty",
+        "label": "Returned Qty",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": "returned_qty",
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "process_loss_qty",
+        "label": "Process Loss Qty",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "col_break2",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "stock_uom",
+        "label": "Stock UOM",
+        "fieldtype": "Link",
+        "reqd": true,
+        "read_only": true,
+        "options": "UOM",
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "conversion_factor",
+        "label": "Conversion Factor",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "rate_and_amount",
+        "label": "Rate and Amount",
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "rate",
+        "label": "Rate",
+        "fieldtype": "Currency",
+        "reqd": false,
+        "read_only": false,
+        "options": "Company:company:default_currency",
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "amount",
+        "label": "Amount",
+        "fieldtype": "Currency",
+        "reqd": false,
+        "read_only": true,
+        "options": "Company:company:default_currency",
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "landed_cost_voucher_amount",
+        "label": "Landed Cost Voucher Amount",
+        "fieldtype": "Currency",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": "eval:!doc.secondary_item_type && !doc.valuation_type",
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "column_break_19",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "rm_cost_per_qty",
+        "label": "Raw Material Cost Per Qty",
+        "fieldtype": "Currency",
+        "reqd": false,
+        "read_only": true,
+        "options": "Company:company:default_currency",
+        "depends_on": "eval:!doc.secondary_item_type && !doc.valuation_type",
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "service_cost_per_qty",
+        "label": "Service Cost Per Qty",
+        "fieldtype": "Currency",
+        "reqd": true,
+        "read_only": true,
+        "options": "Company:company:default_currency",
+        "depends_on": "eval:!doc.secondary_item_type && !doc.valuation_type",
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "additional_cost_per_qty",
+        "label": "Additional Cost Per Qty",
+        "fieldtype": "Currency",
+        "reqd": false,
+        "read_only": true,
+        "options": "Company:company:default_currency",
+        "depends_on": "eval:!doc.secondary_item_type && !doc.valuation_type",
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "secondary_items_cost_per_qty",
+        "label": "Secondary Items Cost Per Qty",
+        "fieldtype": "Currency",
+        "reqd": false,
+        "read_only": true,
+        "options": "Company:company:default_currency",
+        "depends_on": "eval:!doc.secondary_item_type && !doc.valuation_type",
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "rm_supp_cost",
+        "label": "Raw Materials Supplied Cost",
+        "fieldtype": "Currency",
+        "reqd": false,
+        "read_only": true,
+        "options": "Company:company:default_currency",
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "warehouse_and_reference",
+        "label": "Warehouse and Reference",
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "warehouse",
+        "label": "Accepted Warehouse",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": false,
+        "options": "Warehouse",
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "subcontracting_order",
+        "label": "Subcontracting Order",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": true,
+        "options": "Subcontracting Order",
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "subcontracting_order_item",
+        "label": "Subcontracting Order Item",
+        "fieldtype": "Data",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "subcontracting_receipt_item",
+        "label": "Subcontracting Receipt Item",
+        "fieldtype": "Data",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "job_card",
+        "label": "Job Card",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": true,
+        "options": "Job Card",
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "column_break_40",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "rejected_warehouse",
+        "label": "Rejected Warehouse",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": false,
+        "options": "Warehouse",
+        "depends_on": "eval: !parent.is_return && !doc.secondary_item_type && !doc.valuation_type",
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "return_qty_from_rejected_warehouse",
+        "label": "Return Qty from Rejected Warehouse",
+        "fieldtype": "Check",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "bom",
+        "label": "BOM",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": false,
+        "options": "BOM",
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "include_exploded_items",
+        "label": "Include Exploded Items",
+        "fieldtype": "Check",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": "eval:doc.bom",
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "quality_inspection",
+        "label": "Quality Inspection",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": false,
+        "options": "Quality Inspection",
+        "depends_on": "eval:!doc.__islocal && !doc.secondary_item_type && !doc.valuation_type",
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "schedule_date",
+        "label": "Required By",
+        "fieldtype": "Date",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "reference_name",
+        "label": "Reference Name",
+        "fieldtype": "Data",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "section_break_45",
+        "label": "Serial and Batch Details",
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "add_serial_batch_bundle",
+        "label": "Add Serial / Batch Bundle",
+        "fieldtype": "Button",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": "eval:doc.use_serial_batch_fields === 0",
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "serial_and_batch_bundle",
+        "label": "Serial and Batch Bundle",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": false,
+        "options": "Serial and Batch Bundle",
+        "depends_on": "eval:doc.use_serial_batch_fields === 0 || doc.docstatus === 1",
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "use_serial_batch_fields",
+        "label": "Use Serial No / Batch Fields",
+        "fieldtype": "Check",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "col_break5",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "add_serial_batch_for_rejected_qty",
+        "label": "Add Serial / Batch No (Rejected Qty)",
+        "fieldtype": "Button",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": "eval:doc.use_serial_batch_fields === 0 && !doc.secondary_item_type && !doc.valuation_type",
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "rejected_serial_and_batch_bundle",
+        "label": "Rejected Serial and Batch Bundle",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": false,
+        "options": "Serial and Batch Bundle",
+        "depends_on": "eval:(doc.use_serial_batch_fields === 0 || doc.docstatus === 1) && !doc.secondary_item_type && !doc.valuation_type",
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "section_break_jshh",
+        "label": null,
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": "eval:doc.use_serial_batch_fields === 1",
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "serial_no",
+        "label": "Serial No",
+        "fieldtype": "Small Text",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": "eval:!doc.is_fixed_asset && doc.use_serial_batch_fields === 1",
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "rejected_serial_no",
+        "label": "Rejected Serial No",
+        "fieldtype": "Small Text",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": "eval: !parent.is_return",
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "column_break_henr",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "batch_no",
+        "label": "Batch No",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": false,
+        "options": "Batch",
+        "depends_on": "eval:!doc.is_fixed_asset && doc.use_serial_batch_fields === 1",
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "manufacture_details",
+        "label": "Manufacture",
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "manufacturer",
+        "label": "Manufacturer",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": false,
+        "options": "Manufacturer",
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "column_break_16",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "manufacturer_part_no",
+        "label": "Manufacturer Part Number",
+        "fieldtype": "Data",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "accounting_details_section",
+        "label": "Accounting Details",
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "expense_account",
+        "label": "Expense Account",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": false,
+        "options": "Account",
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "column_break_exht",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "service_expense_account",
+        "label": "Service Expense Account",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": false,
+        "options": "Account",
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "accounting_dimensions_section",
+        "label": "Accounting Dimensions",
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "cost_center",
+        "label": "Cost Center",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": false,
+        "options": "Cost Center",
+        "depends_on": "eval:cint(erpnext.is_perpetual_inventory_enabled(parent.company))",
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "dimension_col_break",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "project",
+        "label": "Project",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": false,
+        "options": "Project",
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "section_break_80",
+        "label": null,
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "page_break",
+        "label": "Page Break",
+        "fieldtype": "Check",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "purchase_order",
+        "label": "Purchase Order",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": true,
+        "options": "Purchase Order",
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      },
+      {
+        "fieldname": "purchase_order_item",
+        "label": "Purchase Order Item",
+        "fieldtype": "Data",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Item"
+      }
+    ],
+    "issingle": false,
+    "istable": true,
+    "custom": false
+  },
+  "Subcontracting Receipt Supplied Item": {
+    "fields": [
+      {
+        "fieldname": "main_item_code",
+        "label": "Item Code",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": true,
+        "options": "Item",
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "rm_item_code",
+        "label": "Raw Material Item Code",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": true,
+        "options": "Item",
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "item_name",
+        "label": "Item Name",
+        "fieldtype": "Data",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "bom_detail_no",
+        "label": "BOM Detail No",
+        "fieldtype": "Data",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "col_break1",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "description",
+        "label": "Description",
+        "fieldtype": "Text Editor",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "stock_uom",
+        "label": "Stock UOM",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": true,
+        "options": "UOM",
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "conversion_factor",
+        "label": "Conversion Factor",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "reference_name",
+        "label": "Reference Name",
+        "fieldtype": "Data",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "secbreak_1",
+        "label": null,
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "rate",
+        "label": "Rate",
+        "fieldtype": "Currency",
+        "reqd": false,
+        "read_only": true,
+        "options": "Company:company:default_currency",
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "col_break2",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "amount",
+        "label": "Amount",
+        "fieldtype": "Currency",
+        "reqd": false,
+        "read_only": true,
+        "options": "Company:company:default_currency",
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "secbreak_2",
+        "label": null,
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "available_qty_for_consumption",
+        "label": "Available Qty For Consumption",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "required_qty",
+        "label": "Required Qty",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "col_break3",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "consumed_qty",
+        "label": "Consumed Qty",
+        "fieldtype": "Float",
+        "reqd": true,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "current_stock",
+        "label": "Current Stock",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "secbreak_3",
+        "label": null,
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "add_serial_batch_bundle",
+        "label": "Add Serial / Batch Bundle",
+        "fieldtype": "Button",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": "eval:doc.use_serial_batch_fields === 0",
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "serial_and_batch_bundle",
+        "label": "Serial / Batch Bundle",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": false,
+        "options": "Serial and Batch Bundle",
+        "depends_on": "eval:doc.use_serial_batch_fields === 0 || doc.docstatus === 1",
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "use_serial_batch_fields",
+        "label": "Use Serial No / Batch Fields",
+        "fieldtype": "Check",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "col_break4",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "subcontracting_order",
+        "label": "Subcontracting Order",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": true,
+        "options": "Subcontracting Order",
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "section_break_zwnh",
+        "label": null,
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": "eval:doc.use_serial_batch_fields === 1",
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "serial_no",
+        "label": "Serial No",
+        "fieldtype": "Text",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": "eval:doc.use_serial_batch_fields === 1",
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "column_break_qibi",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "batch_no",
+        "label": "Batch No",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": false,
+        "options": "Batch",
+        "depends_on": "eval:doc.use_serial_batch_fields === 1",
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "accounting_details_section",
+        "label": "Accounting Details",
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "expense_account",
+        "label": "Expense Account",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": false,
+        "options": "Account",
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "accounting_dimensions_section",
+        "label": "Accounting Dimensions",
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Receipt Supplied Item"
+      },
+      {
+        "fieldname": "cost_center",
+        "label": "Cost Center",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": false,
+        "options": "Cost Center",
+        "depends_on": "eval:cint(erpnext.is_perpetual_inventory_enabled(parent.company))",
+        "parent": "Subcontracting Receipt Supplied Item"
+      }
+    ],
+    "issingle": false,
+    "istable": true,
+    "custom": false
+  },
+  "Subcontracting Inward Order Item": {
+    "fields": [
+      {
+        "fieldname": "item_code",
+        "label": "Item Code",
+        "fieldtype": "Link",
+        "reqd": true,
+        "read_only": true,
+        "options": "Item",
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Item"
+      },
+      {
+        "fieldname": "item_name",
+        "label": "Item Name",
+        "fieldtype": "Data",
+        "reqd": true,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Item"
+      },
+      {
+        "fieldname": "column_break_3",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Item"
+      },
+      {
+        "fieldname": "bom",
+        "label": "BOM",
+        "fieldtype": "Link",
+        "reqd": true,
+        "read_only": false,
+        "options": "BOM",
+        "depends_on": "item_code",
+        "parent": "Subcontracting Inward Order Item"
+      },
+      {
+        "fieldname": "delivery_warehouse",
+        "label": "Delivery Warehouse",
+        "fieldtype": "Link",
+        "reqd": true,
+        "read_only": false,
+        "options": "Warehouse",
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Item"
+      },
+      {
+        "fieldname": "include_exploded_items",
+        "label": "Include Exploded Items",
+        "fieldtype": "Check",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Item"
+      },
+      {
+        "fieldname": "quantity_section",
+        "label": "Quantity",
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Item"
+      },
+      {
+        "fieldname": "qty",
+        "label": "Quantity",
+        "fieldtype": "Float",
+        "reqd": true,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Item"
+      },
+      {
+        "fieldname": "produced_qty",
+        "label": "Produced Qty",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Item"
+      },
+      {
+        "fieldname": "returned_qty",
+        "label": "Returned Qty",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Item"
+      },
+      {
+        "fieldname": "column_break_13",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Item"
+      },
+      {
+        "fieldname": "stock_uom",
+        "label": "Stock UOM",
+        "fieldtype": "Link",
+        "reqd": true,
+        "read_only": true,
+        "options": "UOM",
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Item"
+      },
+      {
+        "fieldname": "process_loss_qty",
+        "label": "Process Loss Qty",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Item"
+      },
+      {
+        "fieldname": "delivered_qty",
+        "label": "Delivered Qty",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Item"
+      },
+      {
+        "fieldname": "conversion_factor",
+        "label": "Conversion Factor",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Item"
+      },
+      {
+        "fieldname": "sales_order_item",
+        "label": "Sales Order Item",
+        "fieldtype": "Data",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Item"
+      },
+      {
+        "fieldname": "subcontracting_conversion_factor",
+        "label": "Subcontracting Conversion Factor",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Item"
+      }
+    ],
+    "issingle": false,
+    "istable": true,
+    "custom": false
+  },
+  "Subcontracting Inward Order Service Item": {
+    "fields": [
+      {
+        "fieldname": "item_code",
+        "label": "Item Code",
+        "fieldtype": "Link",
+        "reqd": true,
+        "read_only": false,
+        "options": "Item",
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Service Item"
+      },
+      {
+        "fieldname": "column_break_2",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Service Item"
+      },
+      {
+        "fieldname": "item_name",
+        "label": "Item Name",
+        "fieldtype": "Data",
+        "reqd": true,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Service Item"
+      },
+      {
+        "fieldname": "section_break_4",
+        "label": null,
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Service Item"
+      },
+      {
+        "fieldname": "qty",
+        "label": "Quantity",
+        "fieldtype": "Float",
+        "reqd": true,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Service Item"
+      },
+      {
+        "fieldname": "uom",
+        "label": "UOM",
+        "fieldtype": "Link",
+        "reqd": true,
+        "read_only": true,
+        "options": "UOM",
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Service Item"
+      },
+      {
+        "fieldname": "column_break_6",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Service Item"
+      },
+      {
+        "fieldname": "rate",
+        "label": "Rate",
+        "fieldtype": "Currency",
+        "reqd": true,
+        "read_only": false,
+        "options": "currency",
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Service Item"
+      },
+      {
+        "fieldname": "amount",
+        "label": "Amount",
+        "fieldtype": "Currency",
+        "reqd": true,
+        "read_only": true,
+        "options": "currency",
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Service Item"
+      },
+      {
+        "fieldname": "section_break_10",
+        "label": null,
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Service Item"
+      },
+      {
+        "fieldname": "fg_item",
+        "label": "Finished Good Item",
+        "fieldtype": "Link",
+        "reqd": true,
+        "read_only": false,
+        "options": "Item",
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Service Item"
+      },
+      {
+        "fieldname": "column_break_12",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Service Item"
+      },
+      {
+        "fieldname": "fg_item_qty",
+        "label": "Finished Good Item Quantity",
+        "fieldtype": "Float",
+        "reqd": true,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Service Item"
+      },
+      {
+        "fieldname": "sales_order_item",
+        "label": "Sales Order Item",
+        "fieldtype": "Data",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Service Item"
+      }
+    ],
+    "issingle": false,
+    "istable": true,
+    "custom": false
+  },
+  "Subcontracting Inward Order Received Item": {
+    "fields": [
+      {
+        "fieldname": "main_item_code",
+        "label": "Item Code",
+        "fieldtype": "Link",
+        "reqd": true,
+        "read_only": true,
+        "options": "Item",
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Received Item"
+      },
+      {
+        "fieldname": "rm_item_code",
+        "label": "Raw Material Item Code",
+        "fieldtype": "Link",
+        "reqd": true,
+        "read_only": true,
+        "options": "Item",
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Received Item"
+      },
+      {
+        "fieldname": "is_customer_provided_item",
+        "label": "Is Customer Provided Item",
+        "fieldtype": "Check",
+        "reqd": true,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Received Item"
+      },
+      {
+        "fieldname": "is_additional_item",
+        "label": "Is Additional Item",
+        "fieldtype": "Check",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Received Item"
+      },
+      {
+        "fieldname": "column_break_3",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Received Item"
+      },
+      {
+        "fieldname": "stock_uom",
+        "label": "Stock UOM",
+        "fieldtype": "Link",
+        "reqd": true,
+        "read_only": true,
+        "options": "UOM",
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Received Item"
+      },
+      {
+        "fieldname": "warehouse",
+        "label": "Warehouse",
+        "fieldtype": "Link",
+        "reqd": false,
+        "read_only": true,
+        "options": "Warehouse",
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Received Item"
+      },
+      {
+        "fieldname": "column_break_6",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Received Item"
+      },
+      {
+        "fieldname": "bom_detail_no",
+        "label": "BOM Detail No",
+        "fieldtype": "Data",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Received Item"
+      },
+      {
+        "fieldname": "reference_name",
+        "label": "Reference Name",
+        "fieldtype": "Data",
+        "reqd": true,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Received Item"
+      },
+      {
+        "fieldname": "section_break_13",
+        "label": null,
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Received Item"
+      },
+      {
+        "fieldname": "required_qty",
+        "label": "Required Qty",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": "eval:doc.required_qty",
+        "parent": "Subcontracting Inward Order Received Item"
+      },
+      {
+        "fieldname": "billed_qty",
+        "label": "Billed Qty",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": "eval:!doc.is_customer_provided_item",
+        "parent": "Subcontracting Inward Order Received Item"
+      },
+      {
+        "fieldname": "received_qty",
+        "label": "Received Qty",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": "eval:doc.is_customer_provided_item",
+        "parent": "Subcontracting Inward Order Received Item"
+      },
+      {
+        "fieldname": "column_break_16",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Received Item"
+      },
+      {
+        "fieldname": "consumed_qty",
+        "label": "Consumed Qty",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Received Item"
+      },
+      {
+        "fieldname": "work_order_qty",
+        "label": "Work Order Qty",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": "eval:!(!doc.is_customer_provided_item && doc.is_additional_item)",
+        "parent": "Subcontracting Inward Order Received Item"
+      },
+      {
+        "fieldname": "returned_qty",
+        "label": "Returned Qty",
+        "fieldtype": "Float",
+        "reqd": false,
+        "read_only": true,
+        "options": null,
+        "depends_on": "eval:doc.is_customer_provided_item",
+        "parent": "Subcontracting Inward Order Received Item"
+      },
+      {
+        "fieldname": "section_break_yhve",
+        "label": null,
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": "eval:doc.is_customer_provided_item",
+        "parent": "Subcontracting Inward Order Received Item"
+      },
+      {
+        "fieldname": "rate",
+        "label": "Rate",
+        "fieldtype": "Currency",
+        "reqd": false,
+        "read_only": true,
+        "options": "Company:company:default_currency",
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Received Item"
+      }
+    ],
+    "issingle": false,
+    "istable": true,
+    "custom": false
+  },
+  "Subcontracting Inward Order Secondary Item": {
+    "fields": [
+      {
+        "fieldname": "column_break_rptg",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Secondary Item"
+      },
+      {
+        "fieldname": "secondary_item_type",
+        "label": "Type",
+        "fieldtype": "Select",
+        "reqd": true,
+        "read_only": true,
+        "options": "Co-Product\nBy-Product\nScrap\nAdditional Finished Good",
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Secondary Item"
+      },
+      {
+        "fieldname": "reference_name",
+        "label": "Reference Name",
+        "fieldtype": "Data",
+        "reqd": true,
+        "read_only": true,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Secondary Item"
+      },
+      {
+        "fieldname": "column_break_jkzt",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Secondary Item"
+      },
+      {
+        "fieldname": "item_code",
+        "label": "Item Code",
+        "fieldtype": "Link",
+        "reqd": true,
+        "read_only": true,
+        "options": "Item",
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Secondary Item"
+      },
+      {
+        "fieldname": "fg_item_code",
+        "label": "Finished Good Item Code",
+        "fieldtype": "Link",
+        "reqd": true,
+        "read_only": true,
+        "options": "Item",
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Secondary Item"
+      },
+      {
+        "fieldname": "column_break_hoxe",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Secondary Item"
+      },
+      {
+        "fieldname": "stock_uom",
+        "label": "Stock UOM",
+        "fieldtype": "Link",
+        "reqd": true,
+        "read_only": true,
+        "options": "UOM",
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Secondary Item"
+      },
+      {
+        "fieldname": "warehouse",
+        "label": "Warehouse",
+        "fieldtype": "Link",
+        "reqd": true,
+        "read_only": true,
+        "options": "Warehouse",
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Secondary Item"
+      },
+      {
+        "fieldname": "section_break_gqk9",
+        "label": null,
+        "fieldtype": "Section Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Secondary Item"
+      },
+      {
+        "fieldname": "produced_qty",
+        "label": "Produced Qty",
+        "fieldtype": "Float",
+        "reqd": true,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Secondary Item"
+      },
+      {
+        "fieldname": "column_break_n4xc",
+        "label": null,
+        "fieldtype": "Column Break",
+        "reqd": false,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Secondary Item"
+      },
+      {
+        "fieldname": "delivered_qty",
+        "label": "Delivered Qty",
+        "fieldtype": "Float",
+        "reqd": true,
+        "read_only": false,
+        "options": null,
+        "depends_on": null,
+        "parent": "Subcontracting Inward Order Secondary Item"
+      }
+    ],
+    "issingle": false,
+    "istable": true,
+    "custom": false
+  }
+}

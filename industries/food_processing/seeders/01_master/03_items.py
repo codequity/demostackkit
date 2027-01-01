@@ -45,8 +45,7 @@ for row in items:
         if changed:
             doc.save(ignore_permissions=True); updated+=1
         continue
-    doc = frappe.get_doc({{
-        'doctype': 'Item',
+    doc = frappe.get_doc({{'doctype': 'Item',
         'item_code': code,
         'item_name': row['item_name'],
         'item_group': row['item_group'],

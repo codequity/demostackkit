@@ -206,6 +206,19 @@ class BaseMasterSeeder(BaseSeeder, abc.ABC):
 
     priority: int = 10
 
+    @property
+    def volume(self) -> int:
+        """Target number of documents to generate, from industry.yaml seed.volumes."""
+        return getattr(
+            self.ctx.industry_config.seed.volumes, self._volume_attr, self.default_volume
+        )
+
+    #: Attribute name on SeedVolumes to read for this seeder's volume
+    _volume_attr: str = ""
+
+    #: Fallback if _volume_attr is not set
+    default_volume: int = 20
+
 
 class BaseTransactionSeeder(BaseSeeder, abc.ABC):
     """

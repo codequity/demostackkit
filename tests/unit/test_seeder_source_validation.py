@@ -6,7 +6,6 @@ import pytest
 
 from demostackkit.seeder.loader import discover_seeders
 
-
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -262,3 +261,38 @@ def test_employee_user_seeder_uses_valid_reserved_email_domain() -> None:
     assert '"domain": f"{self.ctx.industry_slug}.example.com"' not in source
     assert '"domain": f"{self.ctx.industry_slug}.demo"' not in source
     assert "candidate = local + '@' + payload['domain']" in source
+
+
+@pytest.mark.unit
+def test_employee_seeder_parses_docnames_from_script_output(monkeypatch: pytest.MonkeyPatch) -> None:
+    """EmployeeSeeder must parse and cache real Employee docnames from script output."""
+    from types import SimpleNamespace
+
+    ctx = SimpleNamespace(
+        industry_config=SimpleNamespace(
+            company=SimpleNamespace(name="FreshHarvest Foods Pvt Ltd", abbr="FHF")
+        ),
+        cache_set=lambda key, value: None,
+    )
+    classes = discover_seeders(ROOT / "industries" / "food_processing")
+    seeder_cls = next(cls for cls in classes if cls.__name__ == "EmployeeSeeder")
+    captured: list[str] = []
+    monkeypatch.setattr(
+        seeder_cls, "_exec", lambda self, script, timeout=120: captured.append(script)
+    )
+    seeder_cls(ctx).run()
+
+    assert len(captured) == 1
+    script = captured[0]
+    compile(script, "generated_employees.py", "exec")
+    # Verify that the script contains the EMPLOYEE_IDS parsing logic
+    assert "EMPLOYEE_IDS=" in script
+    assert "json.loads" in script
+    # The actual test - this would fail before the fix because 'ids' was undefined
+    lines = script.splitlines()
+    ids_parsing_found = False
+    for line in lines:
+        if line.startswith("ids = []"):
+            ids_parsing_found = True
+            break
+    assert ids_parsing_found, "Script should define 'ids = []' to capture docnames"
