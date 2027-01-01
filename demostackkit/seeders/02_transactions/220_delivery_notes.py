@@ -70,12 +70,12 @@ _PARTIAL_SHARE = 0.35
 _PARTIAL_QTY_MIN, _PARTIAL_QTY_MAX = 0.3, 0.9
 
 #: Status mix across Delivery Notes. Must sum to 1.
-#: "completed" -> Docstatus 1 (Submitted), "in_progress" -> Docstatus 0 (Draft but partially shipped),
-#: "new" -> Docstatus 0 (Draft, no items shipped yet)
+#: ERPNext Delivery Note statuses: Draft, Submitted, Cancelled, Closed
 _DN_STATUS_WEIGHTS: dict[str, float] = {
-    "completed": 0.30,
-    "in_progress": 0.30,
-    "new": 0.40,
+    "Draft": 0.25,
+    "Submitted": 0.25,
+    "Cancelled": 0.25,
+    "Closed": 0.25,
 }
 
 

@@ -26,14 +26,12 @@ from demostackkit.seeder.utils import resolve_saleable_items
 #: (90 days for Quarterly, 180 for Half Yearly), so either periodicity validates.
 _SCHEDULE_SPAN_DAYS = 370
 
-#: Status mix across Maintenance Contracts. Must sum to 1.
-#: "completed" -> Docstatus 1 (Submitted) with past visit completed,
-#: "in_progress" -> Docstatus 1 (Submitted) with future visit pending,
-#: "new" -> Docstatus 0 (Draft) no visits created
+#: Equal distribution across all valid ERPNext Maintenance Schedule docstatuses.
+#: Draft (docstatus=0), Submitted (docstatus=1), Cancelled (docstatus=2) — 1/3 each.
 _MC_STATUS_WEIGHTS: dict[str, float] = {
-    "completed": 0.30,
-    "in_progress": 0.30,
-    "new": 0.40,
+    "draft": 1/3,
+    "submitted": 1/3,
+    "cancelled": 1/3,
 }
 
 
@@ -96,7 +94,7 @@ from erpnext.maintenance.doctype.maintenance_schedule.maintenance_schedule impor
     make_maintenance_visit,
 )
 
-_MC_STATUS_WEIGHTS = {{"completed": 0.30, "in_progress": 0.30, "new": 0.40}}
+_MC_STATUS_WEIGHTS = {{"draft": 1/3, "submitted": 1/3, "cancelled": 1/3}}
 rng = random.Random(42)
 
 sales_person = frappe.db.exists('Sales Person', 'Sales Team')
@@ -144,8 +142,12 @@ for c in payload['contracts']:
             }}],
         }})
         ms.insert(ignore_permissions=True)
-        if mc_status != "new":
+        if mc_status == "submitted":
             ms.submit()
+        elif mc_status == "cancelled":
+            ms.submit()
+            ms.cancel()
+        # draft stays as Draft
         frappe.db.commit()
         created += 1
 
@@ -153,13 +155,13 @@ for c in payload['contracts']:
         past_rows = [r for r in rows if getdate(r.scheduled_date) <= today]
         future_rows = [r for r in rows if getdate(r.scheduled_date) > today]
 
-        if mc_status == "completed" and past_rows:
+        if mc_status == "submitted" and past_rows:
             make_visit(ms.name, past_rows[-1], completed=True)
             visits_created += 1
-        elif mc_status == "in_progress" and future_rows:
+        elif mc_status == "submitted" and future_rows:
             make_visit(ms.name, future_rows[0], completed=False)
             visits_created += 1
-        # new status: no visits created
+        # draft/cancelled: no visits created
         print(f'CREATED: Maintenance Schedule {{ms.name}} for {{c["customer"]}}')
     except Exception as ex:
         frappe.db.rollback()

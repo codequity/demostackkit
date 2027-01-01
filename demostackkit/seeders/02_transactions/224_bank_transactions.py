@@ -46,14 +46,12 @@ from demostackkit.seeder.base import BaseTransactionSeeder
 _PLAN_MARKER = "DSK_BANK_TXN_PLAN::"
 _PAYLOAD_MARKER = "DSK_BANK_TXN::"
 
-#: Status mix across Bank Transactions. Must sum to 1.
-#: "completed" -> Docstatus 1 (Submitted) and reconciled,
-#: "in_progress" -> Docstatus 1 (Submitted) but not reconciled (pending),
-#: "new" -> Docstatus 1 (Submitted) with mismatch (small variance, not reconciled)
+#: Equal distribution across all valid ERPNext Bank Transaction docstatuses.
+#: Draft (docstatus=0), Submitted (docstatus=1), Cancelled (docstatus=2) — 1/3 each.
 _BT_STATUS_WEIGHTS: dict[str, float] = {
-    "completed": 0.30,
-    "in_progress": 0.30,
-    "new": 0.40,
+    "draft": 1/3,
+    "submitted": 1/3,
+    "cancelled": 1/3,
 }
 
 #: Amount variance applied to a "new" (mismatch) transaction, as a fraction of the
@@ -98,10 +96,10 @@ class BankTransactionSeeder(BaseTransactionSeeder):
 
             txn_date = posting_date
             deposit = amount
-            reconcile = status == "completed"
+            reconcile = status == "submitted"  # Only reconcile submitted transactions
 
-            if status == "new":
-                # mismatch - small variance
+            if status == "draft":
+                # mismatch - small variance for draft (unreconciled)
                 deposit = round(
                     amount * (1 + rng.uniform(_MISMATCH_AMOUNT_MIN, _MISMATCH_AMOUNT_MAX)), 2
                 )
@@ -117,6 +115,7 @@ class BankTransactionSeeder(BaseTransactionSeeder):
                     "description": f"Deposit from {row['party'] or row['name']}",
                     "payment_entry": row["name"] if reconcile else None,
                     "allocate_amount": amount if reconcile else None,
+                    "status": status,
                 }
             )
 
@@ -189,16 +188,23 @@ for t in transactions:
             'description': t['description'],
         }})
         bt.insert(ignore_permissions=True)
-        bt.submit()
-        created += 1
 
-        if t.get('payment_entry'):
-            reconcile_vouchers(bt.name, json.dumps([{{
-                'payment_doctype': 'Payment Entry',
-                'payment_name': t['payment_entry'],
-                'amount': t['allocate_amount'],
-            }}]))
-            reconciled += 1
+        status = t.get('status', 'submitted')
+        if status == "submitted":
+            bt.submit()
+            created += 1
+            if t.get('payment_entry'):
+                reconcile_vouchers(bt.name, json.dumps([{{
+                    'payment_doctype': 'Payment Entry',
+                    'payment_name': t['payment_entry'],
+                    'amount': t['allocate_amount'],
+                }}]))
+                reconciled += 1
+        elif status == "cancelled":
+            bt.submit()
+            bt.cancel()
+            created += 1
+        # draft stays as Draft
     except Exception as e:
         print(f"WARN Bank Transaction for {{t.get('reference_number')}}: {{e}}")
         errors += 1

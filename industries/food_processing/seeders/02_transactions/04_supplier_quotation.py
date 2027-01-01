@@ -5,8 +5,9 @@ from datetime import timedelta
 from demostackkit.seeder.base import BaseTransactionSeeder
 from demostackkit.seeder.utils import parse_relative_date
 
-# State distribution: 30% completed (submitted), 30% in_progress (submitted), 40% new (draft)
-_SQ_STATUS_WEIGHTS = {"completed": 0.30, "in_progress": 0.30, "new": 0.40}
+# Equal distribution across all valid ERPNext Supplier Quotation statuses.
+#: Draft (docstatus=0), Submitted (docstatus=1), Stopped (docstatus=1 with stop flag), Cancelled (docstatus=2) — 0.25 each.
+_SQ_STATUS_WEIGHTS = {"draft": 0.25, "submitted": 0.25, "stopped": 0.25, "cancelled": 0.25}
 
 class SupplierQuotationSeeder(BaseTransactionSeeder):
     label = "Food Supplier Quotations"
@@ -37,6 +38,9 @@ class SupplierQuotationSeeder(BaseTransactionSeeder):
         end = parse_relative_date(cfg.date_range.end)
         span = max((end - start).days, 1)
 
+        # Equal distribution across all valid ERPNext Supplier Quotation statuses
+        sq_status_weights = {"draft": 0.25, "submitted": 0.25, "stopped": 0.25, "cancelled": 0.25}
+
         payload = json.dumps({
             "company": company,
             "currency": currency,
@@ -47,6 +51,7 @@ class SupplierQuotationSeeder(BaseTransactionSeeder):
             "end": end.isoformat(),
             "span": span,
         })
+        status_weights_json = json.dumps(sq_status_weights)
 
         script = f"""
 import json
@@ -61,16 +66,19 @@ volume = payload['volume']
 start = date.fromisoformat(payload['start'])
 end = date.fromisoformat(payload['end'])
 span = payload['span']
+status_weights = json.loads('''{status_weights_json}''')
 
 import random as _random_module
 rng = _random_module.Random({rng.randint(0, 2**32-1)})
 
 # Get submitted RFQs to reference
-rfq_names = frappe.get_all(
-    "Request for Quotation",
-    filters={{"docstatus": 1, "company": company}},
-    pluck="name"
-)
+rfq_names = frappe.cache().hget("food_rfq_names", "submitted") or []
+if not rfq_names:
+    rfq_names = frappe.get_all(
+        "Request for Quotation",
+        filters={{"docstatus": 1, "company": company}},
+        pluck="name"
+    )
 
 records = []
 for _ in range(volume):
@@ -93,10 +101,11 @@ for _ in range(volume):
 
     rfq_ref = rng.choice(rfq_names) if rfq_names else None
 
-    # Assign state: completed, in_progress, or new
+    # Assign state: draft, submitted, stopped, or cancelled
+    sq_weights = status_weights
     status = rng.choices(
-        ["completed", "in_progress", "new"],
-        weights=[0.30, 0.30, 0.40],
+        list(sq_weights.keys()),
+        weights=list(sq_weights.values()),
         k=1,
     )[0]
 
@@ -129,14 +138,22 @@ for r in records:
         if r.get('rfq'):
             sq.request_for_quotation = r['rfq']
 
-        status = r.get('status', 'completed')
-        if status == 'new':
+        status = r.get('status', 'submitted')
+        if status == 'draft':
             # Keep as draft (docstatus = 0)
             sq.insert(ignore_permissions=True)
-        else:
-            # Submit for completed and in_progress
+        elif status == 'submitted':
             sq.insert(ignore_permissions=True)
             sq.submit()
+        elif status == 'stopped':
+            sq.insert(ignore_permissions=True)
+            sq.submit()
+            sq.status = 'Stopped'
+            sq.save(ignore_permissions=True)
+        elif status == 'cancelled':
+            sq.insert(ignore_permissions=True)
+            sq.submit()
+            sq.cancel()
         created += 1
     except Exception as e:
         print(f'WARN Supplier Quotation: {{e}}')

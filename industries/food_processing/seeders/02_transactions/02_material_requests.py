@@ -5,8 +5,9 @@ from datetime import timedelta
 from demostackkit.seeder.base import BaseTransactionSeeder
 from demostackkit.seeder.utils import parse_relative_date
 
-# State distribution: 30% completed (submitted), 30% in_progress (submitted), 40% new (draft)
-_MR_STATUS_WEIGHTS = {"completed": 0.30, "in_progress": 0.30, "new": 0.40}
+# Equal distribution across all valid ERPNext Material Request statuses.
+#: Draft (docstatus=0), Submitted (docstatus=1), Stopped (docstatus=1 with stop flag), Cancelled (docstatus=2) — 0.25 each.
+_MR_STATUS_WEIGHTS = {"draft": 0.25, "submitted": 0.25, "stopped": 0.25, "cancelled": 0.25}
 
 class MaterialRequestSeeder(BaseTransactionSeeder):
     label = "Food Material Requests"
@@ -70,28 +71,36 @@ class MaterialRequestSeeder(BaseTransactionSeeder):
                     "schedule_date": schedule_date.isoformat(),
                 })
 
-            # Assign state: completed, in_progress, or new
-            status = rng.choices(
-                list(_MR_STATUS_WEIGHTS.keys()),
-                weights=list(_MR_STATUS_WEIGHTS.values()),
-                k=1,
-            )[0]
+            # Equal distribution across all valid ERPNext Material Request statuses
+        mr_status_weights = {"draft": 0.25, "submitted": 0.25, "stopped": 0.25, "cancelled": 0.25}
 
-            records.append({
-                "material_request_type": mr_type,
-                "company": company,
-                "transaction_date": date_val.isoformat(),
-                "schedule_date": schedule_date.isoformat(),
-                "items": lines,
-                "status": status,
-            })
+        # Assign state: draft, submitted, stopped, or cancelled
+        status = rng.choices(
+            list(mr_status_weights.keys()),
+            weights=list(mr_status_weights.values()),
+            k=1,
+        )[0]
 
-        payload = json.dumps(records)
+        records.append({
+            "material_request_type": mr_type,
+            "company": company,
+            "transaction_date": date_val.isoformat(),
+            "schedule_date": schedule_date.isoformat(),
+            "items": lines,
+            "status": status,
+        })
+
+        payload = json.dumps({
+            "company": company,
+            "records": records,
+            "status_weights": mr_status_weights,
+        })
         script = f"""
 import json
 
-records = json.loads('''{payload}''')
-company = '{company}'
+payload = json.loads('''{payload}''')
+company = payload['company']
+records = payload['records']
 
 created = errors = 0
 for r in records:
@@ -104,14 +113,22 @@ for r in records:
             'schedule_date': r['schedule_date'],
             'items': r['items'],
         }})
-        status = r.get('status', 'completed')
-        if status == 'new':
+        status = r.get('status', 'submitted')
+        if status == 'draft':
             # Keep as draft (docstatus = 0)
             mr.insert(ignore_permissions=True)
-        else:
-            # Submit for completed and in_progress
+        elif status == 'submitted':
             mr.insert(ignore_permissions=True)
             mr.submit()
+        elif status == 'stopped':
+            mr.insert(ignore_permissions=True)
+            mr.submit()
+            mr.status = 'Stopped'
+            mr.save(ignore_permissions=True)
+        elif status == 'cancelled':
+            mr.insert(ignore_permissions=True)
+            mr.submit()
+            mr.cancel()
         created += 1
     except Exception as e:
         print(f'WARN Material Request: {{e}}')

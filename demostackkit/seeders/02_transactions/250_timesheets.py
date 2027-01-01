@@ -43,13 +43,12 @@ class ProjectTimesheetSeeder(BaseTransactionSeeder):
     _volume_attr = "timesheets"
     default_volume = 40
 
-    #: Status mix across Timesheets. Must sum to 1.
-    #: "completed" -> Docstatus 1 (Submitted), "in_progress" -> Docstatus 0 (Draft),
-    #: "new" -> Docstatus 0 (Draft, not yet processed)
+    #: Equal distribution across all valid ERPNext Timesheet statuses.
+    #: Draft (docstatus=0), Submitted (docstatus=1), Cancelled (docstatus=2) — 1/3 each.
     _TS_STATUS_WEIGHTS: dict[str, float] = {
-        "completed": 0.30,
-        "in_progress": 0.30,
-        "new": 0.40,
+        "draft": 1/3,
+        "submitted": 1/3,
+        "cancelled": 1/3,
     }
 
     def run(self) -> None:
@@ -121,7 +120,7 @@ print(f'Activity Types: priced={{rated}}')
 # reads wrong, and one per row would bury the list view.
 import random
 
-_TS_STATUS_WEIGHTS = {{"completed": 0.30, "in_progress": 0.30, "new": 0.40}}
+_TS_STATUS_WEIGHTS = {{"draft": 1/3, "submitted": 1/3, "cancelled": 1/3}}
 rng = random.Random(42)
 
 buckets = defaultdict(list)
@@ -159,9 +158,12 @@ for (employee, year, week), rows in sorted(buckets.items()):
             ],
         }})
         ts.insert(ignore_permissions=True)
-        if ts_status == "completed":
+        if ts_status == "submitted":
             ts.submit()
-        # in_progress and new stay as Draft
+        elif ts_status == "cancelled":
+            ts.submit()
+            ts.cancel()
+        # draft stays as Draft
         created += 1
     except Exception as ex:
         print(f'WARN Timesheet {{employee}} {{year}}-W{{week}}: {{ex}}')

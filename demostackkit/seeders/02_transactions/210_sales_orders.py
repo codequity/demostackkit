@@ -67,10 +67,12 @@ _ITEMS_PER_ORDER_MIN, _ITEMS_PER_ORDER_MAX = 1, 6
 _DEFAULT_LEAD_DAYS = 14
 
 #: Status mix across Sales Orders. Must sum to 1.
+#: ERPNext Sales Order statuses: Draft, Submitted, Cancelled, Closed
 _STATUS_WEIGHTS: dict[str, float] = {
-    "completed": 0.30,
-    "in_progress": 0.30,
-    "new": 0.40,
+    "Draft": 0.25,
+    "Submitted": 0.25,
+    "Cancelled": 0.25,
+    "Closed": 0.25,
 }
 
 
@@ -303,9 +305,17 @@ for o in orders:
             so.taxes_and_charges = template
             so.set('taxes', template_rows.get(template, []))
         so.insert(ignore_permissions=True)
-        if status == 'completed':
+        if status == 'Submitted':
             so.submit()
-        # in_progress and new stay as Draft (docstatus=0)
+        elif status == 'Cancelled':
+            so.submit()
+            so.cancel()
+        elif status == 'Closed':
+            so.submit()
+            so.flags.ignore_permissions = True
+            so.db_set('status', 'Closed')
+            so.db_set('per_billed', 100)
+        # Draft stays as Draft (docstatus=0)
         created += 1
         so_names.append(so.name)
     except Exception as e:

@@ -33,10 +33,13 @@ from demostackkit.seeder.utils import parse_relative_date
 _SERVICE_FEE_RATIO = 0.25
 
 #: Status mix across Subcontracting Orders. Must sum to 1.
+# Equal distribution across all valid ERPNext Subcontracting Order statuses:
+# Draft, Submitted, Cancelled, Closed
 _STATUS_WEIGHTS: dict[str, float] = {
-    "completed": 0.30,
-    "in_progress": 0.30,
-    "new": 0.40,
+    "draft": 0.25,
+    "submitted": 0.25,
+    "cancelled": 0.25,
+    "closed": 0.25,
 }
 
 
@@ -145,7 +148,21 @@ for o in payload['orders']:
                 row.reserve_warehouse = reserve_warehouse
         sco.transaction_date = o['transaction_date']
         sco.insert(ignore_permissions=True)
-        sco.submit()
+
+        # Handle different statuses
+        status = o.get('status', 'submitted')
+        if status == 'draft':
+            pass  # Keep as draft, don't submit
+        elif status == 'submitted':
+            sco.submit()
+        elif status == 'cancelled':
+            sco.submit()
+            sco.cancel()
+        elif status == 'closed':
+            sco.submit()
+            sco.docstatus = 1
+            sco.status = 'Closed'
+            sco.save()
         sco_created += 1
     except Exception as e:
         print(f'WARN Subcontracting Order for {{o["item_code"]}}: {{e}}')

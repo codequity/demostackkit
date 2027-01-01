@@ -47,13 +47,14 @@ from demostackkit.seeder.base import BaseTransactionSeeder
 
 _PAYLOAD_MARKER = "DSK_SALES_INVOICES::"
 
-#: Status mix across Sales Invoices. Must sum to 1.
-#: "completed" -> Docstatus 1 (Submitted), "in_progress" -> Docstatus 0 (Draft),
-#: "new" -> Docstatus 0 (Draft, not yet processed)
+#: Equal distribution across all valid ERPNext Sales Invoice docstatuses.
+#: Draft (docstatus=0), Submitted (docstatus=1), Cancelled (docstatus=2),
+#: Overdue (docstatus=1 with past due_date) — 0.25 each.
 _SI_STATUS_WEIGHTS: dict[str, float] = {
-    "completed": 0.30,
-    "in_progress": 0.30,
-    "new": 0.40,
+    "draft": 0.25,
+    "submitted": 0.25,
+    "cancelled": 0.25,
+    "overdue": 0.25,
 }
 
 
@@ -81,7 +82,7 @@ dn_names = json.loads('''{payload_json}''')
 created = errors = 0
 sales_invoices = {{}}
 
-_SI_STATUS_WEIGHTS = {{"completed": 0.30, "in_progress": 0.30, "new": 0.40}}
+_SI_STATUS_WEIGHTS = {{"draft": 0.25, "submitted": 0.25, "cancelled": 0.25, "overdue": 0.25}}
 rng = random.Random(42)
 
 for dn_name in dn_names:
@@ -115,9 +116,19 @@ for dn_name in dn_names:
         # date on every invoice regardless of posting_date (ref #37).
         si.due_date = None
         si.insert(ignore_permissions=True)
-        if si_status == "completed":
+        if si_status == "submitted":
             si.submit()
-        # in_progress and new stay as Draft (docstatus=0)
+        elif si_status == "cancelled":
+            si.submit()
+            si.cancel()
+        elif si_status == "overdue":
+            # Set a past posting_date to make it overdue
+            from datetime import timedelta
+            si.set_posting_time = 1
+            si.posting_date = frappe.utils.add_days(si.posting_date, -30)
+            si.due_date = frappe.utils.add_days(si.posting_date, -15)
+            si.submit()
+        # draft stays as Draft (docstatus=0)
         created += 1
         sales_invoices[dn_name] = si.name
     except Exception as e:

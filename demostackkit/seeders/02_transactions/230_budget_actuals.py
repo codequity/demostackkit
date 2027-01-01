@@ -52,21 +52,20 @@ from demostackkit.seeder.base import BaseTransactionSeeder
 _PLAN_MARKER = "DSK_BUDGET_ACTUALS_PLAN::"
 _PAYLOAD_MARKER = "DSK_BUDGET_ACTUALS::"
 
-#: Status mix across Budget Actuals (Journal Entries). Must sum to 1.
-#: "completed" -> Docstatus 1 (Submitted), "in_progress" -> Docstatus 0 (Draft),
-#: "new" -> Docstatus 0 (Draft, not yet processed)
+#: Equal distribution across all valid ERPNext Journal Entry docstatuses.
+#: Draft (docstatus=0), Submitted (docstatus=1), Cancelled (docstatus=2) — 1/3 each.
 _BA_STATUS_WEIGHTS: dict[str, float] = {
-    "completed": 0.30,
-    "in_progress": 0.30,
-    "new": 0.40,
+    "draft": 1/3,
+    "submitted": 1/3,
+    "cancelled": 1/3,
 }
 
 #: Fraction of budget_amount actually posted, per status.
-#: completed/on_target: 92-108%, in_progress/under: 55-85%, new/over: 115-145%
+#: submitted/on_target: 92-108%, draft/under: 55-85%, cancelled/over: 115-145%
 _STATUS_RANGES: dict[str, tuple[float, float]] = {
-    "completed": (0.92, 1.08),
-    "in_progress": (0.55, 0.85),
-    "new": (1.15, 1.45),
+    "submitted": (0.92, 1.08),
+    "draft": (0.55, 0.85),
+    "cancelled": (1.15, 1.45),
 }
 
 #: How many Journal Entries a line's actual total is split across.
@@ -274,9 +273,13 @@ for e in entries:
             ],
         }})
         je.insert(ignore_permissions=True)
-        if e.get('status') == "completed":
+        status = e.get('status', 'submitted')
+        if status == "submitted":
             je.submit()
-        # in_progress and new stay as Draft
+        elif status == "cancelled":
+            je.submit()
+            je.cancel()
+        # draft stays as Draft
         created += 1
     except Exception as ex:
         print(f"WARN Journal Entry for {{e['account']}}: {{ex}}")

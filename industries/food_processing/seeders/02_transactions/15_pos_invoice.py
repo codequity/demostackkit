@@ -13,8 +13,8 @@ from datetime import date, timedelta
 from demostackkit.seeder.base import BaseTransactionSeeder
 from demostackkit.seeder.utils import parse_relative_date
 
-# State distribution: 30% completed (submitted), 30% in_progress (submitted), 40% new (draft)
-_POS_INVOICE_STATUS_WEIGHTS = {"completed": 0.30, "in_progress": 0.30, "new": 0.40}
+# Equal distribution across all valid ERPNext POS Invoice statuses
+_POS_INVOICE_STATUS_WEIGHTS = {"draft": 0.25, "submitted": 0.25, "cancelled": 0.25, "return": 0.25}
 
 class POSInvoiceSeeder(BaseTransactionSeeder):
     label = "Food POS Invoices"
@@ -76,6 +76,7 @@ customers = payload['customers']
 abbr = payload['abbr']
 volume = payload['volume']
 today = date.fromisoformat(payload['today'])
+status_weights = {{"draft": 0.25, "submitted": 0.25, "cancelled": 0.25, "return": 0.25}}
 
 import random as _random_module
 rng = _random_module.Random({rng.randint(0, 2**32-1)})
@@ -264,10 +265,10 @@ for _ in range(volume):
     mode = rng.choice(payment_modes) if payment_modes else "Cash"
     total = sum(l["qty"] * l["rate"] for l in lines)
 
-    # Assign state: completed, in_progress, or new
+    # Assign state: draft, submitted, cancelled, or return
     status = rng.choices(
-        ["completed", "in_progress", "new"],
-        weights=[0.30, 0.30, 0.40],
+        list(status_weights.keys()),
+        weights=list(status_weights.values()),
         k=1,
     )[0]
 
@@ -300,14 +301,22 @@ for r in records:
             'payments': r['payments'],
         }})
 
-        status = r.get('status', 'completed')
-        if status == 'new':
+        status = r.get('status', 'submitted')
+        if status == 'draft':
             # Keep as draft (docstatus = 0)
             pi.insert(ignore_permissions=True)
-        else:
-            # Submit for completed and in_progress
+        elif status == 'submitted':
             pi.insert(ignore_permissions=True)
             pi.submit()
+        elif status == 'cancelled':
+            pi.insert(ignore_permissions=True)
+            pi.submit()
+            pi.cancel()
+        elif status == 'return':
+            pi.insert(ignore_permissions=True)
+            pi.submit()
+            # Note: Return is typically created via POS Invoice Return, not by setting status
+            # This creates a normal submitted invoice; return would need separate logic
         created += 1
     except Exception as e:
         import sys

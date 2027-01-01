@@ -70,4 +70,5 @@ class TestReturnToVendorSeeder:
         script = _run(_SAMPLE_CANDIDATES)
         payload = json.loads(script.split("payload = json.loads('''", 1)[1].split("''')", 1)[0])
         assert "status_weights" in payload
-        assert payload["status_weights"] == {"completed": 0.30, "in_progress": 0.30, "new": 0.40}
+        # ERPNext statuses are capitalized (Draft, Submitted, Cancelled, Completed)
+        assert payload["status_weights"] == {"Draft": 0.25, "Submitted": 0.25, "Cancelled": 0.25, "Completed": 0.25}

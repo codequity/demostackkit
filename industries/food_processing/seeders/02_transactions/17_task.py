@@ -5,8 +5,6 @@ from datetime import timedelta, date
 from demostackkit.seeder.base import BaseTransactionSeeder
 from demostackkit.seeder.utils import parse_relative_date
 
-# State distribution: 30% completed, 30% in_progress, 40% new
-_TASK_STATUS_WEIGHTS = {"completed": 0.30, "in_progress": 0.30, "new": 0.40}
 
 class TaskSeeder(BaseTransactionSeeder):
     label = "Food Tasks"
@@ -53,6 +51,7 @@ class TaskSeeder(BaseTransactionSeeder):
         end = parse_relative_date(cfg.date_range.end)
         span = max((end - start).days, 1)
 
+        status_weights = {"open": 0.166, "working": 0.166, "pending_review": 0.166, "completed": 0.166, "cancelled": 0.166, "overdue": 0.166}
         payload = json.dumps({
             "company": company,
             "projects": projects,
@@ -64,6 +63,7 @@ class TaskSeeder(BaseTransactionSeeder):
             "end": end.isoformat(),
             "span": span,
             "rng_seed": rng.randint(0, 2**32 - 1),
+            "status_weights": status_weights,
         })
 
         script = f"""
@@ -82,6 +82,7 @@ start = date.fromisoformat(payload['start'])
 end = date.fromisoformat(payload['end'])
 span = payload['span']
 rng = _random_module.Random(payload['rng_seed'])
+status_weights = payload.get('status_weights', {{"open": 0.166, "working": 0.166, "pending_review": 0.166, "completed": 0.166, "cancelled": 0.166, "overdue": 0.166}})
 
 # Get task types
 task_types = frappe.get_all("Task Type", pluck="name")
@@ -121,18 +122,21 @@ for project_name in projects:
             continue
         exp_start = date.fromisoformat(plan['expected_start_date']) + timedelta(days=i * 14)
 
-        # Assign state: completed, in_progress, or new
+        # Assign state: open, working, pending_review, completed, cancelled, or overdue
         status = rng.choices(
-            ["completed", "in_progress", "new"],
-            weights=[0.30, 0.30, 0.40],
+            list(status_weights.keys()),
+            weights=list(status_weights.values()),
             k=1,
         )[0]
 
         # Map to ERPNext Task status values
         status_map = {{
+            "open": "Open",
+            "working": "Working",
+            "pending_review": "Pending Review",
             "completed": "Completed",
-            "in_progress": "Working",
-            "new": "Open",
+            "cancelled": "Cancelled",
+            "overdue": "Overdue",
         }}
         erpnext_status = status_map[status]
 
@@ -158,18 +162,21 @@ for _ in range(max(0, volume - len(records))):
         continue
     exp_start = start + timedelta(days=rng.randint(0, span))
 
-    # Assign state: completed, in_progress, or new
+    # Assign state: open, working, pending_review, completed, cancelled, or overdue
     status = rng.choices(
-        ["completed", "in_progress", "new"],
-        weights=[0.30, 0.30, 0.40],
+        list(status_weights.keys()),
+        weights=list(status_weights.values()),
         k=1,
     )[0]
 
     # Map to ERPNext Task status values
     status_map = {{
+        "open": "Open",
+        "working": "Working",
+        "pending_review": "Pending Review",
         "completed": "Completed",
-        "in_progress": "Working",
-        "new": "Open",
+        "cancelled": "Cancelled",
+        "overdue": "Overdue",
     }}
     erpnext_status = status_map[status]
 
@@ -206,6 +213,9 @@ for r in records:
         if r['status'] == 'Completed':
             task_doc.status = 'Completed'
             task_doc.completed_on = date.today()
+            task_doc.save(ignore_permissions=True)
+        elif r['status'] == 'Cancelled':
+            task_doc.status = 'Cancelled'
             task_doc.save(ignore_permissions=True)
         created += 1
     except Exception as e:

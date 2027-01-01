@@ -12,11 +12,11 @@ class QualityMeetingSeeder(BaseTransactionSeeder):
     _volume_attr = "quality_meetings"
     default_volume = 4
 
-    # 30% completed (Closed), 30% in progress (Open with minutes), 40% new (Open, no minutes)
+    # Equal distribution across all valid ERPNext Quality Meeting statuses
     _QM_STATUS_WEIGHTS = {
-        "completed": 0.30,    # Closed
-        "in_progress": 0.30,  # Open with minutes
-        "new": 0.40,          # Open, no minutes
+        "open_no_minutes": 0.333,   # Open, no minutes
+        "open_with_minutes": 0.333, # Open with minutes
+        "closed": 0.334,            # Closed
     }
 
     def validate(self) -> list[str]:
@@ -59,13 +59,13 @@ class QualityMeetingSeeder(BaseTransactionSeeder):
             state = rng.choices(status_choices, weights=status_weights, k=1)[0]
 
             # Map state to ERPNext Quality Meeting status
-            if state == "completed":
+            if state == "closed":
                 status = "Closed"
                 has_minutes = True
-            elif state == "in_progress":
+            elif state == "open_with_minutes":
                 status = "Open"
                 has_minutes = True
-            else:  # new
+            else:  # open_no_minutes
                 status = "Open"
                 has_minutes = False
 

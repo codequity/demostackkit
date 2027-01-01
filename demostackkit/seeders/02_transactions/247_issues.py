@@ -25,12 +25,15 @@ class IssueSeeder(BaseTransactionSeeder):
 
     _STATUS_MIX = ["Open", "Replied", "On Hold", "Resolved", "Closed"]
 
-    #: Status mix across Issues. Must sum to 1.
-    #: "completed" -> Closed, "in_progress" -> On Hold/Replied, "new" -> Open
+    #: Equal distribution across all valid ERPNext Issue statuses.
+    #: Open (docstatus=0), Replied (docstatus=0), On Hold (docstatus=0), Resolved (docstatus=1), Closed (docstatus=1), Cancelled (docstatus=2) — 1/6 each.
     _ISSUE_STATUS_WEIGHTS: dict[str, float] = {
-        "completed": 0.30,
-        "in_progress": 0.30,
-        "new": 0.40,
+        "open": 1/6,
+        "replied": 1/6,
+        "on_hold": 1/6,
+        "resolved": 1/6,
+        "closed": 1/6,
+        "cancelled": 1/6,
     }
 
     _SUBJECTS = [
@@ -61,9 +64,12 @@ class IssueSeeder(BaseTransactionSeeder):
             status = rng.choices(list(self._ISSUE_STATUS_WEIGHTS.keys()), weights=list(self._ISSUE_STATUS_WEIGHTS.values()), k=1)[0]
             # Map status to ERPNext status
             erpnext_status_map = {
-                "completed": "Closed",
-                "in_progress": rng.choice(["Replied", "On Hold"]),
-                "new": "Open",
+                "open": "Open",
+                "replied": "Replied",
+                "on_hold": "On Hold",
+                "resolved": "Resolved",
+                "closed": "Closed",
+                "cancelled": "Cancelled",
             }
             issues.append(
                 {

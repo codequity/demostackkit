@@ -12,11 +12,11 @@ class QualityFeedbackSeeder(BaseTransactionSeeder):
     _volume_attr = "quality_feedbacks"
     default_volume = 10
 
-    # 30% completed (Submitted), 30% in progress (Draft with feedback), 40% new (Draft)
+    # Equal distribution across all valid ERPNext Quality Feedback statuses
     _QF_STATUS_WEIGHTS = {
-        "completed": 0.30,    # Submitted
-        "in_progress": 0.30,  # Draft with feedback
-        "new": 0.40,          # Draft, no feedback
+        "draft": 1/3,
+        "submitted": 1/3,
+        "cancelled": 1/3,
     }
 
     def validate(self) -> list[str]:
@@ -63,12 +63,15 @@ class QualityFeedbackSeeder(BaseTransactionSeeder):
             state = rng.choices(status_choices, weights=status_weights, k=1)[0]
 
             # Map state to ERPNext Quality Feedback status
-            if state == "completed":
+            if state == "draft":
+                should_submit = False
+                should_cancel = False
+            elif state == "submitted":
                 should_submit = True
-            elif state == "in_progress":
-                should_submit = False
-            else:  # new
-                should_submit = False
+                should_cancel = False
+            else:  # cancelled
+                should_submit = True  # must submit first to cancel
+                should_cancel = True
 
             date_val = start + timedelta(days=rng.randint(0, span))
 
@@ -102,6 +105,7 @@ class QualityFeedbackSeeder(BaseTransactionSeeder):
                 "date": date_val.isoformat(),
                 "parameters": parameters,
                 "should_submit": should_submit,
+                "should_cancel": should_cancel,
             })
 
         payload = json.dumps(records)
@@ -132,6 +136,8 @@ for r in records:
         qf.insert(ignore_permissions=True)
         if r['should_submit']:
             qf.submit()
+        if r.get('should_cancel'):
+            qf.cancel()
         created += 1
     except Exception as e:
         print(f'WARN Quality Feedback {{r["template"]}}: {{e}}')

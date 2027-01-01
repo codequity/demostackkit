@@ -15,17 +15,20 @@ rejected ones get their return documents.
 from __future__ import annotations
 
 import json
+from typing import Any
 
 from demostackkit.seeder.base import BaseTransactionSeeder
 
 #: Status mix across Purchase Invoices. Must sum to 1.
-#: "completed" -> Docstatus 1 (Submitted), "in_progress" -> Docstatus 0 (Draft),
-#: "new" -> Docstatus 0 (Draft, not yet processed)
+#: ERPNext Purchase Invoice statuses: Draft, Submitted, Cancelled, Return
 _PI_STATUS_WEIGHTS: dict[str, float] = {
-    "completed": 0.30,
-    "in_progress": 0.30,
-    "new": 0.40,
+    "Draft": 0.25,
+    "Submitted": 0.25,
+    "Cancelled": 0.25,
+    "Return": 0.25,
 }
+
+_PAYLOAD_MARKER = "DSK_PURCHASE_INVOICES::"
 
 
 class PurchaseInvoiceSeeder(BaseTransactionSeeder):
@@ -54,6 +57,7 @@ status_weights = payload['status_weights']
 rng = _random_mod.Random(42)  # deterministic per run
 
 created = errors = 0
+invoice_names = []
 for pr_name in receipt_names:
     try:
         pi = make_purchase_invoice(pr_name)
@@ -66,15 +70,33 @@ for pr_name in receipt_names:
         )[0]
 
         pi.insert(ignore_permissions=True)
-        if status == "completed":
+        if status == "Submitted":
             pi.submit()
-        # "in_progress" and "new" stay as Draft (docstatus=0)
+        elif status == "Cancelled":
+            pi.submit()
+            pi.cancel()
+        elif status == "Return":
+            pi.submit()
+            pi.db_set('is_return', 1)
+        # Draft stays as Draft (docstatus=0)
         created += 1
+        invoice_names.append(pi.name)
     except Exception as e:
         print(f'WARN Purchase Invoice for {{pr_name}}: {{e}}')
         errors += 1
 
 frappe.db.commit()
 print(f'Purchase Invoices: created={{created}}, errors={{errors}}')
+print('{_PAYLOAD_MARKER}' + json.dumps({{'purchase_invoice_names': invoice_names}}))
 """
-        self._exec(script, timeout=300)
+        output = self._exec(script, timeout=300)
+        payload_out = self._extract_payload(output)
+        if payload_out is not None:
+            self.ctx.cache_set("purchase_invoice_names", payload_out.get("purchase_invoice_names", []))
+
+    @staticmethod
+    def _extract_payload(output: str) -> dict[str, Any] | None:
+        for line in output.splitlines():
+            if line.startswith(_PAYLOAD_MARKER):
+                return json.loads(line[len(_PAYLOAD_MARKER):])
+        return None

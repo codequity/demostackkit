@@ -5,8 +5,8 @@ from datetime import timedelta
 from demostackkit.seeder.base import BaseTransactionSeeder
 from demostackkit.seeder.utils import parse_relative_date
 
-# State distribution: 30% completed (submitted), 30% in_progress (submitted), 40% new (draft)
-_ASSET_REPAIR_STATUS_WEIGHTS = {"completed": 0.30, "in_progress": 0.30, "new": 0.40}
+# Equal distribution across all valid ERPNext Asset Repair statuses
+_ASSET_REPAIR_STATUS_WEIGHTS = {"draft": 0.25, "pending": 0.25, "completed": 0.25, "cancelled": 0.25}
 
 class AssetRepairSeeder(BaseTransactionSeeder):
     label = "Food Asset Repairs"
@@ -92,6 +92,7 @@ class AssetRepairSeeder(BaseTransactionSeeder):
             "start": start.isoformat(),
             "end": end.isoformat(),
             "span": span,
+            "status_weights": {"draft": 0.25, "pending": 0.25, "completed": 0.25, "cancelled": 0.25},
         })
 
         script = f"""
@@ -108,6 +109,8 @@ volume = payload['volume']
 start = date.fromisoformat(payload['start'])
 end = date.fromisoformat(payload['end'])
 span = payload['span']
+default_status_weights = {{"draft": 0.25, "pending": 0.25, "completed": 0.25, "cancelled": 0.25}}
+status_weights = payload.get('status_weights', default_status_weights)
 
 import random as _random_module
 rng = _random_module.Random({rng.randint(0, 2**32-1)})
@@ -131,18 +134,19 @@ for i in range(min(volume, len(scenarios))):
     failure_date = start + timedelta(days=rng.randint(0, span))
     completion_date = failure_date + timedelta(days=rng.randint(1, 5))
 
-    # Assign state: completed, in_progress, or new
+    # Assign state: draft, pending, completed, or cancelled
     status = rng.choices(
-        ["completed", "in_progress", "new"],
-        weights=[0.30, 0.30, 0.40],
+        list(status_weights.keys()),
+        weights=list(status_weights.values()),
         k=1,
     )[0]
 
     # Map to ERPNext repair_status values
     status_map = {{
+        "draft": "Draft",
+        "pending": "Pending",
         "completed": "Completed",
-        "in_progress": "Pending",
-        "new": "Draft",
+        "cancelled": "Cancelled",
     }}
     repair_status = status_map[status]
 
@@ -176,10 +180,16 @@ for r in records:
         if r['repair_status'] == 'Draft':
             # Keep as draft (docstatus = 0)
             ar.insert(ignore_permissions=True)
-        else:
-            # Submit for Completed and Pending
+        elif r['repair_status'] == 'Pending':
             ar.insert(ignore_permissions=True)
             ar.submit()
+        elif r['repair_status'] == 'Completed':
+            ar.insert(ignore_permissions=True)
+            ar.submit()
+        elif r['repair_status'] == 'Cancelled':
+            ar.insert(ignore_permissions=True)
+            ar.submit()
+            ar.cancel()
         created += 1
     except Exception as e:
         print(f'WARN Asset Repair {{r["asset"]}}: {{e}}')

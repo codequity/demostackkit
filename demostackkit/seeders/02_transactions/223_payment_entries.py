@@ -47,15 +47,15 @@ _PLAN_MARKER = "DSK_PAYMENT_ENTRIES_PLAN::"
 _PAYLOAD_MARKER = "DSK_PAYMENT_ENTRIES::"
 
 #: Outcome distribution across every outstanding Sales Invoice. Must sum to 1.
-#: "completed" -> Docstatus 1 (Submitted), "in_progress" -> Docstatus 0 (Draft),
-#: "new" -> Docstatus 0 (Draft, not yet processed)
+#: Equal distribution across all valid ERPNext Payment Entry docstatuses:
+#: Draft (docstatus=0), Submitted (docstatus=1), Cancelled (docstatus=2) — 1/3 each.
 _STATUS_WEIGHTS: dict[str, float] = {
-    "completed": 0.30,
-    "in_progress": 0.30,
-    "new": 0.40,
+    "draft": 1/3,
+    "submitted": 1/3,
+    "cancelled": 1/3,
 }
 
-#: Fraction of grand_total paid for a "partial" (in_progress) invoice.
+#: Fraction of grand_total paid for a "partial" (draft) invoice.
 _PARTIAL_MIN, _PARTIAL_MAX = 0.2, 0.75
 
 #: How many days past due_date a "completed" payment can land, capped at today.
@@ -98,8 +98,8 @@ class PaymentEntrySeeder(BaseTransactionSeeder):
                 continue
 
             status = self._pick_status(rng, due_date, today)
-            if status == "new":
-                # new = unpaid, no Payment Entry created
+            if status == "cancelled":
+                # cancelled = unpaid, no Payment Entry created
                 continue
 
             pay_date = self._pick_pay_date(rng, status, posting_date, due_date, today)
@@ -126,6 +126,13 @@ class PaymentEntrySeeder(BaseTransactionSeeder):
         statuses = list(_STATUS_WEIGHTS.keys())
         weights = list(_STATUS_WEIGHTS.values())
         status = rng.choices(statuses, weights=weights, k=1)[0]
+        # Map old status names for backward compatibility in payment logic
+        if status == "draft":
+            return "in_progress"
+        elif status == "submitted":
+            return "completed"
+        elif status == "cancelled":
+            return "cancelled"
         return status
 
     def _pick_pay_date(
@@ -194,6 +201,9 @@ for p in payments:
         pe.insert(ignore_permissions=True)
         if p.get('status') == "completed":
             pe.submit()
+        elif p.get('status') == "cancelled":
+            pe.submit()
+            pe.cancel()
         # in_progress stays as Draft
         created += 1
     except Exception as e:

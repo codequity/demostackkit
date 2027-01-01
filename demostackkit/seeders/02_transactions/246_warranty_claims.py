@@ -26,12 +26,13 @@ class WarrantyClaimSeeder(BaseTransactionSeeder):
     _STATUS_MIX = ["Open", "Work In Progress", "Closed", "Closed"]
     _AMC_MIX = ["Under Warranty", "Under AMC", "Out of Warranty"]
 
-    #: Status mix across Warranty Claims. Must sum to 1.
-    #: "completed" -> Closed, "in_progress" -> Work In Progress, "new" -> Open
+    #: Equal distribution across all valid ERPNext Warranty Claim statuses.
+    #: Open (docstatus=0), Work In Progress (docstatus=0), Closed (docstatus=1), Cancelled (docstatus=2) — 0.25 each.
     _WC_STATUS_WEIGHTS: dict[str, float] = {
-        "completed": 0.30,
-        "in_progress": 0.30,
-        "new": 0.40,
+        "open": 0.25,
+        "work_in_progress": 0.25,
+        "closed": 0.25,
+        "cancelled": 0.25,
     }
 
     _COMPLAINTS = [
@@ -69,9 +70,14 @@ class WarrantyClaimSeeder(BaseTransactionSeeder):
                 "warranty_amc_status": self._AMC_MIX[i % len(self._AMC_MIX)],
             }
             # Map status to ERPNext status
-            erpnext_status = {"completed": "Closed", "in_progress": "Work In Progress", "new": "Open"}[status]
+            erpnext_status = {
+                "open": "Open",
+                "work_in_progress": "Work In Progress",
+                "closed": "Closed",
+                "cancelled": "Cancelled",
+            }[status]
             claim["erpnext_status"] = erpnext_status
-            if status == "completed":
+            if status in ("closed", "cancelled"):
                 claim["resolution_date"] = (
                     complaint_date + timedelta(days=rng.randint(2, 14))
                 ).isoformat()

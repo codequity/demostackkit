@@ -29,12 +29,12 @@ import json
 from demostackkit.seeder.base import BaseTransactionSeeder
 
 #: Status mix across Return to Vendor (Purchase Receipt returns). Must sum to 1.
-#: "completed" -> Docstatus 1 (Submitted), "in_progress" -> Docstatus 0 (Draft),
-#: "new" -> Docstatus 0 (Draft, not yet processed)
+#: ERPNext Purchase Receipt statuses: Draft, Submitted, Cancelled, Completed
 _RTV_STATUS_WEIGHTS: dict[str, float] = {
-    "completed": 0.30,
-    "in_progress": 0.30,
-    "new": 0.40,
+    "Draft": 0.25,
+    "Submitted": 0.25,
+    "Cancelled": 0.25,
+    "Completed": 0.25,
 }
 
 
@@ -82,15 +82,25 @@ for pr_name in pr_names:
         )[0]
 
         return_pr.insert(ignore_permissions=True)
-        if status == "completed":
+        if status == "Submitted":
             return_pr.submit()
-        # "in_progress" and "new" stay as Draft (docstatus=0)
+        elif status == "Completed":
+            return_pr.submit()
+            return_pr.db_set('status', 'Completed')
+        elif status == "Cancelled":
+            return_pr.submit()
+            return_pr.cancel()
+        # Draft stays as Draft (docstatus=0)
         returns_created += 1
 
         debit_note = make_purchase_invoice(return_pr.name)
         debit_note.insert(ignore_permissions=True)
-        if status == "completed":
+        if status in ("Submitted", "Completed"):
             debit_note.submit()
+        elif status == "Cancelled":
+            debit_note.submit()
+            debit_note.cancel()
+        # For Draft, debit note stays as Draft
         debit_notes_created += 1
     except Exception as e:
         print(f'WARN Return to Vendor for {{pr_name}}: {{e}}')

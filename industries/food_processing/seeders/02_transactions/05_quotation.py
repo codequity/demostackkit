@@ -5,9 +5,6 @@ from datetime import timedelta
 from demostackkit.seeder.base import BaseTransactionSeeder
 from demostackkit.seeder.utils import parse_relative_date
 
-# State distribution: 30% completed (submitted), 30% in_progress (submitted), 40% new (draft)
-_QUOTATION_STATUS_WEIGHTS = {"completed": 0.30, "in_progress": 0.30, "new": 0.40}
-
 class QuotationSeeder(BaseTransactionSeeder):
     label = "Food Customer Quotations"
     priority = 220  # Selling flow
@@ -37,6 +34,9 @@ class QuotationSeeder(BaseTransactionSeeder):
         end = parse_relative_date(cfg.date_range.end)
         span = max((end - start).days, 1)
 
+        # Equal distribution across all valid ERPNext Quotation statuses
+        quotation_status_weights = {"draft": 0.25, "submitted": 0.25, "stopped": 0.25, "cancelled": 0.25}
+
         payload = json.dumps({
             "company": company,
             "currency": currency,
@@ -46,6 +46,7 @@ class QuotationSeeder(BaseTransactionSeeder):
             "start": start.isoformat(),
             "end": end.isoformat(),
             "span": span,
+            "status_weights": quotation_status_weights,
         })
 
         script = f"""
@@ -61,6 +62,8 @@ volume = payload['volume']
 start = date.fromisoformat(payload['start'])
 end = date.fromisoformat(payload['end'])
 span = payload['span']
+default_status_weights = {{"draft": 0.25, "submitted": 0.25, "stopped": 0.25, "cancelled": 0.25}}
+status_weights = payload.get('status_weights', default_status_weights)
 
 import random as _random_module
 rng = _random_module.Random({rng.randint(0, 2**32-1)})
@@ -90,10 +93,10 @@ for _ in range(volume):
             "conversion_factor": 1,
         }})
 
-    # Assign state: completed, in_progress, or new
+    # Assign state: draft, submitted, stopped, or cancelled
     status = rng.choices(
-        ["completed", "in_progress", "new"],
-        weights=[0.30, 0.30, 0.40],
+        list(status_weights.keys()),
+        weights=list(status_weights.values()),
         k=1,
     )[0]
 
@@ -124,14 +127,22 @@ for r in records:
             'valid_till': r['valid_till'],
             'items': r['items'],
         }})
-        status = r.get('status', 'completed')
-        if status == 'new':
+        status = r.get('status', 'submitted')
+        if status == 'draft':
             # Keep as draft (docstatus = 0)
             q.insert(ignore_permissions=True)
-        else:
-            # Submit for completed and in_progress
+        elif status == 'submitted':
             q.insert(ignore_permissions=True)
             q.submit()
+        elif status == 'stopped':
+            q.insert(ignore_permissions=True)
+            q.submit()
+            q.status = 'Stopped'
+            q.save(ignore_permissions=True)
+        elif status == 'cancelled':
+            q.insert(ignore_permissions=True)
+            q.submit()
+            q.cancel()
         created += 1
     except Exception as e:
         print(f'WARN Quotation: {{e}}')

@@ -36,7 +36,9 @@ class POSProfileSeeder(BaseMasterSeeder):
         # Cash and Bank accounts for payment modes
         # Use existing accounts from master data seeders
         cash_account = self.ctx.cache_get("cash_account", f"Cash - {abbr}")
-        bank_account = self.ctx.cache_get("bank_account", f"Demo Bank Current Account - {abbr}")
+        # Use Cash account for all payment modes since no Bank-type account exists yet
+        # (Bank Overdraft Account - FHF has empty account_type and fails validation)
+        bank_account = self.ctx.cache_get("bank_account", f"Cash - {abbr}")
 
         # Payment modes with accounts
         payment_modes = [

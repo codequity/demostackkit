@@ -43,13 +43,12 @@ _RETURN_RATE = 0.2
 #: (the rest become stock-less write-off Credit Notes).
 _PHYSICAL_SHARE = 0.7
 
-#: Status mix across Customer Returns. Must sum to 1.
-#: "completed" -> Docstatus 1 (Submitted), "in_progress" -> Docstatus 0 (Draft),
-#: "new" -> Docstatus 0 (Draft, not yet processed)
+#: Equal distribution across all valid ERPNext Customer Return / Credit Note docstatuses.
+#: Draft (docstatus=0), Submitted (docstatus=1), Cancelled (docstatus=2) — 0.33 each.
 _CR_STATUS_WEIGHTS: dict[str, float] = {
-    "completed": 0.30,
-    "in_progress": 0.30,
-    "new": 0.40,
+    "draft": 1/3,
+    "submitted": 1/3,
+    "cancelled": 1/3,
 }
 
 
@@ -94,7 +93,7 @@ def _abbr(company):
         abbr_cache[company] = frappe.get_cached_value('Company', company, 'abbr')
     return abbr_cache[company]
 
-_CR_STATUS_WEIGHTS = {{"completed": 0.30, "in_progress": 0.30, "new": 0.40}}
+_CR_STATUS_WEIGHTS = {{"draft": 1/3, "submitted": 1/3, "cancelled": 1/3}}
 rng = random.Random(42)
 
 returns_created = credit_notes_created = writeoffs_created = errors = 0
@@ -111,15 +110,21 @@ for dn_name in physical:
         for item in return_dn.items:
             item.warehouse = returns_wh
         return_dn.insert(ignore_permissions=True)
-        if cr_status == "completed":
+        if cr_status == "submitted":
             return_dn.submit()
-        # in_progress and new stay as Draft
+        elif cr_status == "cancelled":
+            return_dn.submit()
+            return_dn.cancel()
+        # draft stays as Draft
 
         credit_note = make_sales_invoice(return_dn.name)
         credit_note.insert(ignore_permissions=True)
-        if cr_status == "completed":
+        if cr_status == "submitted":
             credit_note.submit()
-        # in_progress and new stay as Draft
+        elif cr_status == "cancelled":
+            credit_note.submit()
+            credit_note.cancel()
+        # draft stays as Draft
         credit_notes_created += 1
         returns_created += 1
     except Exception as e:
@@ -147,9 +152,12 @@ for dn_name in writeoff:
             item.sales_order = None
             item.delivery_note = None
         credit_note.insert(ignore_permissions=True)
-        if cr_status == "completed":
+        if cr_status == "submitted":
             credit_note.submit()
-        # in_progress and new stay as Draft
+        elif cr_status == "cancelled":
+            credit_note.submit()
+            credit_note.cancel()
+        # draft stays as Draft
         writeoffs_created += 1
     except Exception as e:
         print(f'WARN Write-off Credit Note for {{dn_name}}: {{e}}')

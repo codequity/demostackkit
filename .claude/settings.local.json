@@ -18,5 +18,20 @@
       "Bash(grep *)",
       "Bash(docker exec *)"
     ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd /Users/ashok/src/demostackkit && source venv/bin/activate && demostackkit up food_processing",
+            "timeout": 3600,
+            "statusMessage": "Auto-running food_processing seeding..."
+          }
+        ]
+      }
+    ]
   }
 }

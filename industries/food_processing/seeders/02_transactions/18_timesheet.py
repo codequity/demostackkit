@@ -5,9 +5,6 @@ from datetime import timedelta, date
 from demostackkit.seeder.base import BaseTransactionSeeder
 from demostackkit.seeder.utils import parse_relative_date
 
-# State distribution: 30% completed (submitted), 30% in_progress (submitted), 40% new (draft)
-_TIMESHEET_STATUS_WEIGHTS = {"completed": 0.30, "in_progress": 0.30, "new": 0.40}
-
 class TimesheetSeeder(BaseTransactionSeeder):
     label = "Food Timesheets"
     priority = 248
@@ -37,6 +34,7 @@ class TimesheetSeeder(BaseTransactionSeeder):
         end = parse_relative_date(cfg.date_range.end)
         span = max((end - start).days, 1)
 
+        status_weights = {"draft": 0.333, "submitted": 0.333, "cancelled": 0.334}
         # Pass all data needed to the generated script
         # The script will do all frappe queries inside the container
         payload = json.dumps({
@@ -52,6 +50,7 @@ class TimesheetSeeder(BaseTransactionSeeder):
             "end": end.isoformat(),
             "span": span,
             "rng_seed": rng.randint(0, 2**32 - 1),
+            "status_weights": status_weights,
         })
 
         script = f"""
@@ -69,6 +68,7 @@ start = date.fromisoformat(payload['start'])
 end = date.fromisoformat(payload['end'])
 span = payload['span']
 rng = _random_module.Random(payload['rng_seed'])
+status_weights = payload.get('status_weights', {{"draft": 0.333, "submitted": 0.333, "cancelled": 0.334}})
 
 # Build project docname lookup from project_plans
 project_docnames = []
@@ -153,10 +153,10 @@ for _ in range(volume):
     if not time_logs:
         continue
 
-    # Assign state: completed, in_progress, or new
+    # Assign state: draft, submitted, or cancelled
     status = rng.choices(
-        ["completed", "in_progress", "new"],
-        weights=[0.30, 0.30, 0.40],
+        list(status_weights.keys()),
+        weights=list(status_weights.values()),
         k=1,
     )[0]
 
@@ -195,14 +195,17 @@ for r in records:
                 'is_billable': log['is_billable'],
             }})
 
-        status = r.get('status', 'completed')
-        if status == 'new':
+        status = r.get('status', 'submitted')
+        if status == 'draft':
             # Keep as draft (docstatus = 0)
             ts.insert(ignore_permissions=True)
-        else:
-            # Submit for completed and in_progress
+        elif status == 'submitted':
             ts.insert(ignore_permissions=True)
             ts.submit()
+        elif status == 'cancelled':
+            ts.insert(ignore_permissions=True)
+            ts.submit()
+            ts.cancel()
         created += 1
     except Exception as e:
         print(f'WARN Timesheet {{r["employee"]}}: {{e}}')

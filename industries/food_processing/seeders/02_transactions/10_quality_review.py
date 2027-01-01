@@ -5,8 +5,8 @@ from datetime import timedelta
 from demostackkit.seeder.base import BaseTransactionSeeder
 from demostackkit.seeder.utils import parse_relative_date
 
-# State distribution: 30% completed (submitted), 30% in_progress (submitted), 40% new (draft)
-_QUALITY_REVIEW_STATUS_WEIGHTS = {"completed": 0.30, "in_progress": 0.30, "new": 0.40}
+# Equal distribution across all valid ERPNext Quality Review statuses
+_QUALITY_REVIEW_STATUS_WEIGHTS = {"draft": 0.333, "submitted": 0.333, "cancelled": 0.334}
 
 class QualityReviewSeeder(BaseTransactionSeeder):
     label = "Food Quality Reviews"
@@ -44,7 +44,7 @@ class QualityReviewSeeder(BaseTransactionSeeder):
             status = rng.choice(statuses)
             date_val = start + timedelta(days=rng.randint(0, span))
 
-            # Assign state: completed, in_progress, or new
+            # Assign state: draft, submitted, or cancelled
             doc_status = rng.choices(
                 list(_QUALITY_REVIEW_STATUS_WEIGHTS.keys()),
                 weights=list(_QUALITY_REVIEW_STATUS_WEIGHTS.values()),
@@ -86,14 +86,17 @@ for r in records:
             'date': r['date'],
             'additional_information': r['additional_information'],
         }})
-        doc_status = r.get('doc_status', 'completed')
-        if doc_status == 'new':
+        doc_status = r.get('doc_status', 'submitted')
+        if doc_status == 'draft':
             # Keep as draft (docstatus = 0)
             qi.insert(ignore_permissions=True)
-        else:
-            # Submit for completed and in_progress
+        elif doc_status == 'submitted':
             qi.insert(ignore_permissions=True)
             qi.submit()
+        elif doc_status == 'cancelled':
+            qi.insert(ignore_permissions=True)
+            qi.submit()
+            qi.cancel()
         created += 1
     except Exception as e:
         print(f'WARN Quality Review {{r["goal"]}}: {{e}}')

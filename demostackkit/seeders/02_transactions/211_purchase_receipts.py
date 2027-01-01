@@ -58,12 +58,12 @@ _PAYLOAD_MARKER = "DSK_PURCHASE_RECEIPTS::"
 _REJECTION_RATE = 0.18
 
 #: Status mix across Purchase Receipts. Must sum to 1.
-#: "completed" -> Docstatus 1 (Submitted), "in_progress" -> Docstatus 0 (Draft but partially received),
-#: "new" -> Docstatus 0 (Draft, no items received yet)
+#: ERPNext Purchase Receipt statuses: Draft, Submitted, Cancelled, Completed
 _PR_STATUS_WEIGHTS: dict[str, float] = {
-    "completed": 0.30,
-    "in_progress": 0.30,
-    "new": 0.40,
+    "Draft": 0.25,
+    "Submitted": 0.25,
+    "Cancelled": 0.25,
+    "Completed": 0.25,
 }
 
 
@@ -171,12 +171,17 @@ for po_name in po_names:
         )[0]
 
         pr.insert(ignore_permissions=True)
-        if status == "completed":
+        if status == "Submitted":
             pr.submit()
-        # "in_progress" and "new" stay as Draft (docstatus=0)
-        # For "in_progress", we keep received_qty as-is (partial receive)
-        # For "new", we zero out received_qty so nothing is received yet
-        if status == "new":
+        elif status == "Completed":
+            pr.submit()
+            pr.db_set('status', 'Completed')
+        elif status == "Cancelled":
+            pr.submit()
+            pr.cancel()
+        # Draft stays as Draft (docstatus=0)
+        # For "Draft", we zero out received_qty so nothing is received yet
+        if status == "Draft":
             for item in pr.items:
                 item.received_qty = 0
                 item.qty = 0

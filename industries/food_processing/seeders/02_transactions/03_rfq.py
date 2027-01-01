@@ -5,8 +5,9 @@ from datetime import timedelta
 from demostackkit.seeder.base import BaseTransactionSeeder
 from demostackkit.seeder.utils import parse_relative_date
 
-# State distribution: 30% completed (submitted), 30% in_progress (submitted), 40% new (draft)
-_RFQ_STATUS_WEIGHTS = {"completed": 0.30, "in_progress": 0.30, "new": 0.40}
+# Equal distribution across all valid ERPNext Request for Quotation statuses.
+#: Draft (docstatus=0), Submitted (docstatus=1), Stopped (docstatus=1 with stop flag), Cancelled (docstatus=2) — 0.25 each.
+_RFQ_STATUS_WEIGHTS = {"draft": 0.25, "submitted": 0.25, "stopped": 0.25, "cancelled": 0.25}
 
 class RequestForQuotationSeeder(BaseTransactionSeeder):
     label = "Food Requests for Quotation"
@@ -53,43 +54,53 @@ class RequestForQuotationSeeder(BaseTransactionSeeder):
                     "conversion_factor": 1,
                 })
 
-            # Assign state: completed, in_progress, or new
-            status = rng.choices(
-                list(_RFQ_STATUS_WEIGHTS.keys()),
-                weights=list(_RFQ_STATUS_WEIGHTS.values()),
-                k=1,
-            )[0]
+            # Equal distribution across all valid ERPNext Request for Quotation statuses
+        rfq_status_weights = {"draft": 0.25, "submitted": 0.25, "stopped": 0.25, "cancelled": 0.25}
 
-            records.append({
-                "company": company,
-                "transaction_date": date_val.isoformat(),
-                "schedule_date": schedule_date.isoformat(),
-                "items": lines,
-                "suppliers": rng.sample(suppliers, min(3, len(suppliers))),
-                "status": status,
-            })
+        # Assign state: draft, submitted, stopped, or cancelled
+        status = rng.choices(
+            list(rfq_status_weights.keys()),
+            weights=list(rfq_status_weights.values()),
+            k=1,
+        )[0]
 
-        payload = json.dumps(records)
+        records.append({
+            "company": company,
+            "transaction_date": date_val.isoformat(),
+            "schedule_date": schedule_date.isoformat(),
+            "items": lines,
+            "suppliers": rng.sample(suppliers, min(3, len(suppliers))),
+            "status": status,
+        })
+
+        # Warehouses
+        abbr = self.ctx.cache_get("company_abbr", self.ctx.industry_config.company.abbr)
+        rm_warehouse = f"Raw Material Store - {abbr}"
+
+        # Add warehouse to each item line in the records
+        for r in records:
+            for item in r['items']:
+                item['warehouse'] = rm_warehouse
+
+        payload = json.dumps({
+            "company": company,
+            "records": records,
+        })
         script = f"""
 import json
 
-records = json.loads('''{payload}''')
-company = '{company}'
+payload = json.loads('''{payload}''')
+company = payload['company']
+records = payload['records']
+
+# Debug: print first record items
+if records:
+    print(f'DEBUG First record items: {{records[0][\"items\"]}}')
 
 created = errors = 0
+rfq_names = []
 for r in records:
     try:
-        # Resolve warehouse for each item in the script
-        for item in r['items']:
-            item_warehouse = frappe.db.get_value(
-                "Item Default", {{"parent": item["item_code"], "company": company}}, "default_warehouse"
-            )
-            if not item_warehouse:
-                item_warehouse = frappe.db.get_value(
-                    "Warehouse", {{"company": company, "is_group": 0}}, "name"
-                )
-            item["warehouse"] = item_warehouse
-
         rfq = frappe.get_doc({{
             'doctype': 'Request for Quotation',
             'company': company,
@@ -100,22 +111,43 @@ for r in records:
 
         # Add suppliers
         for sup in r['suppliers']:
-            rfq.append('suppliers', {{'supplier': sup}})
+            rfq.append('suppliers', {{'supplier': sup, 'send_email': 0}})
 
-        status = r.get('status', 'completed')
-        if status == 'new':
+        status = r.get('status', 'submitted')
+        if status == 'draft':
             # Keep as draft (docstatus = 0)
             rfq.insert(ignore_permissions=True)
-        else:
-            # Submit for completed and in_progress
+        elif status == 'submitted':
             rfq.insert(ignore_permissions=True)
             rfq.submit()
+        elif status == 'stopped':
+            rfq.insert(ignore_permissions=True)
+            rfq.submit()
+            rfq.status = 'Stopped'
+            rfq.save(ignore_permissions=True)
+        elif status == 'cancelled':
+            rfq.insert(ignore_permissions=True)
+            rfq.submit()
+            rfq.cancel()
+        if status in ('submitted', 'stopped'):
+            rfq_names.append(rfq.name)
         created += 1
     except Exception as e:
         print(f'WARN Request for Quotation: {{e}}')
         errors += 1
 
 frappe.db.commit()
+print('DSK_FOOD_RFQS::' + json.dumps(rfq_names))
+# Cache the RFQ names for supplier quotations
+submitted_rfqs = frappe.get_all("Request for Quotation", filters={{"docstatus": 1, "company": company}}, pluck="name")
+if submitted_rfqs:
+    frappe.cache().hset("food_rfq_names", "submitted", submitted_rfqs)
 print(f'Requests for Quotation: created={{created}}, errors={{errors}}')
 """
-        self._exec(script)
+        output = self._exec(script)
+        for line in output.splitlines():
+            if line.startswith("DSK_FOOD_RFQS::"):
+                names = json.loads(line.split("::", 1)[1])
+                if names:
+                    self.ctx.cache_set("food_rfq_names", names)
+                break

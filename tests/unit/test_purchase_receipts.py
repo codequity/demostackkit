@@ -105,6 +105,12 @@ class TestPurchaseReceiptSeederBatchTracking:
             def submit(self):
                 self.docstatus = 1
 
+            def cancel(self):
+                self.docstatus = 2
+
+            def db_set(self, field, value):
+                setattr(self, field, value)
+
         pr = _FakePR(
             name="MAT-PR-0001",
             company="Voltara EV Manufacturing Pvt Ltd",

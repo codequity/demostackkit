@@ -5,8 +5,8 @@ from datetime import timedelta
 from demostackkit.seeder.base import BaseTransactionSeeder
 from demostackkit.seeder.utils import parse_relative_date
 
-# State distribution: 30% completed (submitted), 30% in_progress (submitted), 40% new (draft)
-_NC_STATUS_WEIGHTS = {"completed": 0.30, "in_progress": 0.30, "new": 0.40}
+# Equal distribution across all valid ERPNext Non Conformance statuses
+_NC_STATUS_WEIGHTS = {"draft": 0.333, "submitted": 0.333, "cancelled": 0.334}
 
 class NonConformanceSeeder(BaseTransactionSeeder):
     label = "Food Non Conformances"
@@ -57,7 +57,7 @@ class NonConformanceSeeder(BaseTransactionSeeder):
             date_val = start + timedelta(days=rng.randint(0, span))
             employee = rng.choice(employees) if employees else "Quality Assurance Manager"
 
-            # Assign state: completed, in_progress, or new
+            # Assign state: draft, submitted, or cancelled
             doc_status = rng.choices(
                 list(_NC_STATUS_WEIGHTS.keys()),
                 weights=list(_NC_STATUS_WEIGHTS.values()),
@@ -120,14 +120,17 @@ for r in records:
             'corrective_action': r['corrective_action'],
             'preventive_action': r['preventive_action'],
         }})
-        doc_status = r.get('doc_status', 'completed')
-        if doc_status == 'new':
+        doc_status = r.get('doc_status', 'submitted')
+        if doc_status == 'draft':
             # Keep as draft (docstatus = 0)
             nc.insert(ignore_permissions=True)
-        else:
-            # Submit for completed and in_progress
+        elif doc_status == 'submitted':
             nc.insert(ignore_permissions=True)
             nc.submit()
+        elif doc_status == 'cancelled':
+            nc.insert(ignore_permissions=True)
+            nc.submit()
+            nc.cancel()
         created += 1
     except Exception as e:
         print(f'WARN Non Conformance {{r["subject"][:40]}}: {{e}}')
