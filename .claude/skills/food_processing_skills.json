@@ -15,7 +15,8 @@
       "category": "validation",
       "commands": [
         "python -m pytest tests/unit/test_seeder_source_validation.py -v",
-        "make lint"
+        "make lint",
+        "demostackkit validate food_processing"
       ]
     },
     {
@@ -25,6 +26,50 @@
       "commands": [
         "demostackkit up food_processing"
       ]
+    },
+    {
+      "name": "food_processing_seed",
+      "description": "Re-run seeders for food processing (master or transactions phase)",
+      "category": "seeding",
+      "commands": [
+        "demostackkit seed food_processing",
+        "demostackkit seed food_processing --phase master",
+        "demostackkit seed food_processing --phase transactions"
+      ]
+    },
+    {
+      "name": "food_processing_reset",
+      "description": "Full reset of food processing demo (destroy and rebuild deterministically)",
+      "category": "infra",
+      "commands": [
+        "demostackkit reset food_processing"
+      ]
+    },
+    {
+      "name": "food_processing_test",
+      "description": "Run all unit tests and linting for food processing related code",
+      "category": "test",
+      "commands": [
+        "make test-unit",
+        "make lint",
+        "python -m pytest tests/unit/test_food_processing_completeness.py -v"
+      ]
+    },
+    {
+      "name": "food_processing_new_master_seeder",
+      "description": "Show boilerplate for new food processing master data seeder",
+      "category": "dev",
+      "commands": [
+        "cat << 'EOF'\n# industries/food_processing/seeders/01_master/XX_my_seeder.py\nfrom demostackkit.seeder.base import BaseMasterSeeder\n\n\nclass MyMasterSeeder(BaseMasterSeeder):\n    \"\"\"Description of what this seeder creates.\"\"\"\n    priority = 10  # After core master data, before transactions\n    \n    def run(self):\n        # Idempotent: check exists before insert\n        for item in self.get_my_data():\n            if not frappe.db.exists(\"DocType\", {\"field\": item.value}):\n                frappe.get_doc({...}).insert()\n\n    def get_my_data(self):\n        # Load from CSV or return hardcoded list\n        return [...]\nEOF"
+      ]
+    },
+    {
+      "name": "food_processing_new_transaction_seeder",
+      "description": "Show boilerplate for new food processing transaction seeder with payload pattern",
+      "category": "dev",
+      "commands": [
+        "cat << 'EOF'\n# industries/food_processing/seeders/02_transactions/XX_my_seeder.py\nfrom demostackkit.seeder.base import BaseTransactionSeeder\nimport json\n\n\nclass MyTransactionSeeder(BaseTransactionSeeder):\n    \"\"\"Description of what this seeder creates.\"\"\"\n    priority = 200  # After master seeders\n    \n    def run(self):\n        # Get source data from cache\n        source_docs = self.ctx.cache_get(\"source_cache_key\")\n        if not source_docs:\n            return\n        \n        # Equal distribution across all valid ERPNext statuses\n        status_weights = {\n            \"Draft\": 1,\n            \"Submitted\": 1,\n            \"Cancelled\": 1,\n            # Add all valid statuses for this DocType\n        }\n        \n        payload = {\n            \"status_weights\": status_weights,\n            \"count\": self.get_volume(\"my_docs\"),\n            \"source_docs\": source_docs,\n        }\n        \n        script = self.build_script(payload)\n        self._exec(script)\n    \n    def build_script(self, payload: dict) -> str:\n        return f'''\nimport json\nimport frappe\n\npayload = {json.dumps(payload)}\nstatus_weights = payload[\"status_weights\"]\n# Use self.ctx.random equivalent via payload\nrng = __import__('random').Random(payload.get(\"seed\", 42))\n\n# Generate documents\nfor i in range(payload[\"count\"]):\n    status = rng.choices(\n        list(status_weights.keys()),\n        weights=list(status_weights.values()),\n        k=1\n    )[0]\n    doc = frappe.get_doc({{...}})\n    doc.insert()\n    if status == \"Submitted\":\n        doc.submit()\n'''\nEOF"
+      ]
     }
   ],
   "plugins": [
@@ -33,7 +78,7 @@
       "name": "Demostackkit Industry",
       "description": "ERPNext demo data generation for food processing and other industries",
       "version": "1.0.0",
-      "capabilities": ["seed", "validate", "up", "lint"]
+      "capabilities": ["seed", "validate", "up", "lint", "reset"]
     }
   ]
 }
