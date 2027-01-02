@@ -63,11 +63,11 @@ span = payload['span']
 import random as _random_module
 rng = _random_module.Random({rng.randint(0, 2**32-1)})
 
-# Get submitted Sales Orders with FG items
+# Get submitted Sales Orders with FG items (exclude Closed status)
 # SIO requires sales_order (mandatory on parent) and sales_order_item on items/service_items
 so_names = frappe.get_all(
     "Sales Order",
-    filters={{"docstatus": 1, "company": company}},
+    filters={{"docstatus": 1, "company": company, "status": ["!=", "Closed"]}},
     pluck="name"
 )
 
@@ -189,7 +189,8 @@ for _ in range(volume):
     so_name = match["so_name"]
     so_item_ref = match["so_item_name"]
     item_code = match["item_code"]
-    delivery_wh = match["warehouse"] or delivery_warehouse
+    # delivery_warehouse for SIO should be the Work In Progress warehouse where subcontracted goods are received
+    delivery_wh = delivery_warehouse
     qty_val = 1  # Keep it small to avoid exceeding pending
 
     try:

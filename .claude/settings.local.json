@@ -9,6 +9,9 @@
       "Bash(demostackkit validate *)",
       "Bash(git add *)",
       "Bash(git commit *)",
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
       "Bash(docker run *)",
       "Bash(docker compose *)",
       "Bash(find *)",
@@ -16,19 +19,29 @@
       "Bash(demostackkit up food_processing)",
       "Bash(demostackkit up *)",
       "Bash(grep *)",
-      "Bash(docker exec *)"
+      "Bash(docker exec *)",
+      "Bash(cat *)",
+      "Bash(head *)",
+      "Bash(tail *)",
+      "Bash(ls *)",
+      "Bash(tree *)",
+      "Bash(pytest *)",
+      "Bash(make test*)",
+      "Bash(ruff check *)",
+      "Bash(uv run *)"
     ]
   },
   "hooks": {
     "SessionStart": [
       {
-        "matcher": "",
+        "matcher": "food_processing",
         "hooks": [
           {
             "type": "command",
             "command": "cd /Users/ashok/src/demostackkit && source venv/bin/activate && demostackkit up food_processing",
             "timeout": 3600,
-            "statusMessage": "Auto-running food_processing seeding..."
+            "statusMessage": "Auto-running food_processing seeding...",
+            "async": true
           }
         ]
       }

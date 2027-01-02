@@ -72,23 +72,23 @@ class MaterialRequestSeeder(BaseTransactionSeeder):
                 })
 
             # Equal distribution across all valid ERPNext Material Request statuses
-        mr_status_weights = {"draft": 0.25, "submitted": 0.25, "stopped": 0.25, "cancelled": 0.25}
+            mr_status_weights = {"draft": 0.25, "submitted": 0.25, "stopped": 0.25, "cancelled": 0.25}
 
-        # Assign state: draft, submitted, stopped, or cancelled
-        status = rng.choices(
-            list(mr_status_weights.keys()),
-            weights=list(mr_status_weights.values()),
-            k=1,
-        )[0]
+            # Assign state: draft, submitted, stopped, or cancelled
+            status = rng.choices(
+                list(mr_status_weights.keys()),
+                weights=list(mr_status_weights.values()),
+                k=1,
+            )[0]
 
-        records.append({
-            "material_request_type": mr_type,
-            "company": company,
-            "transaction_date": date_val.isoformat(),
-            "schedule_date": schedule_date.isoformat(),
-            "items": lines,
-            "status": status,
-        })
+            records.append({
+                "material_request_type": mr_type,
+                "company": company,
+                "transaction_date": date_val.isoformat(),
+                "schedule_date": schedule_date.isoformat(),
+                "items": lines,
+                "status": status,
+            })
 
         payload = json.dumps({
             "company": company,

@@ -12,29 +12,6 @@ make test-unit
 # Run linting (REQUIRED before PR)
 make lint
 # or: ruff check demostackkit/ tests/
-
-# Run a single test
-uv run pytest tests/unit/test_sales_invoices.py -v
-
-# Seed a specific industry
-source venv/bin/activate && demostackkit up food_processing
-
-# Re-run seeders (master, transactions, or all)
-demostackkit seed food_processing
-demostackkit seed food_processing --phase master
-demostackkit seed food_processing --phase transactions
-
-# Full deterministic reset
-demostackkit reset food_processing
-
-# Validate industry config
-demostackkit validate food_processing
-
-# Create new industry scaffold
-make new-industry SLUG=furniture
-
-# Run food processing specific tests
-python -m pytest tests/unit/test_food_processing_completeness.py -v
 ```
 
 ## Architecture Overview
@@ -74,29 +51,6 @@ Master Data Seeders (idempotent) → Transaction Seeders (deterministic random)
 
 7. **Cache output markers**: Use stdout markers like `DSK_PURCHASE_INVOICES::` to export data for downstream seeders.
 
-## Project Structure
-
-```
-demostackkit/
-├── demostackkit/          # Python package (CLI + framework)
-│   ├── cli/               # Typer commands
-│   ├── core/              # Config, discovery, exceptions
-│   ├── seeder/            # BaseSeeder, runner, loader
-│   ├── seeders/           # Shared seeders run for every industry
-│   ├── erpnext/           # bench CLI wrapper
-│   └── docker/            # compose runner, builder
-├── industries/
-│   ├── _template/         # Copy to add a new industry
-│   ├── food_processing/   # Food Processing industry
-│   ├── garment/           # Garment Manufacturing
-│   └── ...
-├── infra/
-│   └── docker-compose.yml # Master compose (shared infra + profiles)
-├── tests/
-│   └── unit/              # Unit tests
-└── docs/
-```
-
 ## Food Processing Industry
 
 Located at `industries/food_processing/` with:
@@ -127,10 +81,6 @@ The project uses a venv at `~/src/demostackkit/venv`. Activate with:
 ```bash
 source venv/bin/activate
 ```
-
-## Auto-run Configuration
-
-`.claude/settings.local.json` has a `SessionStart` hook that auto-runs `demostackkit up food_processing` on session start.
 
 ## Skills
 
